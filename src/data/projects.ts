@@ -6,13 +6,11 @@ export const projects: Project[] = [
     title: 'Ultrasound scanning simulator',
     hook: 'A 3D-printed probe, two webcams and a CPR torso become a live ultrasound trainer.',
     summary:
-      "Learning ultrasound takes many hours of scanning, but machines, patients and supervisors are scarce and high-fidelity simulators are expensive. This simulator tracks a printed mock probe in six degrees of freedom and shows the ultrasound image a real probe would see at that spot in a CT patient, with on-screen guidance to a liver or gallbladder target view. Every session is also saved as a dataset of probe poses, sensor streams and simulated images with pixel-exact tissue labels.",
+      "Learning ultrasound takes many hours of scanning, but machines, patients and supervisors are scarce and high-fidelity simulators are expensive. This simulator turns a 3D-printed mock probe and a CPR training torso into a live ultrasound trainer, with a public live demo. The paper is under review.",
     how: [
-      'Two webcams and a printed AprilTag cube on the probe give its pose; an IMU under the cube smooths out jitter.',
-      "A phone scan of the CPR torso gives its skin, which is mapped onto a CT patient's skin through anatomical landmarks and distances along the skin, so tilting and turning the probe changes the image as it would on the patient.",
-      'The image is rendered live from labelled abdominal CT: USB Gym physics B-mode plus SonoSPADE texture.',
-      'A tissue-match score compares the live view with the target; the learner can switch patient and target organ mid-session.',
-      "A browser version runs the keyboard trainer on the visitor's own GPU (WebGPU), no install needed.",
+      'A 3D-printed mock probe is tracked by two webcams, a printed AprilTag cube and an IMU.',
+      'Scanning a CPR training torso drives a live ultrasound simulation rendered from labelled abdominal CT.',
+      'On-screen guidance leads the learner to a target view, and each session can be saved as a dataset.',
     ],
     results: [
       { value: '334 of 335', label: 'target views of 10 patients reproduced after mapping CT → torso → CT (median 97% of imaged tissue identical)', source: 'Simulator paper abstract' },
@@ -46,7 +44,8 @@ export const projects: Project[] = [
     ],
     results: [
       { value: '100%', label: 'docked by PPO + CaT in all 350 stress runs, with 0% of time outside the approach cone', source: 'Orbital-Docking-RL README' },
-      { value: '30% vs 100%', label: 'with noisy navigation (5 cm, 2 mm/s), MPC docks 30% of the time, every learned policy 100%', source: 'Orbital-Docking-RL README' },
+      { value: '30% vs 100%', label: 'planar (Chapter 2): with noisy navigation (5 cm, 2 mm/s), MPC docks 30% of the time, every learned policy 100%', source: 'Orbital-Docking-RL README' },
+      { value: '47-80% vs 100%', label: 'full 6-DoF (Chapter 3), the reverse: with noisy navigation learned policies drop to 47-80% while classical controllers stay at 100%', source: '6-DoF-Orbital-Docking README, stress test' },
       { value: '98 ± 2%', label: 'docked by PPO + SCoCaT on a still target, using 13 cm/s of fuel (less than any classical controller)', source: '6-DoF-Orbital-Docking README, 3 seeds' },
     ],
     stack: ['Python', 'PyTorch', 'Gymnasium', 'MuJoCo', 'cvxpy + Clarabel', 'NumPy/SciPy', 'uv'],
@@ -75,7 +74,7 @@ export const projects: Project[] = [
         body: 'Can a learned policy dock as well as MPC? Yes, and under sensor noise it does better. PPO and SAC written from scratch are compared with LQR and MPC on 100 starts and stress tests. PPO docks every time but ignores the approach rules; reward penalties do not fix that, so constraints become terminations (CaT): rules followed, still 100% docked.',
         results: [
           { value: '100 ± 0%', label: 'PPO + CaT docked, 0% outside the cone, 35 ± 7 cm/s fuel (PPO + curriculum: 7 ± 3% outside the cone)', source: 'Orbital-Docking-RL README, controller table' },
-          { value: '30%', label: 'MPC docking rate under noisy navigation, versus 100% for every learned policy', source: 'Orbital-Docking-RL README' },
+          { value: '30%', label: 'MPC docking rate under noisy navigation in the planar setting, versus 100% for every learned policy (the 6-DoF case in Chapter 3 reverses this)', source: 'Orbital-Docking-RL README' },
         ],
         link: { label: 'Code', href: 'https://github.com/Ashwin9084/Orbital-Docking-RL' },
       },
