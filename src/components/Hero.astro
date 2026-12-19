@@ -31,35 +31,9 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
 <script>
   import '../anim/hero-register';
-  import { CAPTIONS, SHAPE_TO_PROJECT, type ShapeId } from '../anim/slices/timeline';
+  import { bindHeroUi } from '../anim/slices/heroUi';
 
-  for (const root of document.querySelectorAll<HTMLElement>('[data-hero]')) {
-    const cap = root.querySelector<HTMLAnchorElement>('[data-hero-caption]');
-    const text = cap?.querySelector<HTMLElement>('.hero-caption-text');
-    const dots = root.querySelectorAll<HTMLButtonElement>('[data-hero-dot]');
-    if (!cap || !text) continue;
-    let timer = 0;
-    const show = (id: ShapeId) => {
-      if (cap.dataset.shape === id) return;
-      cap.dataset.shape = id;
-      cap.href = SHAPE_TO_PROJECT[id];
-      dots.forEach((d) => d.setAttribute('aria-pressed', String(d.dataset.heroDot === id)));
-      cap.classList.add('is-swapping');
-      clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        text.textContent = CAPTIONS[(cap.dataset.shape as ShapeId) ?? id];
-        cap.classList.remove('is-swapping');
-      }, 220);
-    };
-    root.addEventListener('hero:shape', (e) => show((e as CustomEvent<{ id: ShapeId }>).detail.id));
-    dots.forEach((d) =>
-      d.addEventListener('click', () => {
-        const id = d.dataset.heroDot as ShapeId;
-        show(id);
-        root.dispatchEvent(new CustomEvent('hero:jump', { detail: id }));
-      }),
-    );
-  }
+  for (const root of document.querySelectorAll<HTMLElement>('[data-hero]')) bindHeroUi(root);
 </script>
 
 <style>
@@ -98,6 +72,8 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   .hero-caption-arrow { display: inline-block; transition: transform .2s, color .2s; }
   .hero-caption.is-swapping { opacity: 0; }
   .hero-dots { display: flex; gap: 2px; flex-shrink: 0; }
+  /* Dots only exist while the live hero runs; display:none also drops them from the tab order. */
+  .hero:not([data-live]) .hero-dots { display: none; }
   .hero-dot {
     appearance: none; border: 0; background: none; padding: 9px 5px; cursor: pointer;
     display: inline-flex; align-items: center; border-radius: 999px;

@@ -340,6 +340,7 @@ export const mount: MountFn = (host, opts) => {
     ro?.disconnect();
     geo.dispose(); mat.dispose(); renderer.dispose(); renderer.forceContextLoss();
     canvas.remove();
+    root.dispatchEvent(new CustomEvent('hero:offline'));
     throw e;
   }
 
@@ -370,6 +371,7 @@ export const mount: MountFn = (host, opts) => {
       geo.dispose(); mat.dispose();
       renderer.dispose(); renderer.forceContextLoss();
       canvas.remove();
+      root.dispatchEvent(new CustomEvent('hero:offline'));
     },
   };
   return handle;
