@@ -1,0 +1,18 @@
+---
+interface Props { id: string; poster: string; alt: string; ratio?: string; href?: string; eager?: boolean }
+const { id, poster, alt, ratio = '16 / 10', href, eager = false } = Astro.props;
+const Tag = href ? 'a' : 'div';
+---
+<Tag class="anim-slot" style={`aspect-ratio:${ratio}`} href={href}>
+  <img class="anim-poster" src={poster} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+  <div class="anim-host" data-anim={id} aria-hidden="true"></div>
+</Tag>
+
+<style is:global>
+  .anim-slot { position: relative; display: block; width: 100%; overflow: hidden; border-radius: inherit; color: inherit; text-decoration: none; }
+  .anim-slot .anim-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .5s ease; }
+  .anim-slot .anim-host { position: absolute; inset: 0; }
+  .anim-slot .anim-host canvas, .anim-slot .anim-host svg { display: block; width: 100%; height: 100%; }
+  .anim-slot:has(.anim-host.is-live) .anim-poster { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) { .anim-slot .anim-poster { transition: none; } }
+</style>

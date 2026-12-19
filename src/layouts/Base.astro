@@ -26,5 +26,9 @@ const { title, description, active } = Astro.props;
     <Dock active={active} />
     <main><slot /></main>
     <Footer />
+    <script>
+      import { initAnims } from '../anim/runtime';
+      initAnims();
+    </script>
   </body>
 </html>
