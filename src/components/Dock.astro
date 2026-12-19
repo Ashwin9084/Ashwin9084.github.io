@@ -1,0 +1,119 @@
+---
+interface Props { active: 'home' | 'projects' | 'papers' | 'lab' | 'about' }
+const { active } = Astro.props;
+const items = [
+  { k: 'home', href: '/', label: 'Home', d: 'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6' },
+  { k: 'projects', href: '/projects', label: 'Projects', d: 'M3 7h7l2 2h9v10H3zM3 7V5h7l2 2' },
+  { k: 'papers', href: '/papers', label: 'Papers', d: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7' },
+  { k: 'lab', href: '/lab', label: 'Lab', d: 'M9 3h6M10 3v6l-5 10a1 1 0 001 1h12a1 1 0 001-1l-5-10V3M8 15h8' },
+  { k: 'about', href: '/about', label: 'About', d: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6' },
+];
+---
+<nav class="dock" id="dock" aria-label="Primary" data-active={active}>
+  <span class="pill" id="pill" aria-hidden="true"></span>
+  {items.map((i) => (
+    <a href={i.href} data-k={i.k} aria-label={i.label} aria-current={i.k === active ? 'page' : undefined}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={i.d} /></svg>
+      <span class="tip">{i.label}</span>
+    </a>
+  ))}
+  <span class="sep" aria-hidden="true"></span>
+  <button type="button" id="theme-toggle" aria-label="Toggle theme">
+    <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 0110 4a8 8 0 1010 10z" /></svg>
+    <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" /></svg>
+    <span class="tip">Theme</span>
+  </button>
+</nav>
+
+<style is:global>
+  .dock {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 999px;
+    background: var(--dock-bg); border: 1px solid var(--line);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 6px 24px color-mix(in srgb, var(--text) 8%, transparent);
+  }
+  .dock a, .dock button {
+    position: relative; z-index: 1; width: 40px; height: 40px; border: 0; padding: 0; background: none;
+    border-radius: 999px; color: var(--text); opacity: .72; cursor: pointer;
+    display: grid; place-items: center; transition: opacity .2s;
+  }
+  .dock a:hover, .dock button:hover, .dock a[aria-current] { opacity: 1; }
+  .dock svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease-out; }
+  .dock .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+  .dock .pill {
+    position: absolute; top: 6px; height: 40px; border-radius: 999px; background: var(--chip);
+    border: 1px solid var(--line); z-index: 0; left: 6px; right: 6px; opacity: 0;
+  }
+  .dock .pill.ready { opacity: 1; }
+  .dock .tip {
+    position: absolute; top: 48px; left: 50%; transform: translateX(-50%) translateY(-4px);
+    font-size: 11.5px; white-space: nowrap; padding: 4px 9px; border-radius: 8px; pointer-events: none;
+    background: var(--text); color: var(--page); opacity: 0; transition: opacity .15s, transform .15s;
+  }
+  .dock a:hover .tip, .dock button:hover .tip, .dock a:focus-visible .tip, .dock button:focus-visible .tip {
+    opacity: 1; transform: translateX(-50%) translateY(0);
+  }
+  .dock .i-sun { display: none; }
+  :root[data-theme='dark'] .dock .i-sun { display: block; }
+  :root[data-theme='dark'] .dock .i-moon { display: none; }
+  @media (max-width: 400px) { .dock a, .dock button, .dock .pill { width: 36px; } .dock .pill { height: 36px; } .dock a, .dock button { height: 36px; } }
+</style>
+
+<script>
+  const dock = document.getElementById('dock') as HTMLElement;
+  const pill = document.getElementById('pill') as HTMLElement;
+  const links = [...dock.querySelectorAll<HTMLElement>('a[data-k]')];
+  const activeLink = links.find((l) => l.dataset.k === dock.dataset.active) ?? links[0];
+  let current: HTMLElement = activeLink;
+  let curLeft = -1;
+
+  function place(el: HTMLElement) {
+    const d = dock.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const left = r.left - d.left;
+    const right = d.right - r.right;
+    // moving right: right edge leads; moving left: left edge leads
+    const movingRight = left > curLeft;
+    const fast = '0.38s cubic-bezier(.3,.7,.2,1)';
+    const slow = '0.5s cubic-bezier(.3,.7,.2,1)';
+    pill.style.transition = curLeft < 0 ? 'none' : `left ${movingRight ? slow : fast}, right ${movingRight ? fast : slow}, opacity .2s`;
+    pill.style.left = `${left - 1}px`;
+    pill.style.right = `${right - 1}px`;
+    pill.classList.add('ready');
+    curLeft = left;
+    current = el;
+  }
+
+  const go = () => place(activeLink);
+  go();
+  requestAnimationFrame(() => { pill.style.transition = ''; });
+  document.fonts?.ready.then(go);
+  window.addEventListener('resize', go);
+  links.forEach((l) => l.addEventListener('mouseenter', () => place(l)));
+  links.forEach((l) => l.addEventListener('focus', () => place(l)));
+  dock.addEventListener('mouseleave', () => place(activeLink));
+
+  // magnetic hover (±4px toward cursor), skipped for reduced motion
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    dock.querySelectorAll<HTMLElement>('a, button').forEach((el) => {
+      const all = el.querySelectorAll('svg');
+      el.addEventListener('mousemove', (e) => {
+        const r = el.getBoundingClientRect();
+        const dx = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / (r.width / 2))) * 4;
+        const dy = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / (r.height / 2))) * 4;
+        all.forEach((s) => (s.style.transform = `translate(${dx}px, ${dy}px)`));
+      });
+      el.addEventListener('mouseleave', () => all.forEach((s) => (s.style.transform = '')));
+    });
+  }
+
+  // theme toggle
+  import('../scripts/theme').then(({ applyTheme }) => {
+    document.getElementById('theme-toggle')!.addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('theme', next); } catch {}
+      applyTheme(next);
+    });
+  });
+</script>

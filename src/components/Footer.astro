@@ -1,0 +1,33 @@
+---
+---
+<footer class="site-footer">
+  <div class="links">
+    <a href="mailto:TODO_EMAIL">Say hello</a>
+    <a href="https://github.com/Ashwin9084" rel="me noopener">GitHub</a>
+    <a href="TODO_SCHOLAR">Scholar <span class="todo">[[TODO: Scholar URL]]</span></a>
+    <a href="TODO_LINKEDIN">LinkedIn <span class="todo">[[TODO: LinkedIn URL]]</span></a>
+  </div>
+  <span class="clock" id="clock" aria-live="off"></span>
+</footer>
+
+<style is:global>
+  .site-footer {
+    max-width: var(--col); margin: 80px auto 0; padding: 22px 22px 40px; border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    font-size: 13px; color: var(--muted);
+  }
+  .site-footer .links { display: flex; gap: 16px; flex-wrap: wrap; }
+  .site-footer a { text-decoration: none; border-bottom: 1px solid var(--line); }
+  .site-footer a:hover { color: var(--text); }
+  .site-footer .clock { font-variant-numeric: tabular-nums; }
+</style>
+
+<script>
+  const el = document.getElementById('clock');
+  if (el) {
+    const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hour12: false });
+    const tick = () => (el.textContent = `Bangkok · ${fmt.format(new Date())}`);
+    tick();
+    setInterval(tick, 20000);
+  }
+</script>

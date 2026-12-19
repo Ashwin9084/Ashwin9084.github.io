@@ -1,0 +1,30 @@
+---
+import '../styles/global.css';
+import Dock from '../components/Dock.astro';
+import Footer from '../components/Footer.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  active: 'home' | 'projects' | 'papers' | 'lab' | 'about';
+}
+const { title, description, active } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="data:," />
+    <script is:inline>
+      (function(){try{var s=localStorage.getItem('theme');document.documentElement.dataset.theme=(s==='light'||s==='dark')?s:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}})();
+    </script>
+  </head>
+  <body>
+    <Dock active={active} />
+    <main><slot /></main>
+    <Footer />
+  </body>
+</html>

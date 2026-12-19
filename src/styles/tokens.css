@@ -1,0 +1,25 @@
+:root {
+  --page: #F5F1E8;
+  --window: #ECE6D8;
+  --primary: #2B3FA0;
+  --secondary: #B8B0A0;
+  --accent: #E0674B;
+  --text: #1C1B19;
+  --muted: color-mix(in srgb, var(--text) 62%, var(--page));
+  --line: color-mix(in srgb, var(--text) 13%, var(--page));
+  --dock-bg: color-mix(in srgb, var(--page) 82%, transparent);
+  --chip: color-mix(in srgb, var(--window) 90%, var(--text) 4%);
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --col: 680px;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --page: #0D1117;
+  --window: #111826;
+  --primary: #7FE3D0;
+  --secondary: #2A3550;
+  --accent: #F2B66D;
+  --text: #E8E4DA;
+  color-scheme: dark;
+}
