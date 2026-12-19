@@ -144,3 +144,50 @@ describe('initAnims', () => {
     expect(host.classList.contains('is-live')).toBe(false);
   });
 });
+
+describe('initAnims fixes', () => {
+  let host: HTMLElement;
+  let ctl: { dispose(): void };
+  const opts = (o: Record<string, unknown> = {}) =>
+    ({ IntersectionObserver: FakeIO as unknown as typeof IntersectionObserver, matchMedia: mm(), hasWebgl: () => true, ...o });
+  beforeEach(() => {
+    document.body.innerHTML = '<div data-anim="t2"></div>';
+    host = document.querySelector('[data-anim]') as HTMLElement;
+    setTabHidden(false);
+  });
+  afterEach(() => { ctl?.dispose(); vi.restoreAllMocks(); });
+
+  it('narrow + meta.needsWebgl never calls loader', async () => {
+    const loader = vi.fn(async () => ({ needsWebgl: true, mount: () => makeHandle() }));
+    registerAnim('t2', loader, { needsWebgl: true });
+    ctl = initAnims(opts({ matchMedia: mm(false, true) }));
+    FakeIO.last.fire(host, true);
+    await tick();
+    expect(loader).not.toHaveBeenCalled();
+  });
+  it('no webgl + meta.needsWebgl never calls loader', async () => {
+    const loader = vi.fn(async () => ({ needsWebgl: true, mount: () => makeHandle() }));
+    registerAnim('t2', loader, { needsWebgl: true });
+    ctl = initAnims(opts({ hasWebgl: () => false }));
+    FakeIO.last.fire(host, true);
+    await tick();
+    expect(loader).not.toHaveBeenCalled();
+  });
+  it('loader resolves once per slot across repeated applies', async () => {
+    const loader = vi.fn(async () => ({ needsWebgl: false, mount: () => makeHandle() }));
+    registerAnim('t2', loader);
+    ctl = initAnims(opts());
+    for (let i = 0; i < 3; i++) { FakeIO.last.fire(host, false); FakeIO.last.fire(host, true); await tick(); }
+    window.dispatchEvent(new Event('resize'));
+    expect(loader).toHaveBeenCalledTimes(1);
+  });
+  it('mount that appends then throws leaves host clean', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    registerAnim('t2', async () => ({ needsWebgl: false, mount: (h) => { h.appendChild(document.createElement('canvas')); throw new Error('x'); } }));
+    ctl = initAnims(opts());
+    FakeIO.last.fire(host, true);
+    await tick();
+    expect(host.childNodes.length).toBe(0);
+    expect(host.classList.contains('is-live')).toBe(false);
+  });
+});

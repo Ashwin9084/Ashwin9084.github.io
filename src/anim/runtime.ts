@@ -26,10 +26,11 @@ export function shouldAnimate(env: GateEnv): boolean {
 }
 
 type Loader = () => Promise<{ mount: MountFn; needsWebgl: boolean }>;
-const registry = new Map<string, Loader>();
+interface AnimMeta { needsWebgl?: boolean }
+const registry = new Map<string, { loader: Loader; meta?: AnimMeta }>();
 
-export function registerAnim(id: string, loader: Loader): void {
-  registry.set(id, loader);
+export function registerAnim(id: string, loader: Loader, meta?: AnimMeta): void {
+  registry.set(id, { loader, meta });
 }
 
 export interface InitOptions {
@@ -79,6 +80,7 @@ export function initAnims(options: InitOptions = {}): AnimController {
     failed: boolean;
     needsWebgl: boolean;
     handle?: AnimHandle;
+    mod?: { mount: MountFn; needsWebgl: boolean };
     running: boolean;
   }
   const slots: Slot[] = [];
@@ -108,20 +110,21 @@ export function initAnims(options: InitOptions = {}): AnimController {
   }
 
   async function load(s: Slot) {
-    const loader = registry.get(s.id);
-    if (!loader) {
+    const entry = registry.get(s.id);
+    if (!entry) {
       s.failed = true;
       if (!warned.has(s.id)) { warned.add(s.id); console.warn(`[anim] no animation registered for "${s.id}"`); }
       return;
     }
+    if (!s.mod && entry.meta?.needsWebgl && (narrow() || !hasWebgl())) return; // poster stays, no download
     s.loading = true;
     try {
-      const mod = await loader();
+      const mod = s.mod ?? (await entry.loader());
       if (disposed) return;
+      s.mod = mod;
       s.needsWebgl = mod.needsWebgl;
       // Re-check with the real needsWebgl; if not allowed now, stay on poster and retry later.
       if (!gate(s, mod.needsWebgl)) {
-        registry.set(s.id, async () => mod); // cache module; retry when conditions change
         return;
       }
       s.handle = mod.mount(s.host, { theme: currentTheme(), reducedMotion: reduced() });
@@ -130,6 +133,7 @@ export function initAnims(options: InitOptions = {}): AnimController {
     } catch (e) {
       s.failed = true;
       s.host.classList.remove('is-live');
+      s.host.replaceChildren();
       console.warn('[anim] mount failed for', s.id, e);
     } finally {
       s.loading = false;
