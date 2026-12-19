@@ -1,0 +1,97 @@
+import { describe, it, expect } from 'vitest';
+import { projects } from '../src/data/projects';
+import { papers } from '../src/data/papers';
+import { roles, education } from '../src/data/experience';
+import { labItems } from '../src/data/lab';
+import { site } from '../src/data/site';
+
+const files: Record<string, unknown> = { projects, papers, roles, education, labItems, site };
+
+function strings(v: unknown, out: string[] = []): string[] {
+  if (typeof v === 'string') out.push(v);
+  else if (Array.isArray(v)) v.forEach((x) => strings(x, out));
+  else if (v && typeof v === 'object') Object.values(v).forEach((x) => strings(x, out));
+  return out;
+}
+function hrefs(v: unknown, out: string[] = []): string[] {
+  if (Array.isArray(v)) v.forEach((x) => hrefs(x, out));
+  else if (v && typeof v === 'object') {
+    for (const [k, x] of Object.entries(v)) {
+      if (k === 'href' && typeof x === 'string') out.push(x);
+      else hrefs(x, out);
+    }
+  }
+  return out;
+}
+const all = strings(files);
+
+const order = ['simulator', 'docking', 'surgtrack', 'freehand', 'prism', 'odgclip', 'discovery'];
+const bySlug = (s: string) => projects.find((p) => p.slug === s)!;
+
+describe('projects', () => {
+  it('has exactly 7 featured projects in order with icons', () => {
+    expect(projects.length).toBe(7);
+    const f = projects.filter((p) => p.featured).sort((a, b) => a.order - b.order);
+    expect(f.map((p) => p.slug)).toEqual(order);
+    expect(f.map((p) => p.order)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    f.forEach((p) => expect(p.icon).toBe(p.slug));
+  });
+  it('every project has a result with a source', () => {
+    projects.forEach((p) => {
+      const rs = [...p.results, ...(p.chapters ?? []).flatMap((c) => c.results)];
+      expect(rs.length, p.slug).toBeGreaterThan(0);
+      expect(rs.some((r) => r.source.length > 0), p.slug).toBe(true);
+    });
+  });
+  it('freehand and PRISM have no github link and correct status', () => {
+    for (const s of ['freehand', 'prism']) expect(bySlug(s).links.some((l) => l.href.includes('github.com'))).toBe(false);
+    expect(bySlug('freehand').statuses).toContain('under-review');
+    expect(bySlug('prism').statuses).toContain('in-preparation');
+  });
+  it('docking has four chapters, last is coming soon without link', () => {
+    const ch = bySlug('docking').chapters!;
+    expect(ch.length).toBe(4);
+    expect(ch[3].link).toBeUndefined();
+  });
+});
+
+describe('safety', () => {
+  const priv = ['SurgTrack','Ultrasound_Simulation','freehand','prism','Orbital-Inspection-and-Docking-RL','RL-Docking','realclimbingroutes.com','Ultrasound-Guidance','MedicalAnalysis','multitask-plant'];
+  it('no private repo hrefs', () => {
+    const hs = hrefs(files);
+    for (const h of hs) {
+      for (const r of priv) expect(new RegExp(`Ashwin9084/${r.replace(/\./g, '\\.')}(?![\\w.-])`, 'i').test(h), h).toBe(false);
+      expect(/tohnperfect\/(probe_action_recognizer|probe_pose_from_apriltags)/i.test(h), h).toBe(false);
+    }
+  });
+  it('no email or phone', () => {
+    for (const s of all) {
+      expect(/[\w.+-]+@[\w-]+\.[\w.]+/.test(s), s).toBe(false);
+      expect(/\+\d[\d\s-]{9,}\d/.test(s), s).toBe(false);
+      expect(s.includes('7304320308'), s).toBe(false);
+    }
+  });
+  it('no banned strings', () => {
+    for (const s of all) {
+      expect(s.includes('Written to Generalize')).toBe(false);
+      expect(s.includes('AAAI')).toBe(false);
+    }
+  });
+  it('contact placeholders', () => {
+    expect(site.email).toBe('TODO_EMAIL');
+    expect(site.now).toBe('Reinforcement learning for spacecraft docking');
+  });
+});
+
+describe('papers and lab', () => {
+  it('has three published and two pending papers', () => {
+    expect(papers.filter((p) => p.status === 'published').length).toBe(3);
+    expect(papers.find((p) => p.title.startsWith('freehand'))!.status).toBe('under-review');
+    expect(papers.find((p) => p.title.startsWith('PRISM'))!.status).toBe('in-preparation');
+    papers.filter((p) => p.status !== 'published').forEach((p) => expect(p.links).toEqual([]));
+  });
+  it('lab items have results with sources', () => {
+    expect(labItems.length).toBe(5);
+    labItems.forEach((l) => expect(l.results.every((r) => r.source)).toBe(true));
+  });
+});
