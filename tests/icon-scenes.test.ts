@@ -16,6 +16,15 @@ function ink(f: Frame) {
   return s;
 }
 
+describe('ICON_SCENES', () => {
+  it('lists the WebGL scenes implemented so far (5a + 5b)', () => {
+    expect(ICON_SCENES.length).toBeGreaterThanOrEqual(6);
+    const ids = ICON_SCENES.map((d) => d.id);
+    for (const id of ['docking', 'freehand', 'prism', 'simulator', 'odgclip', 'discovery']) expect(ids).toContain(id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
 describe.each(ICON_SCENES.map((d) => [d.id, d] as const))('scene %s', (id, def) => {
   it('is registered as an icon', () => expect(Object.keys(ICONS)).toContain(id));
 

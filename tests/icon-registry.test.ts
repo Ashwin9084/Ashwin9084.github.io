@@ -23,7 +23,7 @@ describe('icon registry', () => {
   });
 
   it('flags the three.js icons for WebGL', () => {
-    for (const id of ['docking', 'freehand', 'prism']) {
+    for (const id of ['docking', 'freehand', 'prism', 'simulator', 'odgclip', 'discovery']) {
       expect(calls.find((c) => c[0] === id)?.[2]).toEqual({ needsWebgl: true });
     }
   });

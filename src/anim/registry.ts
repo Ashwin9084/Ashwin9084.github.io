@@ -11,6 +11,9 @@ export const ICONS = {
   docking: { needsWebgl: true, load: () => import('./icons/docking') },
   freehand: { needsWebgl: true, load: () => import('./icons/freehand') },
   prism: { needsWebgl: true, load: () => import('./icons/prism') },
+  simulator: { needsWebgl: true, load: () => import('./icons/simulator') },
+  odgclip: { needsWebgl: true, load: () => import('./icons/odgclip') },
+  discovery: { needsWebgl: true, load: () => import('./icons/discovery') },
 } satisfies Partial<Record<IconId, IconEntry>>;
 
 for (const [id, e] of Object.entries(ICONS) as [IconId, IconEntry][]) {

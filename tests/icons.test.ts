@@ -8,7 +8,7 @@ const ids = Object.keys(ICONS) as (keyof typeof ICONS)[];
 
 describe('icon registry', () => {
   it('registers the icons implemented so far', () => {
-    for (const id of ['docking', 'freehand', 'prism']) expect(ids).toContain(id);
+    for (const id of ['docking', 'freehand', 'prism', 'simulator', 'odgclip', 'discovery']) expect(ids).toContain(id);
   });
 
   for (const id of ids) {
