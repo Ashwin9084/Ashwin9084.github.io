@@ -7,8 +7,9 @@ interface Props {
   title: string;
   description: string;
   active: 'home' | 'projects' | 'papers' | 'lab' | 'about';
+  noindex?: boolean;
 }
-const { title, description, active } = Astro.props;
+const { title, description, active, noindex = false } = Astro.props;
 ---
 <!doctype html>
 <html lang="en">
@@ -17,6 +18,7 @@ const { title, description, active } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="icon" href="data:," />
     <script is:inline>
       (function(){try{var s=localStorage.getItem('theme');document.documentElement.dataset.theme=(s==='light'||s==='dark')?s:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}})();
@@ -27,6 +29,7 @@ const { title, description, active } = Astro.props;
     <main><slot /></main>
     <Footer />
     <script>
+      import '../anim/registry';
       import { initAnims } from '../anim/runtime';
       initAnims();
     </script>
