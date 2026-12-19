@@ -10,6 +10,7 @@ vi.mock('../src/anim/runtime', () => ({
 }));
 
 import { ICONS } from '../src/anim/registry';
+import type { IconId } from '../src/data/types';
 
 describe('icon registry', () => {
   it('calls registerAnim once per icon with its needsWebgl meta', () => {
@@ -26,6 +27,16 @@ describe('icon registry', () => {
     for (const id of ['docking', 'freehand', 'prism', 'simulator', 'odgclip', 'discovery']) {
       expect(calls.find((c) => c[0] === id)?.[2]).toEqual({ needsWebgl: true });
     }
+  });
+
+  it('registers surgtrack as a non-WebGL (SVG) icon', () => {
+    expect(calls.find((c) => c[0] === 'surgtrack')?.[2]).toEqual({ needsWebgl: false });
+  });
+
+  it('registers exactly the 7 IconIds', () => {
+    const all: IconId[] = ['simulator', 'docking', 'surgtrack', 'freehand', 'prism', 'odgclip', 'discovery'];
+    expect(calls.map((c) => c[0]).sort()).toEqual([...all].sort());
+    expect(Object.keys(ICONS).sort()).toEqual([...all].sort());
   });
 
   it('registry and runtime have no static three.js or icon imports', () => {
