@@ -69,6 +69,9 @@ const T_RES0 = 0.9, T_RES1 = 2.1, T_RES2 = 2.9, T_RES3 = 4.0;
 const T_SEL = 4.0, T_LIFT = 4.5, LIFT_DUR = 1.5, LIFT_STAG = 0.2;
 const T_BAG = 5.1, T_HALO = 6.9, FADE = 9.9;
 
+/** Lift progress of tile j at time t (0 on the slide, 1 in the bag). */
+const lift = (t: number, j: number) => easeInOut(clamp01((t - T_LIFT - j * LIFT_STAG) / LIFT_DUR));
+
 const pX = (u: number, _v: number, sc: number) => PC[0] + u * sc;
 const pY = (u: number, v: number, sc: number) => PC[1] + v * Math.cos(PRX) * sc;
 const pZ = (u: number, v: number, sc: number) => PC[2] + v * Math.sin(PRX) * sc;
@@ -97,10 +100,9 @@ export const prism: IconDef = {
     grid(f, CELL, 0.85, 0.3 * g * (1 - res));
     grid(f, CELL * 2, 0.3, 0.38 * g * res);
 
-    const lift = (j: number) => easeInOut(clamp01((t - T_LIFT - j * LIFT_STAG) / LIFT_DUR));
     for (let i = 0; i < NT; i++) {
       const j = tileOf[i];
-      const gone = j >= 0 ? smooth(0, 0.3, lift(j)) : 0;
+      const gone = j >= 0 ? smooth(0, 0.3, lift(t, j)) : 0;
       const u = lerp(tu[i], Math.round(tu[i] / SNAP) * SNAP, 0.7 * res);
       const v = lerp(tv[i], Math.round(tv[i] / SNAP) * SNAP, 0.7 * res);
       f.pt(u, v, 0, ts[i], 0, ta[i] * g * (1 - 0.4 * res) * (1 - 0.75 * gone), tz[i] * (1 + 0.35 * res));
@@ -113,7 +115,7 @@ export const prism: IconDef = {
 
     // Tiles travelling to the bag (after the resolution sweep, sc is 1 again).
     for (let j = 0; j < NTILE; j++) {
-      const k = lift(j);
+      const k = lift(t, j);
       if (k <= 0) continue;
       const cu = TILE_CU[j], cv = TILE_CV[j], sl = SLOTS[j];
       const hx = pX(cu, cv, SS), hy = pY(cu, cv, SS), hz = pZ(cu, cv, SS);

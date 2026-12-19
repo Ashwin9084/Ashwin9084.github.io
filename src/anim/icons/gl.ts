@@ -126,7 +126,7 @@ export function mountIcon(def: IconDef): MountFn {
       throw e;
     }
     const canvas = renderer.domElement;
-    let running = false, raf = 0, last = 0;
+    let running = false, raf = 0, last = 0, disposed = false;
 
     const onResize = () => {
       const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
@@ -168,7 +168,7 @@ export function mountIcon(def: IconDef): MountFn {
     }
 
     const resume = () => {
-      if (running || opts.reducedMotion) return;
+      if (running || disposed || opts.reducedMotion) return;
       running = true;
       last = performance.now();
       raf = requestAnimationFrame(loop);
@@ -182,10 +182,12 @@ export function mountIcon(def: IconDef): MountFn {
     resume();
 
     const handle: AnimHandle = {
-      setTheme(next) { setTheme(next); if (!running) draw(); },
+      setTheme(next) { if (disposed) return; setTheme(next); if (!running) draw(); },
       pause,
       resume,
       dispose() {
+        if (disposed) return;
+        disposed = true;
         pause();
         ro?.disconnect();
         pGeo.dispose(); sGeo.dispose(); pMat.dispose(); sMat.dispose();

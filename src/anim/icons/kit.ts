@@ -35,6 +35,8 @@ export class Frame {
   readonly sCol: Float32Array;
   np = 0;
   ns = 0;
+  /** Points/segments refused because the frame was full (should stay 0; tests check it). */
+  dropped = 0;
   readonly maxPts: number;
   readonly maxSegs: number;
   // Current affine transform (row-major 3x4) applied by pt()/seg().
@@ -54,6 +56,7 @@ export class Frame {
   reset(): void {
     this.np = 0;
     this.ns = 0;
+    this.dropped = 0;
     this.identity();
   }
 
@@ -94,7 +97,8 @@ export class Frame {
   }
 
   pt(x: number, y: number, z: number, s: number, a: number, alpha: number, size: number): void {
-    if (alpha <= 0.002 || this.np >= this.maxPts) return;
+    if (alpha <= 0.002) return;
+    if (this.np >= this.maxPts) { this.dropped++; return; }
     const i = this.np++, q = this.xf(x, y, z);
     this.pPos[3 * i] = q[0]; this.pPos[3 * i + 1] = q[1]; this.pPos[3 * i + 2] = q[2];
     this.pCol[3 * i] = s; this.pCol[3 * i + 1] = a; this.pCol[3 * i + 2] = alpha;
@@ -102,7 +106,8 @@ export class Frame {
   }
 
   seg(x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, s: number, a: number, alpha: number, alpha2 = alpha): void {
-    if ((alpha <= 0.002 && alpha2 <= 0.002) || this.ns >= this.maxSegs) return;
+    if (alpha <= 0.002 && alpha2 <= 0.002) return;
+    if (this.ns >= this.maxSegs) { this.dropped++; return; }
     const i = this.ns++, P = this.sPos, C = this.sCol;
     let q = this.xf(x1, y1, z1);
     P[6 * i] = q[0]; P[6 * i + 1] = q[1]; P[6 * i + 2] = q[2];
