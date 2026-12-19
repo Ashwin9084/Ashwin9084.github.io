@@ -1,0 +1,115 @@
+---
+import AnimSlot from './AnimSlot.astro';
+import { ORDER, CAPTIONS, SHAPE_TO_PROJECT } from '../anim/slices/timeline';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<section class="hero" data-hero aria-label="Featured work">
+  <div class="hero-window">
+    <AnimSlot
+      id="hero"
+      poster={`${base}posters/hero-light.svg`}
+      posterDark={`${base}posters/hero-dark.svg`}
+      alt="A freehand stack of ultrasound slices forming a 3D volume, with a vessel running through it"
+      ratio="2.55 / 1"
+      eager
+    />
+  </div>
+  <div class="hero-meta">
+    <a class="hero-caption" data-hero-caption data-shape="slices" href={SHAPE_TO_PROJECT.slices}>
+      <span class="hero-caption-text">{CAPTIONS.slices}</span>
+      <span class="hero-caption-arrow" aria-hidden="true">→</span>
+    </a>
+    <div class="hero-dots" role="group" aria-label="Choose a project scene">
+      {ORDER.map((id, i) => (
+        <button type="button" class="hero-dot" data-hero-dot={id} aria-label={`Show ${CAPTIONS[id]}`} aria-pressed={i === 0 ? 'true' : 'false'}>
+          <span aria-hidden="true"></span>
+        </button>
+      ))}
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../anim/hero-register';
+  import { CAPTIONS, SHAPE_TO_PROJECT, type ShapeId } from '../anim/slices/timeline';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-hero]')) {
+    const cap = root.querySelector<HTMLAnchorElement>('[data-hero-caption]');
+    const text = cap?.querySelector<HTMLElement>('.hero-caption-text');
+    const dots = root.querySelectorAll<HTMLButtonElement>('[data-hero-dot]');
+    if (!cap || !text) continue;
+    let timer = 0;
+    const show = (id: ShapeId) => {
+      if (cap.dataset.shape === id) return;
+      cap.dataset.shape = id;
+      cap.href = SHAPE_TO_PROJECT[id];
+      dots.forEach((d) => d.setAttribute('aria-pressed', String(d.dataset.heroDot === id)));
+      cap.classList.add('is-swapping');
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        text.textContent = CAPTIONS[(cap.dataset.shape as ShapeId) ?? id];
+        cap.classList.remove('is-swapping');
+      }, 220);
+    };
+    root.addEventListener('hero:shape', (e) => show((e as CustomEvent<{ id: ShapeId }>).detail.id));
+    dots.forEach((d) =>
+      d.addEventListener('click', () => {
+        const id = d.dataset.heroDot as ShapeId;
+        show(id);
+        root.dispatchEvent(new CustomEvent('hero:jump', { detail: id }));
+      }),
+    );
+  }
+</script>
+
+<style>
+  .hero { margin: 0; }
+  .hero-window {
+    position: relative;
+    border-radius: 18px;
+    background-color: var(--window);
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--secondary) 20%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--secondary) 20%, transparent) 1px, transparent 1px);
+    background-size: 36px 36px;
+    background-position: center;
+    /* Feathered picture-window edge: fades into the page instead of a hard frame. */
+    -webkit-mask-image:
+      linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%),
+      linear-gradient(to bottom, transparent 0, #000 13%, #000 87%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%),
+      linear-gradient(to bottom, transparent 0, #000 13%, #000 87%, transparent 100%);
+    mask-composite: intersect;
+    transition: background-color .3s;
+  }
+  .hero-meta {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    margin-top: 10px; min-height: 28px;
+  }
+  .hero-caption {
+    display: inline-flex; align-items: baseline; gap: 8px;
+    font-size: 13px; letter-spacing: .01em; color: var(--muted); text-decoration: none;
+    transition: opacity .22s ease, color .2s;
+  }
+  .hero-caption:hover { color: var(--text); }
+  .hero-caption:hover .hero-caption-arrow { transform: translateX(3px); color: var(--accent); }
+  .hero-caption-arrow { display: inline-block; transition: transform .2s, color .2s; }
+  .hero-caption.is-swapping { opacity: 0; }
+  .hero-dots { display: flex; gap: 2px; flex-shrink: 0; }
+  .hero-dot {
+    appearance: none; border: 0; background: none; padding: 9px 5px; cursor: pointer;
+    display: inline-flex; align-items: center; border-radius: 999px;
+  }
+  .hero-dot span {
+    display: block; width: 6px; height: 6px; border-radius: 999px;
+    background: color-mix(in srgb, var(--secondary) 85%, var(--text) 15%);
+    transition: width .35s ease, background-color .35s ease;
+  }
+  .hero-dot:hover span { background: var(--muted); }
+  .hero-dot[aria-pressed='true'] span { width: 18px; background: var(--primary); }
+  @media (max-width: 520px) {
+    .hero-meta { flex-direction: column; align-items: flex-start; gap: 4px; }
+  }
+</style>
