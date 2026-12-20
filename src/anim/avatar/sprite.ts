@@ -1,6 +1,6 @@
 // Chibi pixel Ashwin on a little stool: the avatar beside "Hi, I'm Ashwin".
 // Big head (about 45 % of the height), big eyes behind thin round-square glasses,
-// curly hair, a trimmed beard, a green hoodie, jeans and white sneakers.
+// curly hair, a trimmed beard, a black hoodie, jeans and white sneakers.
 // Pure data (no DOM): every frame is built once, deterministically, on a SW x SH
 // grid of palette indices with a 1-px dark outline (see ../pixel/grid.ts).
 //
@@ -32,9 +32,9 @@ export const COLORS: Record<Role, string> = {
   lens: '#fcefe4',
   frame: '#6b4434', // warm tortoiseshell, so the frames don't swallow the eyes
   mouth: '#9a4a3c',
-  hoodie: '#3f8358', // forest green, a touch brighter so it reads small
-  hoodieSh: '#2d6342',
-  string: '#f3efe6',
+  hoodie: '#1e1f24', // black (charcoal) hoodie
+  hoodieSh: '#3a3c46', // one lighter shade: folds, pocket, hood, cuffs
+  string: '#6b6e7a', // drawstrings, a step lighter still so they read small
   pants: '#3e5d8c',
   pantsSh: '#2d4670',
   shoe: '#f7f5ef',

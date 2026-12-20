@@ -67,6 +67,10 @@ describe('pixel avatar (chibi, stool)', () => {
     expect(lum(COLORS.skin)).toBeGreaterThan(165); // lighter than before (#b27a54 ~ 135)
     const n = hex(COLORS.skin);
     expect(n >> 16).toBeGreaterThan(n & 255); // warm: more red than blue
+    // black hoodie, with a lighter shade for folds so it isn't a flat silhouette
+    expect(lum(COLORS.hoodie)).toBeLessThan(40);
+    expect(lum(COLORS.hoodieSh) - lum(COLORS.hoodie)).toBeGreaterThan(20);
+    expect(lum(COLORS.string)).toBeGreaterThan(lum(COLORS.hoodieSh));
     const svg = spriteSvg({ title: 'Ashwin' });
     expect(svg).toMatch(/role="img" aria-label="Ashwin"/);
     expect((svg.match(/data-ap="/g) ?? []).length).toBe(ROLES.length - 1);

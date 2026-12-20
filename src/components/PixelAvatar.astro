@@ -16,4 +16,6 @@ const svg = spriteSvg({ title: label, cls: 'pixel-avatar-svg' });
 <style>
   .pixel-avatar { display: inline-block; line-height: 0; }
   .pixel-avatar :global(svg) { height: var(--h); width: auto; image-rendering: pixelated; display: block; }
+  /* dark page: the black hoodie and dark outline need a faint light rim to keep the silhouette */
+  :global(:root[data-theme='dark']) .pixel-avatar :global(svg) { filter: drop-shadow(0 0 .7px rgba(236, 230, 216, .6)); }
 </style>
