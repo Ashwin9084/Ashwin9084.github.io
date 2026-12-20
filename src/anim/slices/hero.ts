@@ -8,8 +8,8 @@ import {
   Vector4, WebGLRenderer,
 } from 'three';
 import type { AnimHandle, MountFn } from '../runtime';
-import { buildShape, choreo, type BuiltShape, type SideState } from './shapes';
-import { ORDER, SHAPE_TO_PROJECT, easeInOutCubic, holdStart, phase, type ShapeId } from './timeline';
+import { buildShape, cheetahFrame, choreo, type BuiltShape, type SideState } from './shapes';
+import { ORDER, SHAPE_TO_PROJECT, easeInOutCubic, holdOf, holdStart, phase, type ShapeId } from './timeline';
 
 const FOV = 16;
 const TAN = Math.tan(((FOV / 2) * Math.PI) / 180);
@@ -255,6 +255,10 @@ export const mount: MountFn = (host, opts) => {
       applySide(st, 'F'); applySide(st, 'T');
       u.uProgress.value = 0;
       u.uPulse.value.set(st.pulse[0], st.pulse[1], st.pulse[2], st.pulse[3]);
+      if (ph.from === 'cheetah') { // gallop: re-pose the cloud on the CPU each frame
+        cheetahFrame(N, ph.h, holdOf('cheetah'), 1, posA.array as Float32Array);
+        posA.needsUpdate = true;
+      }
     } else {
       fromState.st = choreo(ph.from, 1); toState.st = choreo(ph.to, 0);
       applySide(fromState.st, 'F'); applySide(toState.st, 'T');

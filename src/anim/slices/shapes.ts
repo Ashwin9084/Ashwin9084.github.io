@@ -416,6 +416,52 @@ const CH = {
   tail: [[-0.34, 0.09, 0], [-0.5, 0.07, 0], [-0.66, 0.06, 0], [-0.8, 0.1, 0], [-0.88, 0.17, 0]] as V3[],
 };
 
+/** Gallop pose. amp 0 is exactly the rest silhouette; floor scrolls by `floor` (grid spacing units). */
+interface CheetahPose { cyc: number; amp: number; floor: number }
+const CH_REST: CheetahPose = { cyc: 0, amp: 0, floor: 0 };
+const CH_GAIT = [0, 0.08, 0.5, 0.6];   // rotary gallop: near/far fore, near/far hind
+const CH_GRID = 1.9 / 13;
+
+function rotXY(p: V3, c: V3, a: number): V3 {
+  const dx = p[0] - c[0], dy = p[1] - c[1], cs = Math.cos(a), sn = Math.sin(a);
+  return [c[0] + dx * cs - dy * sn, c[1] + dx * sn + dy * cs, p[2]];
+}
+
+function cheetahParts(q: CheetahPose): Part[] {
+  const ph = q.cyc * TAU;
+  const bob = q.amp * 0.025 * Math.sin(2 * ph);
+  const up = (p: V3): V3 => [p[0], p[1] + bob, p[2]];
+  const limbs = CH.limbs.map((l, k) => {
+    const s = Math.sin(ph - CH_GAIT[k] * TAU), fore = k < 2;
+    const swing = q.amp * (fore ? 0.55 : 0.5) * (s - (fore ? 0.75 : -0.75)); // 0 at rest = extended flight pose
+    const fold = q.amp * 0.9 * Math.max(0, fore ? -s : s) * (fore ? -1 : 1);  // knee folds during recovery
+    const hip = l.pts[0], knee = rotXY(l.pts[1], hip, swing);
+    const foot = rotXY(rotXY(l.pts[2], hip, swing), knee, fold);
+    return { pts: [hip, knee, foot].map(up), r: l.r };
+  });
+  const tail = CH.tail.map((p, i) => up([p[0], p[1] + q.amp * 0.04 * (i / 4) * Math.sin(ph * 1 - i * 0.7), p[2]]));
+  const fx = (x: number) => { // scroll the floor's cross lines backwards, wrapped into the grid
+    const v = x - q.floor * CH_GRID + 0.95;
+    return ((v % 1.9) + 1.9) % 1.9 - 0.95;
+  };
+  const e = (c: V3, rad: V3) => (r: Rng) => onEllipsoid(r, up(c), rad);
+  return [
+    { w: 0.2, gen: e([0.0, 0.06, 0], [0.34, 0.1, 0.09]) },
+    { w: 0.1, gen: e([0.21, 0.04, 0], [0.16, 0.12, 0.1]) },
+    { w: 0.06, gen: e([-0.25, 0.0, 0], [0.11, 0.1, 0.085]) },
+    { w: 0.04, gen: (r) => onCapsule(r, up([0.32, 0.09, 0]), up([0.45, 0.14, 0]), 0.06, 0.045) },
+    { w: 0.06, gen: e([0.52, 0.15, 0], [0.08, 0.058, 0.055]) },
+    { w: 0.02, gen: e([0.6, 0.125, 0], [0.04, 0.03, 0.03]) },
+    { w: 0.01, gen: (r) => onEllipsoid(r, up([0.49, 0.205, r() < 0.5 ? 0.03 : -0.03]), [0.018, 0.02, 0.012]) },
+    ...limbs.map((l) => ({ w: 0.065, gen: (r: Rng) => onChain(r, l.pts, l.r[0], l.r[1]) })),
+    { w: 0.07, gen: (r) => onChain(r, tail, 0.026, 0.014) },
+    { w: 0.18, tone: 1, gen: (r) => { // sim floor grid
+      if (r() < 0.6) { const z = lerp(-0.26, 0.26, Math.floor(r() * 5) / 4); return [lerp(-0.95, 0.95, r()), -0.37, z]; }
+      const x = lerp(-0.95, 0.95, Math.floor(r() * 14) / 13); return [fx(x), -0.37, lerp(-0.26, 0.26, r())];
+    } },
+  ];
+}
+
 const SPECS: Record<ShapeId, Spec> = {
   slices: {
     yaw: 0.78, pitch: 0.16, s: 0.94, t: [0, 0.015, 0],
@@ -509,21 +555,7 @@ const SPECS: Record<ShapeId, Spec> = {
   },
   cheetah: {
     yaw: 0.26, pitch: 0.1,
-    body: [
-      { w: 0.2, gen: (r) => onEllipsoid(r, [0.0, 0.06, 0], [0.34, 0.1, 0.09]) },
-      { w: 0.1, gen: (r) => onEllipsoid(r, [0.21, 0.04, 0], [0.16, 0.12, 0.1]) },
-      { w: 0.06, gen: (r) => onEllipsoid(r, [-0.25, 0.0, 0], [0.11, 0.1, 0.085]) },
-      { w: 0.04, gen: (r) => onCapsule(r, [0.32, 0.09, 0], [0.45, 0.14, 0], 0.06, 0.045) },
-      { w: 0.06, gen: (r) => onEllipsoid(r, [0.52, 0.15, 0], [0.08, 0.058, 0.055]) },
-      { w: 0.02, gen: (r) => onEllipsoid(r, [0.6, 0.125, 0], [0.04, 0.03, 0.03]) },
-      { w: 0.01, gen: (r) => onEllipsoid(r, [0.49, 0.205, r() < 0.5 ? 0.03 : -0.03], [0.018, 0.02, 0.012]) },
-      ...CH.limbs.map((l) => ({ w: 0.065, gen: (r: Rng) => onChain(r, l.pts, l.r[0], l.r[1]) })),
-      { w: 0.07, gen: (r) => onChain(r, CH.tail, 0.026, 0.014) },
-      { w: 0.18, tone: 1, gen: (r) => { // sim floor grid
-        if (r() < 0.6) { const z = lerp(-0.26, 0.26, Math.floor(r() * 5) / 4); return [lerp(-0.95, 0.95, r()), -0.37, z]; }
-        const x = lerp(-0.95, 0.95, Math.floor(r() * 14) / 13); return [x, -0.37, lerp(-0.26, 0.26, r())];
-      } },
-    ],
+    body: cheetahParts(CH_REST),
   },
 };
 
@@ -553,6 +585,49 @@ export function shapeLayout(id: ShapeId, n: number): Layout {
 }
 
 export interface BuiltShape { pos: Float32Array; tone: Float32Array; layout: Layout }
+
+function samplePos(id: ShapeId, n: number, seed: number, body?: Part[]) {
+  const { sp, groups, per } = plan(id, n);
+  if (body) groups[0] = body;
+  const r = mulberry32((seed * 2654435761) ^ hashStr(id));
+  const pos = new Float32Array(3 * n);
+  let i = 0;
+  groups.forEach((g, gi) => g.forEach((part, pi) => {
+    for (let k = 0; k < per[gi][pi]; k++, i++) {
+      const p = part.gen(r) as V3;
+      const q = part.raw ? p : placeP(sp, p);
+      pos[3 * i] = clamp(q[0], -1, 1); pos[3 * i + 1] = clamp(q[1], -1, 1); pos[3 * i + 2] = clamp(q[2], -1, 1);
+    }
+  }));
+  return pos;
+}
+
+const permCache = new Map<string, number[]>();
+function bodyPerm(id: ShapeId, n: number, seed: number): number[] {
+  const key = `${id}:${n}:${seed}`;
+  let idx = permCache.get(key);
+  if (!idx) {
+    const pos = samplePos(id, n, seed), m = shapeLayout(id, n).a[0];
+    idx = Array.from({ length: m }, (_, j) => j).sort((p, q) => pos[3 * p] - pos[3 * q] || p - q);
+    permCache.set(key, idx);
+  }
+  return idx;
+}
+
+/**
+ * The cheetah galloping at hold fraction h (0..1) of a hold lasting `holdSec`.
+ * Same point identities and order as buildShape('cheetah'), and equal to it at h = 0 and 1.
+ */
+export function cheetahFrame(n: number, h: number, holdSec: number, seed = 1, out = new Float32Array(3 * n)): Float32Array {
+  h = clamp(h, 0, 1);
+  const amp = smooth(0, 0.14, h) * (1 - smooth(0.86, 1, h));
+  const strides = Math.round(2.4 * holdSec);
+  const pos = samplePos('cheetah', n, seed, cheetahParts({ cyc: strides * h, amp, floor: Math.round(3 * holdSec) * smooth(0, 1, h) }));
+  const idx = bodyPerm('cheetah', n, seed);
+  idx.forEach((src, dst) => { out[3 * dst] = pos[3 * src]; out[3 * dst + 1] = pos[3 * src + 1]; out[3 * dst + 2] = pos[3 * src + 2]; });
+  out.set(pos.subarray(3 * idx.length), 3 * idx.length);
+  return out;
+}
 
 export function buildShape(id: ShapeId, n: number, seed = 1): BuiltShape {
   const { sp, groups, per } = plan(id, n);
