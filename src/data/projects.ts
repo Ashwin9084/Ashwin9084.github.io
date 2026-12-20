@@ -4,8 +4,8 @@ export const projects: Project[] = [
   {
     slug: 'simulator',
     title: 'Ultrasound scanning simulator',
-    hook: 'A real-time ultrasound simulator: a Gaussian-splatted 3D torso, a probe tracked to the millimetre, and ultrasound rendered from real patient CT.',
-    summary: 'A live ultrasound trainer built from everyday parts: a 3D-printed mock probe, two webcams and a CPR training torso. The torso is reconstructed into 3D with Gaussian splatting, the probe is tracked inside that 3D space to millimetre-level precision, and the ultrasound it would see there is rendered in real time from CT scans of real patients. There is a public live demo; the paper is under review.',
+    hook: 'A real-time ultrasound simulator with a Gaussian-splatted 3D torso, a probe tracked to the millimetre, and ultrasound rendered from real patient CT.',
+    summary: 'A live ultrasound trainer built from everyday parts, just a 3D-printed mock probe, two webcams and a CPR training torso. The torso is reconstructed into 3D with Gaussian splatting, the probe is tracked inside that 3D space to millimetre-level precision, and the ultrasound it would see there is rendered in real time from CT scans of real patients. There is a public live demo, and the paper is under review.',
     why: 'Learning ultrasound takes hours of hands-on scanning, but machines, patients and supervisors are scarce and high-fidelity simulators are expensive. Because the torso lives in a Gaussian-splatted 3D scene and the anatomy comes from patient CT, cheap printable parts can still give realistic, anatomically grounded practice in any classroom.',
     enables: [
       'Training sonographers on real patient anatomy, with guidance toward each target view.',
@@ -35,8 +35,8 @@ export const projects: Project[] = [
     slug: 'docking',
     title: 'Spacecraft docking with RL',
     hook: 'Reinforcement learning that docks a spacecraft with a tumbling target, safely, side by side with classical control.',
-    summary: 'One project in four chapters, each ending on an open problem that the next picks up: build the orbital physics, dock with classical controllers, learn control with reinforcement learning, then add safety rules and a tumbling target in full 6-DoF.',
-    why: 'Docking leaves no room for error: the chaser has to arrive at rest, inside a safe corridor, on very little fuel. Showing when learned control can be trusted, and when classical control still wins, is what makes it usable for real missions.',
+    summary: 'One project in four chapters, each ending on an open problem that the next picks up. Build the orbital physics, dock with classical controllers, learn control with reinforcement learning, then add safety rules and a tumbling target in full 6-DoF.',
+    why: 'Docking leaves no room for error. The chaser has to arrive at rest, inside a safe corridor, on very little fuel. Showing when learned control can be trusted, and when classical control still wins, is what makes it usable for real missions.',
     enables: [
       'Head-to-head comparisons of learned and classical controllers on the same starts and faults.',
       'Safety rules that learned policies actually follow, not just reward penalties they learn to ignore.',
@@ -72,12 +72,12 @@ export const projects: Project[] = [
       },
       {
         title: 'Chapter 3: Full 6-DoF with a tumbling target',
-        body: 'A chaser with thrusters and reaction wheels docks with a much larger target that may tumble, simulated in MuJoCo. Learned policies with safety constraints (CaT, SCoCaT) take on a glide-slope tracker and LQR on unseen starts and stress tests, and here the classical controllers prove the sturdier under noise: an honest map of where each approach wins.',
+        body: 'A chaser with thrusters and reaction wheels docks with a much larger target that may tumble, simulated in MuJoCo. Learned policies with safety constraints (CaT, SCoCaT) take on a glide-slope tracker and LQR on unseen starts and stress tests, and here the classical controllers prove the sturdier under noise. It is an honest map of where each approach wins.',
         link: { label: 'Code', href: 'https://github.com/Ashwin9084/6-DoF-Orbital-Docking' },
       },
       {
         title: 'Chapter 4: Inspection',
-        body: 'Next: fly around a tumbling target safely, inspect it, then dock. Coming soon.',
+        body: 'Next up, flying around a tumbling target safely, inspecting it, then docking. Coming soon.',
       },
     ],
   },
@@ -85,16 +85,16 @@ export const projects: Project[] = [
     slug: 'surgtrack',
     title: 'SurgTrack',
     hook: 'An application for long-horizon, point-wise tracking in egocentric surgical videos, with real-time 3D Gaussian splatting of the operating room.',
-    summary: 'Long-horizon, point-wise tracking for egocentric surgical video. When a surgeon wears a head camera, the field keeps leaving the frame: they look away, a hand covers the wound, the light changes. SurgTrack holds on to the surgical field through all of it, recovers whenever it drifts, and runs faster than real time. Alongside the tracking, a 3D Gaussian splatting model builds the surgical room and the patient in 3D, in real time, wherever the camera looks.',
+    summary: 'Long-horizon, point-wise tracking for egocentric surgical video. When a surgeon wears a head camera, the field keeps leaving the frame. They look away, a hand covers the wound, the light changes. SurgTrack holds on to the surgical field through all of it, recovers whenever it drifts, and runs faster than real time. Alongside the tracking, a 3D Gaussian splatting model builds the surgical room and the patient in 3D, in real time, wherever the camera looks.',
     why: 'Hours of head-camera surgery footage are only useful once you know where the field is in every frame. Doing that by hand does not scale, and the video is too noisy and unstable for ordinary trackers.',
     enables: [
       'Large-scale de-identification of surgical video.',
       'Scalable dataset generation from long recordings that a person can quickly check and correct.',
       'A live 3D model of the surgical room and patient, built with 3D Gaussian splatting as the camera moves.',
-      'Running entirely on hospital machines: nothing leaves the computer.',
+      'Running entirely on hospital machines, so nothing ever leaves the computer.',
     ],
     how: [
-      'You outline the field on one frame; a point tracker (TAPNext++, Google DeepMind) follows a grid of points on it.',
+      'You outline the field on one frame, and a point tracker (TAPNext++, Google DeepMind) follows a grid of points on it.',
       "A small field classifier on DINOv2 features learns what this video's field looks like and keeps learning from the tracker's own labels.",
       'A Gaussian-process gate trusts only labels that agree with the human outline, so slow drift is never learned as the field.',
       'When the points are lost, the classifier finds the field again and the tracker restarts.',
@@ -118,7 +118,7 @@ export const projects: Project[] = [
     title: 'freehand',
     hook: '3D ultrasound reconstruction from ordinary 2D sweeps, with no tracking hardware.',
     summary: '3D ultrasound reconstruction from ordinary 2D sweeps, with no tracking hardware. The motion of the probe is recovered from the images alone, from speckle and from how each frame changes into the next.',
-    why: 'A normal 2D probe can build a 3D picture of the body, but only if you know where the probe went. Trackers are expensive and awkward at the bedside; without them, small errors add up until the reconstruction drifts.',
+    why: 'A normal 2D probe can build a 3D picture of the body, but only if you know where the probe went. Trackers are expensive and awkward at the bedside. Without them, small errors add up until the reconstruction drifts.',
     enables: [
       '3D ultrasound with the probes clinics already have.',
       'Volumes that hold their shape over long sweeps instead of drifting.',
@@ -155,9 +155,9 @@ export const projects: Project[] = [
   {
     slug: 'odgclip',
     title: 'ODG-CLIP (CVPR 2024)',
-    hook: 'Open-world recognition: vision-language models that handle classes and domains they have never seen.',
+    hook: 'Open-world recognition with vision-language models that handle classes and domains they have never seen.',
     summary: "Open-world recognition with vision-language models: handling visual domains and classes the model has never seen. ODG-CLIP teaches CLIP an explicit notion of “unknown”, using images of unseen classes generated by a diffusion model, plus prompts that adapt to each domain's style. Published at CVPR 2024.",
-    why: 'Real deployments meet new places and new things. A recogniser that confidently forces everything into the classes it knows is dangerous; one that can say "I have not seen this" is useful.',
+    why: 'Real deployments meet new places and new things. A recogniser that confidently forces everything into the classes it knows is dangerous. One that can say "I have not seen this" is useful.',
     enables: [
       'Recognition that carries over to new domains.',
       'Flagging unseen classes instead of mislabelling them.',
@@ -185,14 +185,14 @@ export const projects: Project[] = [
     summary: 'Discovering classes nobody has labelled yet. Two published papers take generalised class discovery from fine-grained images to 3D cryo-electron tomograms, finding new kinds of molecular structure with only some classes labelled.',
     why: 'Science is full of things nobody has named yet. Methods that sort the unlabelled into the known and the genuinely new help researchers find them.',
     enables: [
-      'Finding unseen molecular structures in 3D cryo-ET volumes: taught only some macromolecules (say, DNAB helicase and apoferritin), the model still groups structures it has never been shown, like the T20S proteasome or hemagglutinin, into their own new classes. One of the first works on 3D generalised class discovery.',
+      'Finding unseen molecular structures in 3D cryo-ET volumes. Taught only some macromolecules (say, DNAB helicase and apoferritin), the model still groups structures it has never been shown, like the T20S proteasome or hemagglutinin, into their own new classes. One of the first works on 3D generalised class discovery.',
       'Sorting unlabelled images into known and new classes, by clustering in a semantic space from vision-language models and graph networks rather than raw visual features.',
     ],
     how: [
-      'Vision transformers: a 2D ViT pretrained on natural images is lifted into a 3D transformer that reads cryo-ET subtomograms as 3D patches.',
-      "CLIP: its ViT image encoder and transformer text encoder give every class a semantic anchor in a shared image-text space.",
-      'Graph neural networks: a graph over the samples spreads label information from known classes to the unlabelled ones, so new classes form their own clusters.',
-      'GraphVL: graph-enhanced semantic modelling on top of CLIP, with learnable prompts and a projection into a discovery-friendly space.',
+      'With vision transformers, a 2D ViT pretrained on natural images is lifted into a 3D transformer that reads cryo-ET subtomograms as 3D patches.',
+      "From CLIP, its ViT image encoder and transformer text encoder give every class a semantic anchor in a shared image-text space.",
+      'With graph neural networks, a graph over the samples spreads label information from known classes to the unlabelled ones, so new classes form their own clusters.',
+      'GraphVL adds graph-enhanced semantic modelling on top of CLIP, with learnable prompts and a projection into a discovery-friendly space.',
     ],
     stack: ['PyTorch', 'Vision transformers (2D → 3D)', 'CLIP (ViT + text transformer)', 'Graph neural networks', 'Prompt learning', 'Cryo-ET'],
     statuses: ['published'],
