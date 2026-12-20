@@ -33,7 +33,7 @@ const ogImage = new URL(url('og.png'), Astro.site ?? 'https://ashwin9084.github.
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
     <script is:inline>
-      (function(){try{var s=localStorage.getItem('theme');document.documentElement.dataset.theme=(s==='light'||s==='dark')?s:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}})();
+      (function(){try{var s=localStorage.getItem('theme');document.documentElement.dataset.theme=s==='dark'?'dark':'light'}catch(e){}})();
     </script>
   </head>
   <body>

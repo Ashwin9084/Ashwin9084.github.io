@@ -1,0 +1,14 @@
+---
+// Pixel-art Ashwin on a little stool (the same sprite that sits on the hero's
+// ledge). Static inline SVG, crisp at any integer scale.
+import { spriteSvg } from '../anim/avatar/sprite';
+interface Props { size?: number; label?: string }
+const { size = 44, label } = Astro.props;
+const svg = spriteSvg({ stool: true, title: label, cls: 'pixel-avatar-svg' });
+---
+<span class="pixel-avatar" style={`--h:${size}px`} set:html={svg} />
+
+<style>
+  .pixel-avatar { display: inline-block; line-height: 0; }
+  .pixel-avatar :global(svg) { height: var(--h); width: auto; image-rendering: pixelated; display: block; }
+</style>

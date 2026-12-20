@@ -16,7 +16,7 @@ const dom = new JSDOM('<!doctype html><div id="h"></div>');
 const host = dom.window.document.getElementById('h') as unknown as HTMLElement;
 
 for (const theme of ['light', 'dark'] as const) {
-  const h = mountWith(host, { theme, reducedMotion: true });
+  const h = mountWith(host, { theme, reducedMotion: true, meadow: 'svg', detail: 'lite' }); // lite meadow keeps the poster small
   for (const e of host.querySelectorAll('[display="none"]')) e.remove(); // the other theme's parts
   const s = host.innerHTML
     .replace(/ data-[a-z]+(="[^"]*")?/g, '') // runtime hooks only

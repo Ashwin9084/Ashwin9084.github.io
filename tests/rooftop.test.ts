@@ -240,7 +240,7 @@ describe('rooftop mount (jsdom)', () => {
     const h = mount(host, { theme: 'light', reducedMotion: true });
     const svg = host.querySelector('svg')!;
     const count = host.querySelectorAll('*').length;
-    const hair = host.querySelector('[data-r="hair"]')!;
+    const hair = host.querySelector('[data-r="dish"] path')!;
     const br = host.querySelector('[data-r="brPath"]')!;
     const night = host.querySelector('[data-only="night"]')!;
     const day = host.querySelector('[data-only="day"]')!;
@@ -282,5 +282,98 @@ describe('rooftop mount (jsdom)', () => {
     spy.mockRestore();
     expect(host.children.length).toBe(0);
     expect(rafQueue.size).toBe(0);
+  });
+});
+
+describe('rooftop meadow strip (pure)', () => {
+  it('is full: thousands of stems on desktop, far fewer on narrow screens, deterministic', async () => {
+    const { buildMeadow } = await import('../src/anim/rooftop/meadow');
+    const full = buildMeadow('full'), lite = buildMeadow('lite'), again = buildMeadow('full');
+    expect(full.n).toBeGreaterThan(1200);
+    expect(full.n).toBeLessThan(3000);
+    expect(lite.n).toBeLessThan(full.n * 0.55);
+    expect(Array.from(again.x)).toEqual(Array.from(full.x));
+  });
+
+  it('reads with depth: back rows small and dense, front rows tall and sparse', async () => {
+    const { buildMeadow } = await import('../src/anim/rooftop/meadow');
+    const m = buildMeadow('full');
+    const back: number[] = [], front: number[] = [];
+    for (let i = 0; i < m.n; i++) (m.d[i] < 0.2 ? back : m.d[i] > 0.8 ? front : []).push(m.h[i]);
+    const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+    expect(mean(front)).toBeGreaterThan(4 * mean(back));
+    expect(back.length).toBeGreaterThan(front.length);
+  });
+
+  it('front rows sway more than back rows (parallax) and the wind is continuous', async () => {
+    const { buildMeadow, tipX } = await import('../src/anim/rooftop/meadow');
+    const m = buildMeadow('full');
+    let back = 0, front = 0, nb = 0, nf = 0;
+    for (let i = 0; i < m.n; i++) {
+      let lo = Infinity, hi = -Infinity;
+      for (let t = 0; t < 12; t += 0.5) { const x = tipX(m, i, t); lo = Math.min(lo, x); hi = Math.max(hi, x); }
+      if (m.d[i] < 0.2) { back += hi - lo; nb++; } else if (m.d[i] > 0.8) { front += hi - lo; nf++; }
+      expect(Math.abs(tipX(m, i, 3) - tipX(m, i, 3 + 1 / 60))).toBeLessThan(1);
+    }
+    expect(front / nf).toBeGreaterThan(5 * (back / nb));
+  });
+
+  it('draws through a pen without allocating per stem: one stroke per band, sorted by band', async () => {
+    const { buildMeadow, drawMeadow, BANDS } = await import('../src/anim/rooftop/meadow');
+    const { MEADOW_STYLE } = await import('../src/anim/rooftop/hero');
+    const m = buildMeadow('lite');
+    let strokes = 0, moves = 0, dots = 0;
+    const pen = { begin() {}, move() { moves++; }, quad() {}, dot() { dots++; }, stroke() { strokes++; }, fill() {} };
+    drawMeadow(m, pen, MEADOW_STYLE.light, 5);
+    expect(strokes).toBe(BANDS);
+    expect(moves).toBeGreaterThanOrEqual(m.n);
+    expect(dots).toBeGreaterThan(m.n * 0.3);
+    for (let k = 1; k < m.n; k++) expect(m.band[m.order[k]]).toBeGreaterThanOrEqual(m.band[m.order[k - 1]]);
+  });
+});
+
+describe('rooftop meadow canvas layer (jsdom with a stub 2D context)', () => {
+  it('stacks a canvas over the SVG, draws at ~30 fps, follows the theme, and is removed on dispose', () => {
+    const calls = { stroke: 0, arc: 0, clear: 0 };
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (_t, k) => {
+        if (k === 'stroke') return () => { calls.stroke++; };
+        if (k === 'arc') return () => { calls.arc++; };
+        if (k === 'clearRect') return () => { calls.clear++; };
+        return () => {};
+      },
+      set: () => true,
+    });
+    const spy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => ctx as unknown as CanvasRenderingContext2D);
+    const raf = new Map<number, FrameRequestCallback>(); let id = 1;
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => { raf.set(id, cb); return id++; });
+    vi.stubGlobal('cancelAnimationFrame', (i: number) => { raf.delete(i); });
+    document.body.innerHTML = '<div class="host"></div>';
+    const host = document.querySelector('.host') as HTMLElement;
+    Object.defineProperty(host, 'clientWidth', { value: 680 });
+    Object.defineProperty(host, 'clientHeight', { value: 324 });
+    const flush = (now: number) => { const cbs = [...raf.values()]; raf.clear(); cbs.forEach((cb) => cb(now)); };
+
+    const h = mountWith(host, { theme: 'light', reducedMotion: false, meadow: 'canvas' });
+    const canvas = host.querySelector('canvas')!;
+    expect(canvas).not.toBeNull();
+    expect(host.lastElementChild).toBe(canvas); // on top of the SVG
+    expect(canvas.width).toBe(680);
+    expect(host.querySelector('[data-r="meadowSvg"]')!.children.length).toBe(0);
+    const first = calls.clear;
+    expect(first).toBe(1); // drawn once on mount
+    flush(1000); flush(1010); // second frame only 10 ms later: throttled
+    expect(calls.clear).toBe(first + 1);
+    flush(1050);
+    expect(calls.clear).toBe(first + 2);
+    expect(calls.stroke).toBeGreaterThan(0);
+    expect(calls.arc).toBeGreaterThan(300);
+    h.setTheme('dark');
+    expect(calls.clear).toBe(first + 3); // redrawn in the new colours
+    h.dispose();
+    expect(host.querySelector('canvas')).toBeNull();
+    expect(host.children.length).toBe(0);
+    spy.mockRestore();
+    vi.unstubAllGlobals();
   });
 });

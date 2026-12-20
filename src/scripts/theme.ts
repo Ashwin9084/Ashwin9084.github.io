@@ -1,8 +1,8 @@
 export type Theme = 'light' | 'dark';
 
-export function getInitialTheme(stored: string | null, prefersDark: boolean): Theme {
-  if (stored === 'light' || stored === 'dark') return stored;
-  return prefersDark ? 'dark' : 'light';
+/** Light by default (whatever the OS prefers); a choice made with the toggle is remembered. */
+export function getInitialTheme(stored: string | null): Theme {
+  return stored === 'dark' ? 'dark' : 'light';
 }
 
 export function applyTheme(t: Theme): void {

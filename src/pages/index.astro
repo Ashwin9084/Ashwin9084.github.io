@@ -1,5 +1,4 @@
 ---
-import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
 import ExperienceRow from '../components/ExperienceRow.astro';
@@ -10,7 +9,7 @@ import { papers } from '../data/papers';
 import { roles } from '../data/experience';
 import { site } from '../data/site';
 import { url } from '../data/display';
-import avatar from '../assets/photos/avatar.jpg';
+import PixelAvatar from '../components/PixelAvatar.astro';
 
 const featured = projects.filter((p) => p.featured).sort((a, b) => a.order - b.order);
 const selected = papers.filter((p) => p.status === 'published').slice(0, 3);
@@ -31,7 +30,7 @@ const chips = [
 
   <section class="intro" aria-label="Introduction">
     <h1 class="intro-line">
-      Hi, I'm <b>Ashwin</b>{' '}<Image src={avatar} width={96} height={96} alt="" class="avatar" loading="eager" />{' '}and I teach machines to take on <em class="serif">careful, delicate work</em>: scanning patients, reading slides, docking spacecraft.
+      Hi, I'm <b>Ashwin</b>{' '}<span class="avatar"><PixelAvatar size={44} /></span>{' '}and I teach machines to take on <em class="serif">careful, delicate work</em>: scanning patients, reading slides, docking spacecraft.
     </h1>
     <div class="reach">
       <span class="reach-label">Reach out</span>
@@ -88,12 +87,10 @@ const chips = [
   .intro-line b { color: var(--text); font-weight: 600; }
   .intro-line em { color: var(--text); font-size: 1.22em; line-height: 1; }
   .intro-line :global(.avatar) {
-    display: inline-block; width: 34px; height: 34px; border-radius: 50%; object-fit: cover;
-    vertical-align: -10px; margin: 0 3px;
-    box-shadow: 0 0 0 2px var(--page), 0 0 0 3px var(--line);
+    display: inline-block; vertical-align: -12px; margin: 0 2px;
     transition: transform .3s cubic-bezier(.3,.7,.2,1);
   }
-  .intro-line :global(.avatar):hover { transform: scale(1.9) rotate(-3deg); position: relative; z-index: 1; }
+  .intro-line :global(.avatar):hover { transform: translateY(-3px) rotate(-4deg); }
   .reach { display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 18px; }
   .reach-label { font-size: 13.5px; color: var(--muted); margin-right: 4px; }
   .chip {

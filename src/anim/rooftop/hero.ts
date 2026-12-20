@@ -4,10 +4,12 @@
 // jsdom (reduced motion) and serialises it, so poster and live hero match.
 import type { AnimHandle, MountFn } from '../runtime';
 import {
-  ARC, BUILDING, CLOUD, CLUMPS, DISH, DRIFT, FIG, H, MOON_Y, N_BIRDS, STARS, STILL, TOP, TREES, W, WINDOWS,
-  counts, createState, stateAt, type Clump, type Detail, type RoofState, type Tree,
+  ARC, BUILDING, CLOUD, DISH, DRIFT, FIG, H, MOON_Y, N_BIRDS, STARS, STILL, TOP, TREES, W, WINDOWS,
+  counts, createState, stateAt, type Detail, type RoofState, type Tree,
 } from './scene.ts';
 import { rng } from '../icons/kit.ts';
+import { BANDS, buildMeadow, canvasPen, drawMeadow, svgPen, type MeadowStyle, type Pen } from './meadow.ts';
+import { COLORS, N_FRAMES, ROLES, buildFrame, frameIndex, framePaths, idlePose, poseOf, type Pose } from '../avatar/sprite.ts';
 
 export const needsWebgl = false;
 
@@ -134,104 +136,6 @@ function treeMarkup(): string {
   return s;
 }
 
-// --------------------------------------------------------------- meadow ----
-
-/** Ink for one clump, drawn from its base at (0, 0): thin stems plus (separately) flower heads. */
-function clumpPaths(c: Clump): { stems: string; heads: string } {
-  const r = rng(c.seed + 7);
-  const h = c.h;
-  let d = '', heads = '';
-  // a stem is a quadratic curve; pt(s) samples it
-  let P0x = 0, P1x = 0, P1y = 0, P2x = 0, P2y = 0;
-  const stem = (o: number, hh: number, lean: number) => {
-    P0x = o; P1x = o + lean * 0.15; P1y = -hh * 0.55; P2x = o + lean; P2y = -hh;
-    d += `M${Math.round(o)} 0Q${Math.round(P1x)} ${Math.round(P1y)} ${Math.round(P2x)} ${Math.round(P2y)}`; // whole px: keeps posters small
-  };
-  const ptX = (u: number) => (1 - u) * (1 - u) * P0x + 2 * (1 - u) * u * P1x + u * u * P2x;
-  const ptY = (u: number) => 2 * (1 - u) * u * P1y + u * u * P2y;
-  const blade = (k: number) => stem((r() - 0.5) * 10, h * k * (0.5 + 0.5 * r()), (r() - 0.3) * h * 0.4);
-  const ring = (x: number, y: number, rr: number) =>
-    `M${fh(x - rr)} ${fh(y)}a${rr} ${rr} 0 1 0 ${fh(2 * rr)} 0a${rr} ${rr} 0 1 0 ${fh(-2 * rr)} 0`;
-
-  switch (c.kind) {
-    case 'grass': {
-      const n = 4 + ((r() * 3) | 0);
-      for (let i = 0; i < n; i++) blade(1);
-      break;
-    }
-    case 'oat': {
-      blade(0.6); blade(0.5);
-      const n = 2 + ((r() * 2) | 0);
-      for (let i = 0; i < n; i++) {
-        stem((r() - 0.5) * 8, h * (0.8 + 0.2 * r()), (r() - 0.2) * h * 0.3);
-        for (let j = 0; j < 5; j++) {
-          const u = 0.7 + 0.065 * j, side = j % 2 ? 1 : -1;
-          d += `M${fh(ptX(u))} ${fh(ptY(u))}q${fh(side * 2.2)} .6 ${fh(side * 2.4)} 3.6`;
-        }
-      }
-      break;
-    }
-    case 'reed': {
-      blade(0.7); blade(0.6); blade(0.5);
-      stem((r() - 0.5) * 4, h, (r() - 0.3) * h * 0.15);
-      const x = ptX(0.86), y = ptY(0.86);
-      d += `M${fh(x)} ${fh(y - 5)}a1.6 5 0 0 1 0 10a1.6 5 0 0 1 0 -10M${fh(x)} ${fh(y - 5)}l${fh(P2x - x)} ${fh(P2y - y + 5)}`;
-      break;
-    }
-    case 'umbel': {
-      blade(0.5); blade(0.4);
-      stem((r() - 0.5) * 4, h * (0.85 + 0.15 * r()), (r() - 0.3) * h * 0.2);
-      const nx = P2x, ny = P2y;
-      for (let i = 0; i < 5; i++) {
-        const a = (-150 + (120 * i) / 4) * (Math.PI / 180), len = 6 + r() * 3;
-        const ex = nx + len * Math.cos(a), ey = ny + len * Math.sin(a) * 0.7;
-        d += `M${fh(nx)} ${fh(ny)}L${fh(ex)} ${fh(ey)}` + ring(ex, ey - 0.6, 0.9);
-      }
-      break;
-    }
-    case 'puff': {
-      blade(0.45); blade(0.35);
-      stem((r() - 0.5) * 4, h * (0.75 + 0.2 * r()), (r() - 0.3) * h * 0.2);
-      for (let i = 0; i < 9; i++) {
-        const a = (i / 9) * Math.PI * 2;
-        d += `M${fh(P2x + 1.2 * Math.cos(a))} ${fh(P2y + 1.2 * Math.sin(a))}l${fh(3.4 * Math.cos(a))} ${fh(3.4 * Math.sin(a))}`;
-      }
-      break;
-    }
-    case 'fern': {
-      stem(0, h * 0.8, h * 0.32);
-      for (let j = 1; j < 9; j++) {
-        const u = j / 9, L = (1 - u) * 6 + 1.4, x = ptX(u), y = ptY(u);
-        d += `M${fh(x)} ${fh(y)}l${fh(-L)} ${fh(-L * 0.55)}M${fh(x)} ${fh(y)}l${fh(L * 0.9)} ${fh(-L * 0.7)}`;
-      }
-      blade(0.4);
-      break;
-    }
-  }
-  // wildflowers: a few thin stems with small round heads
-  for (let i = 0; i < c.flowers; i++) {
-    stem((r() - 0.5) * 12, h * (0.55 + 0.4 * r()), (r() - 0.3) * h * 0.25);
-    heads += ring(P2x, P2y, 1.6 + r() * 0.8);
-  }
-  return { stems: d, heads };
-}
-
-const STEM_ROLE = ['farS', 'midS', 'nearS'] as const;
-const STEM_W = [0.6, 0.75, 0.9];
-
-function meadowMarkup(depth: 0 | 1 | 2, lite: boolean): string {
-  let s = `<g data-s="${STEM_ROLE[depth]}" stroke-width="${STEM_W[depth]}">`;
-  CLUMPS.forEach((c, i) => {
-    if (c.depth !== depth || (lite && c.lite)) return;
-    const { stems, heads } = clumpPaths(c);
-    const tf = `transform="translate(${f1(c.x)} ${f1(c.y)})"`;
-    const op = f2(0.6 + 0.4 * ((c.seed % 97) / 96)); // a little tonal depth between clumps
-    s += `<path data-clump="${i}" ${tf} stroke-opacity="${op}" d="${stems}"/>`;
-    if (heads) s += `<path data-bloom="${i}" ${tf} data-f="${c.seed % 3 ? 'bloom' : 'bloom2'}" stroke="none" fill-opacity="${depth === 0 ? 0.6 : 0.9}" d="${heads}"/>`;
-  });
-  return s + '</g>';
-}
-
 /** Roof-plane mapping: (u along the front, v into depth 0..1). */
 const roofPt = (x: number, v: number): [number, number] => [x + BUILDING.dx * v, BUILDING.roof + BUILDING.dy * v];
 
@@ -294,36 +198,12 @@ function building(): string {
 function platformAndFigure(): string {
   let s = '';
   // lookout platform cantilevered off the roof edge
-  s += `<path data-s="soft" stroke-width="1.1" d="M546 194V177M546 177H590M580 194V177"/>`;
-  s += `<path data-f="roof" data-s="line" stroke-width="1.2" d="M540 194H590V198H540Z"/>`;
-  s += `<path data-s="line" stroke-width="1" stroke-opacity=".7" d="M550 198L590 224M570 198L590 212"/>`;
-  // the figure, drawn facing left in local units around the hip, then scaled up.
-  // Limbs are ink tubes: a dark outline stroke with a coloured stroke on top.
-  const tube = (r: string, role: string, d = '') =>
-    `<path ${r ? `data-r="${r}"` : ''} data-s="line" stroke-width="2.9" d="${d}"/>` +
-    `<path ${r ? `data-r="${r}i"` : ''} data-s="${role}" stroke-width="1.5" d="${d}"/>`;
-  s += `<g transform="translate(${FIG.hipX} ${FIG.hipY}) scale(${FIG.scale})">`;
-  s += tube('legB', 'pants');
-  s += tube('legA', 'pants');
-  // hoodie: body, hood behind the head, kangaroo pocket, drawstrings
-  s += `<path data-f="hoodie" data-s="line" stroke-width="1" d="M5.5 0.6C7.4 -8 7.8 -15 6.2 -21.4Q3.4 -24.6 -1 -23.2Q-4.2 -21.2 -4.8 -16Q-5.6 -8 -5.2 0.6Z"/>`;
-  s += `<path data-f="hoodie" data-s="line" stroke-width="1" d="M4.4 -22.6Q9.6 -27 7.6 -33.6Q5.6 -38 1.4 -37.4L3.6 -29Z"/>`;
-  s += `<path data-s="line" stroke-width=".55" stroke-opacity=".7" d="M-4.6 -6.6Q0 -5.4 4 -6.8M-0.8 -22.6l-.4 4.2M0.9 -22.8l-.1 4"/>`;
-  s += `<circle data-f="bg" data-s="line" stroke-width="1" cx="1" cy="-31" r="5.6"/>`;
-  // hair cap drawn for a left-facing gaze; rotated with the gaze each frame
-  const arc = (a: number) => `${f1(1 + 5.8 * Math.cos((a * Math.PI) / 180))} ${f1(-31 + 5.8 * Math.sin((a * Math.PI) / 180))}`;
-  s += `<path data-r="hair" data-s="line" stroke-width="2.4" d="M${arc(258)}A5.6 5.6 0 0 1 ${arc(400)}"/>`;
-  // ukulele resting across the lap, neck up and forward
-  s += `<g transform="translate(4.5 -4.5) rotate(-138) scale(.78)">`;
-  s += `<path data-s="line" stroke-width="2.6" d="M17 0H33"/><path data-s="wood" stroke-width="1.2" d="M17 0H33"/>`;
-  s += `<rect data-f="wood" data-s="line" stroke-width="1" x="32" y="-2.2" width="6.5" height="4.4" rx="1.2"/>`;
-  s += `<circle data-f="wood" data-s="line" stroke-width="1.1" cx="14" cy="0" r="4.4"/>`;
-  s += `<circle data-f="wood" data-s="line" stroke-width="1.1" cx="6" cy="0" r="5.8"/>`;
-  s += `<path data-s="line" stroke-width="1" d="M10.5 -4.3Q11.6 0 10.5 4.3"/><circle data-s="line" stroke-width=".9" cx="8.4" cy="0" r="1.6"/>`;
-  s += `<path data-s="line" stroke-width=".4" stroke-opacity=".7" d="M3 -1H35M3 1H35"/></g>`;
-  // arms: far one strums over the sound hole, near one frets the neck
-  s += tube('', 'hoodie', 'M4.4 -20Q8.6 -13 6.6 -9.6L0 -9.4');
-  s += tube('', 'hoodie', 'M-0.6 -20.4Q-5.6 -13.6 -6.8 -12.8L-9.4 -17.6');
+  s += `<path data-s="soft" stroke-width="1.1" d="M520 194V176M520 176H590M588 194V176"/>`;
+  s += `<path data-f="roof" data-s="line" stroke-width="1.2" d="M514 194H590V200H514Z"/>`;
+  s += `<path data-s="line" stroke-width="1" stroke-opacity=".7" d="M526 200L590 232M560 200L590 216"/>`;
+  // the pixel avatar sits on the ledge, legs over the edge (one path per palette colour)
+  s += `<g data-r="sprite" transform="translate(${FIG.x} ${FIG.y}) scale(${FIG.px})" shape-rendering="crispEdges">`;
+  ROLES.forEach((r, i) => { if (i) s += `<path data-sp="${i}" fill="${COLORS[r]}"/>`; });
   s += `</g>`;
   // dish (local frame: opens towards +x)
   s += `<g data-r="dish"><path data-f="roof" data-s="line" stroke-width="1.5" d="M3 -14Q-11 0 3 14Z"/>`;
@@ -331,7 +211,7 @@ function platformAndFigure(): string {
   return s;
 }
 
-function markup(uid: string, nStars: number, nLeaves: number, lite: boolean): string {
+function markup(uid: string, nStars: number, nLeaves: number): string {
   let stars = '';
   for (let i = 0; i < nStars; i++) {
     stars += `<circle data-star data-f="line" cx="${f1(STARS[5 * i])}" cy="${f1(STARS[5 * i + 1])}" r="${f2(STARS[5 * i + 2])}"/>`;
@@ -398,15 +278,50 @@ ${platformAndFigure()}
 <g data-r="brackets"><path data-r="brPath" data-s="accent" stroke-width="1.6" d="${brackets}"/></g>
 <circle data-r="pulse" data-s="accent" stroke-width="1.4" r="10"/>
 <path fill="url(#${uid}-ground)" data-s="soft" stroke-width=".8" stroke-opacity=".6" d="M-10 318C120 311 250 321 400 315S700 319 860 313S1000 317 1030 315V${H + 10}H-10Z"/>
-${meadowMarkup(0, lite)}
-${meadowMarkup(1, lite)}
 <path fill="url(#${uid}-ground)" fill-opacity=".55" d="M-10 372C140 364 300 374 470 368S800 372 1030 366V${H + 10}H-10Z"/>
-${meadowMarkup(2, lite)}
+<g data-r="meadowSvg"></g>
 <g>${leaves}</g>
 </svg>`;
 }
 
-export interface MountOpts { theme: Theme; reducedMotion: boolean; detail?: Detail; still?: number }
+export interface MountOpts {
+  theme: Theme; reducedMotion: boolean; detail?: Detail; still?: number;
+  /** How the meadow strip is drawn: a canvas layer (live) or static SVG paths (posters, jsdom). */
+  meadow?: 'canvas' | 'svg';
+}
+
+let FRAMES: string[][] | null = null;
+/** Every idle frame of the sprite as one run-length path per palette index (built once). */
+function spriteFrames(): string[][] {
+  if (!FRAMES) {
+    FRAMES = [];
+    for (let i = 0; i < N_FRAMES; i++) FRAMES.push(framePaths(buildFrame(poseOf(i))));
+  }
+  return FRAMES;
+}
+
+/** Meadow colours per theme: back bands hazy (mixed toward the ground), front bands full ink. */
+export const MEADOW_STYLE: Record<Theme, MeadowStyle> = (() => {
+  const out = {} as Record<Theme, MeadowStyle>;
+  for (const th of ['light', 'dark'] as Theme[]) {
+    const p = BASE[th], night = th === 'dark';
+    const haze = night ? mix(p.bg, p.sec, 0.75) : mix(p.bg, p.sec, 0.55);
+    const ink = night ? mix(p.line, p.bg, 0.15) : mix(p.line, p.bg, 0.3);
+    const stem: string[] = [], stemA: number[] = [], headA: number[] = [], ring: string[] = [];
+    for (let b = 0; b < BANDS; b++) {
+      const k = b / (BANDS - 1);
+      stem.push(mix(haze, ink, 0.25 + 0.75 * k));
+      stemA.push(night ? 0.4 + 0.35 * k : 0.5 + 0.35 * k);
+      headA.push(night ? 0.25 + 0.4 * k : 0.4 + 0.6 * k);
+      ring.push(night ? mix(p.bg, '#05070c', 0.4) : mix(ink, p.bg, 0.15));
+    }
+    const head = night
+      ? [mix(p.accent, p.bg, 0.3), mix('#EAF6F3', p.bg, 0.35), mix(p.line, p.bg, 0.35), mix(p.accent, '#FFFFFF', 0.35)]
+      : [mix(p.accent, p.bg, 0.12), '#FFFDF8', mix(p.bg, p.line, 0.5), '#E8B85C'];
+    out[th] = { stem, stemA, head, headA, ring, center: night ? mix(p.bg, p.sec, 0.5) : '#9a6a32' };
+  }
+  return out;
+})();
 
 /** Mount with an explicit level of detail / still time (tests, posters, frame renders). */
 export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
@@ -422,7 +337,7 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
   const cancel = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } };
 
   try {
-    host.insertAdjacentHTML('beforeend', markup(uid, n.stars, n.leaves, detail === 'lite'));
+    host.insertAdjacentHTML('beforeend', markup(uid, n.stars, n.leaves));
     svg = host.lastElementChild as SVGSVGElement;
     const root = svg;
     const el = (r: string) => {
@@ -433,13 +348,14 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
     const E = {
       trailClip: el('trailClip'), trailG: el('trailG'), beam: el('beam'), craft: el('craft'),
       craftBody: el('craftBody'), cloud: el('cloud'), brackets: el('brackets'), brPath: el('brPath'),
-      pulse: el('pulse'), dish: el('dish'), hair: el('hair'), legA: el('legA'), legB: el('legB'),
-      curtain: el('curtain'), stars: el('stars'), legAi: el('legAi'), legBi: el('legBi'),
+      pulse: el('pulse'), dish: el('dish'), 
+      curtain: el('curtain'), stars: el('stars'), meadowSvg: el('meadowSvg'),
     };
-    const clumps = Array.from(root.querySelectorAll('[data-clump]'));
-    const clumpIdx = clumps.map((e) => Number(e.getAttribute('data-clump')));
-    const blooms = Array.from(root.querySelectorAll('[data-bloom]'));
-    const bloomIdx = blooms.map((e) => Number(e.getAttribute('data-bloom')));
+    const spritePaths = Array.from(root.querySelectorAll('[data-sp]'));
+    const spriteRole = spritePaths.map((e) => Number(e.getAttribute('data-sp')));
+    const frames = spriteFrames();
+    const pose: Pose = poseOf(0);
+    let frameNow = -1;
     const trees = Array.from(root.querySelectorAll('[data-tree]'));
     const crowns = trees.map((t) => t.querySelector('[data-crown]')!);
     const treeIdx = trees.map((e) => Number(e.getAttribute('data-tree')));
@@ -457,11 +373,55 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
     let dashed: boolean | null = null;
 
     const set = (e: Element, a: string, v: string | number) => e.setAttribute(a, String(v));
-    const leg = (kx: number, ky: number, a: number) => {
-      const r = (a * Math.PI) / 180;
-      const ax = kx - 15 * Math.sin(r), ay = ky + 15 * Math.cos(r);
-      return `M0 -0.6L${kx} ${ky}L${f1(ax)} ${f1(ay)}l${f1(-3.4 * Math.cos(r) - 0.4)} ${f1(-3.4 * Math.sin(r) + 0.5)}`;
+
+    // ---- meadow strip: a canvas layer stacked over the SVG (or static SVG paths) ----
+    const meadow = buildMeadow(detail);
+    let mode = opts.meadow ?? (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent) ? 'svg' : 'canvas');
+    let canvas: HTMLCanvasElement | null = null;
+    let ctx: CanvasRenderingContext2D | null = null;
+    let pen: Pen | null = null;
+    let cw = 0, ch = 0, lastDraw = -1e9;
+    if (mode === 'canvas') {
+      canvas = document.createElement('canvas');
+      canvas.setAttribute('aria-hidden', 'true');
+      canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+      ctx = canvas.getContext('2d');
+      if (ctx) { host.appendChild(canvas); pen = canvasPen(ctx); }
+      else { canvas = null; mode = 'svg'; }
+    }
+    const sizeCanvas = () => {
+      if (!canvas) return;
+      const w = host.clientWidth, h = host.clientHeight;
+      const dpr = Math.min(2, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1);
+      if (w === cw && h === ch && canvas.width === Math.round(w * dpr)) return;
+      cw = w; ch = h;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
     };
+    const drawCanvas = (t: number) => {
+      if (!canvas || !ctx || !pen) return;
+      sizeCanvas();
+      if (!cw || !ch) return;
+      const dpr = canvas.width / cw;
+      // same mapping as the SVG (viewBox 0 TOP W H-TOP, xMidYMid slice)
+      const k = Math.max(cw / W, ch / (H - TOP));
+      const ox = (cw - W * k) / 2, oy = (ch - (H - TOP) * k) / 2 - TOP * k;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.setTransform(k * dpr, 0, 0, k * dpr, ox * dpr, oy * dpr);
+      ctx.lineCap = 'round';
+      drawMeadow(meadow, pen, MEADOW_STYLE[theme], t);
+      ctx.globalAlpha = 1;
+    };
+    const drawSvgMeadow = (t: number) => {
+      const sp = svgPen();
+      drawMeadow(meadow, sp, MEADOW_STYLE[theme], t);
+      E.meadowSvg.innerHTML = sp.markup();
+    };
+    const ro = typeof ResizeObserver !== 'undefined' && canvas
+      ? new ResizeObserver(() => { if (!running) drawCanvas(clock); })
+      : null;
+    ro?.observe(host);
 
     const apply = (s: RoofState) => {
       const night = theme === 'dark';
@@ -497,10 +457,11 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
           set(birds[i], 'opacity', f2(s.birds[o + 3]));
         }
       }
-      set(E.hair, 'transform', `rotate(${f1(s.gaze - 180)} 1 -31)`);
-      const la = leg(-15, -1, s.legA), lb = leg(-13, 0.4, s.legB);
-      set(E.legA, 'd', la); set(E.legAi, 'd', la);
-      set(E.legB, 'd', lb); set(E.legBi, 'd', lb);
+      const fi = frameIndex(idlePose(clock, s.craftA, pose));
+      if (fi !== frameNow) {
+        frameNow = fi;
+        for (let i = 0; i < spritePaths.length; i++) set(spritePaths[i], 'd', frames[fi][spriteRole[i]]);
+      }
       const c = s.curtain;
       set(E.curtain, 'd',
         `M${win.x + 1} ${win.y + 1}H${win.x + 7}Q${f1(win.x + 7 + 2.5 * c)} ${win.y + 7} ${f1(win.x + 6 + 4 * c)} ${win.y + 13}H${win.x + 1}Z`);
@@ -508,14 +469,6 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
         const tr = TREES[treeIdx[i]];
         set(trees[i], 'transform', `translate(${tr.x} ${tr.y}) skewX(${f2(s.skew[treeIdx[i]])})`);
         set(crowns[i], 'transform', `rotate(${f2(s.rock[treeIdx[i]])} 0 ${f1(-0.68 * tr.h)})`);
-      }
-      for (let i = 0; i < clumps.length; i++) {
-        const c = CLUMPS[clumpIdx[i]];
-        set(clumps[i], 'transform', `translate(${f1(c.x)} ${f1(c.y)}) skewX(${f2(s.sway[clumpIdx[i]])})`);
-      }
-      for (let i = 0; i < blooms.length; i++) {
-        const c = CLUMPS[bloomIdx[i]];
-        set(blooms[i], 'transform', `translate(${f1(c.x)} ${f1(c.y)}) skewX(${f2(s.sway[bloomIdx[i]])})`);
       }
       for (let i = 0; i < drifts.length; i++) set(drifts[i], 'transform', `translate(${f1(s.drift[i])} 0)`);
       for (let i = 0; i < leaves.length; i++) {
@@ -534,6 +487,7 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
       for (const e of dayEls) e.setAttribute('display', th === 'dark' ? 'none' : 'inline');
       for (const e of nightEls) e.setAttribute('display', th === 'dark' ? 'inline' : 'none');
       apply(stateAt(clock, st)); // night-only / day-only parts are only updated while shown
+      if (mode === 'canvas') drawCanvas(clock); else drawSvgMeadow(clock);
     };
 
     const frame = (now: number) => {
@@ -542,6 +496,7 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
       if (last >= 0) clock += Math.min(0.25, Math.max(0, (now - last) / 1000));
       last = now;
       apply(stateAt(clock, st));
+      if (now - lastDraw >= 32) { lastDraw = now; drawCanvas(clock); } // meadow at ~30 fps
       raf = requestAnimationFrame(frame);
     };
 
@@ -564,6 +519,8 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
         disposed = true;
         running = false;
         cancel();
+        ro?.disconnect();
+        canvas?.remove();
         root.remove();
       },
     };

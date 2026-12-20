@@ -129,11 +129,4 @@ const items = [
     try { localStorage.setItem('theme', next); } catch {}
     set(next);
   });
-  // Follow the OS colour scheme while the visitor has not picked one here.
-  const scheme = matchMedia('(prefers-color-scheme: dark)');
-  scheme.addEventListener?.('change', (e) => {
-    let stored: string | null = null;
-    try { stored = localStorage.getItem('theme'); } catch {}
-    if (stored !== 'light' && stored !== 'dark') set(e.matches ? 'dark' : 'light');
-  });
 </script>
