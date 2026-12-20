@@ -8,10 +8,10 @@ export const roles: Role[] = [
     team: 'Online Research Intern',
     role: 'Online Research Intern',
     start: 'Winter 2025', end: 'Present', place: 'Remote',
-    summary: 'Following the surgical field through head-camera video, with Dr. Gabriel Brat.',
+    summary: 'Building software that assists open surgery, with Dr. Gabriel Brat.',
     bullets: [
-      'Built SurgTrack, a tracker that keeps the surgical field in view across hours of head-camera footage.',
-      "It runs locally on the hospital's own machines.",
+      'Built a point-wise tracking pipeline that runs 2× faster than real time and holds up over long, noisy, unstable egocentric surgical videos.',
+      'Built the software around it, powering large-scale video de-identification and scalable dataset generation.',
     ],
   },
   {
@@ -19,10 +19,11 @@ export const roles: Role[] = [
     team: 'Visual Intelligence Lab',
     role: 'Research Assistant',
     start: '[[TODO: dates]]', end: '[[TODO: dates]]', place: 'Khon Kaen, Thailand',
-    summary: 'A low-cost ultrasound trainer, with Dr. Thanapong Intharah.',
+    summary: 'Building machine-learning tools with hospitals for imaging and diagnosis, with Dr. Thanapong Intharah.',
     bullets: [
-      'Turned a 3D-printed probe, two webcams and a CPR torso into a live ultrasound simulator.',
-      'Mean probe-position error of 6.7 mm; 334 of 335 target views reproduced.',
+      'Built a real-time ultrasound simulator with millimetre-level probe tracking, for training sonographers, generating datasets and teaching machine-learning agents to find the best ultrasound views on their own.',
+      'Reconstructed 3D ultrasound volumes from trackerless 2D sweeps, recovering how the probe moved from the images alone through speckle decorrelation and frame-to-frame changes.',
+      'Built a domain-generalisation pipeline for cancer classification on renal cell carcinoma whole-slide images, so state-of-the-art models keep working across hospitals.',
     ],
   },
   {
@@ -30,10 +31,9 @@ export const roles: Role[] = [
     team: 'Machine Learning Engineer',
     role: 'Machine Learning Engineer',
     start: 'Nov 2025', end: 'Mar 2026', place: 'Remote',
-    summary: 'Real-time event detection from motion signals and vision-language features.',
+    summary: 'Helped build monitoring software for private correctional facilities.',
     bullets: [
-      'Built a low-latency multimodal detection pipeline.',
-      'Made event detection 65% more reliable.',
+      'Built a low-latency, real-time multimodal event-detection pipeline around a vision-language model deployed on AWS, generating hourly reports of activity for each monitored person.',
     ],
   },
   {
@@ -41,10 +41,10 @@ export const roles: Role[] = [
     team: 'Machine Learning Engineer',
     role: 'Machine Learning Engineer',
     start: 'Aug 2023', end: 'Feb 2025', place: 'Ohio, USA (remote)',
-    summary: 'Led the computer-vision algorithms team.',
+    summary: 'Helped build patient-monitoring software for veterinary clinics.',
     bullets: [
-      'Motion detection that combines adaptive optical flow with frame differencing.',
-      'Object detection that holds up under occlusion (YOLO, Detectron, the R-CNN family).',
+      'Built 2D point tracking for animals that are often occluded, combining Kalman filtering with optical-flow models.',
+      'Built an animal classifier that runs on the edge (NVIDIA Jetson and Raspberry Pi) in every veterinary hospital where the product is deployed.',
     ],
   },
   {
@@ -52,10 +52,10 @@ export const roles: Role[] = [
     team: 'Vision and Image Processing group',
     role: 'Online Research Intern',
     start: 'Spring 2023', end: 'Fall 2023', place: 'Remote',
-    summary: 'Teaching vision-language models to recognise what they have never seen, with Dr. Biplab Banerjee.',
+    summary: 'Open-world recognition with vision-language models, with Dr. Biplab Banerjee.',
     bullets: [
-      'ODG-CLIP: diffusion-generated stand-ins for unknown classes help CLIP generalise to open domains (CVPR 2024).',
-      'GraphVL: CLIP plus a graph neural network finds new classes in fine-grained remote-sensing data (ICVGIP 2024).',
+      'Taught vision-language models to recognise unseen classes across new domains, using diffusion-generated proxies for the classes they have never seen.',
+      'Discovered novel classes across domains, from fine-grained to remote-sensing data, by pairing CLIP with a graph neural network.',
     ],
   },
   {
@@ -63,9 +63,9 @@ export const roles: Role[] = [
     team: "Xu Lab · Master's thesis",
     role: "Master's thesis",
     start: 'Summer 2023', end: 'Summer 2023', place: 'Pittsburgh, USA',
-    summary: 'Discovering new molecular structures in 3D cryo-ET, with Dr. Min Xu.',
+    summary: 'Machine learning for structural biology, with Dr. Min Xu.',
     bullets: [
-      'Inflated a 2D transformer to 3D and paired it with a prototype network and a GCN; co-first-author paper in Briefings in Bioinformatics.',
+      'Discovered unseen molecular structures in 3D cryo-electron tomography by lifting 2D vision transformers into 3D, one of the first works on 3D generalised class discovery.',
     ],
   },
 ];
