@@ -37,16 +37,6 @@ export const roles: Role[] = [
     ],
   },
   {
-    org: 'Université Clermont Auvergne',
-    team: "Master's thesis",
-    role: "Master's thesis student",
-    start: 'Summer 2024', end: 'Winter 2024', place: 'Clermont-Ferrand, France',
-    summary: 'Reading sleep apnea from body motion, with Dr. Adrien Bartoli.',
-    bullets: [
-      'Pose estimation plus statistical analysis of joint movement and breathing patterns, fully non-invasive.',
-    ],
-  },
-  {
     org: 'VetGuardian',
     team: 'Machine Learning Engineer',
     role: 'Machine Learning Engineer',
@@ -70,8 +60,8 @@ export const roles: Role[] = [
   },
   {
     org: 'Carnegie Mellon University',
-    team: 'Xu Lab',
-    role: 'Summer Research Intern',
+    team: "Xu Lab · Master's thesis",
+    role: "Master's thesis",
     start: 'Summer 2023', end: 'Summer 2023', place: 'Pittsburgh, USA',
     summary: 'Discovering new molecular structures in 3D cryo-ET, with Dr. Min Xu.',
     bullets: [
