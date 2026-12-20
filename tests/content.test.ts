@@ -98,11 +98,11 @@ describe('papers and lab', () => {
     papers.filter((p) => p.status !== 'published').forEach((p) => expect(p.links).toEqual([]));
   });
   it('lab items are headlines with an icon and a GitHub link', () => {
-    expect(labItems.length).toBe(6);
+    expect(labItems.length).toBe(7);
     labItems.forEach((l) => {
       expect(l.link.href).toMatch(/^https:\/\/github\.com\/Ashwin9084\//);
       expect(/\d/.test(l.title.replace(/CS 285|GP-UCB|DQN/g, '')), l.title).toBe(false);
     });
-    expect(new Set(labItems.map((l) => l.icon)).size).toBe(labItems.length);
+    expect(new Set(labItems.map((l) => l.thumb)).size).toBe(labItems.length);
   });
 });

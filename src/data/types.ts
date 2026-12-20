@@ -14,5 +14,9 @@ export interface Project {
 export interface Paper { title: string; authors: string[]; venue: string; year?: number; status: Status; links: Link[]; bibtex?: string; note?: string; project?: string }
 export interface Role { org: string; team: string; role: string; start: string; end: string; place: string; summary: string; bullets: string[] }
 export type LabIcon = 'cheetah' | 'gradient' | 'arm' | 'maze' | 'bandit' | 'gpucb';
-/** A from-scratch experiment: a headline, a crafted icon, and a link to its repository. */
-export interface LabItem { title: string; icon: LabIcon; link: Link; cs285?: boolean }
+/**
+ * A from-scratch experiment: a headline, a thumbnail (a frame from the repo when it shows a
+ * scene, otherwise a drawn illustration), the drawn icon as a fallback, and the repo link.
+ */
+export type LabThumb = 'atari' | 'cheetah' | 'lunar' | 'pusht' | 'maze' | 'slot' | 'gpucb';
+export interface LabItem { title: string; icon: LabIcon; thumb?: LabThumb; link: Link; cs285?: boolean }

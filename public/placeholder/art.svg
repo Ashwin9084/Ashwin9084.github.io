@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" role="img" aria-label="Art photo placeholder">
-<rect x="14" y="14" width="372" height="472" rx="22" fill="none" stroke="#8C90A0" stroke-opacity=".45" stroke-dasharray="6 8" stroke-width="2"/>
-<g fill="none" stroke="#8C90A0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M200 110 C 120 110 90 180 110 240 C 125 285 170 290 185 270 C 200 250 175 230 195 220 C 220 208 290 240 300 190 C 310 140 260 110 200 110z"/><circle cx="160" cy="160" r="11" stroke="#E0674B"/><circle cx="210" cy="145" r="10"/><circle cx="258" cy="170" r="10"/><circle cx="145" cy="215" r="10"/><path d="M300 90 L230 250" stroke-width="5"/></g>
-<text x="200" y="420" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="17" fill="#8C90A0" letter-spacing="1.5">PHOTO COMING</text>
-</svg>

@@ -15,9 +15,9 @@ await sharp(src('gold-medal-1.jpg'))
   .jpeg({ quality: 88 })
   .toFile(p('avatar.jpg'));
 
-// About: a 4:5 portrait of the medal moment from gold-medal-2 (person, medal and stole, less sky).
-await sharp(src('gold-medal-2.jpg'))
-  .extract({ left: 260, top: 1000, width: 1000, height: 1250 })
+// About: a 4:5 portrait of the medal moment from gold-medal-1 (he stands at about x 51%, y 44-83%).
+await sharp(src('gold-medal-1.jpg'))
+  .extract({ left: 245, top: 920, width: 1000, height: 1250 })
   .jpeg({ quality: 88 })
   .toFile(p('medal-portrait.jpg'));
 

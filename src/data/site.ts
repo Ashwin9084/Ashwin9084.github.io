@@ -7,5 +7,6 @@ export const site = {
     github: 'https://github.com/Ashwin9084',
     linkedin: 'TODO_LINKEDIN',
     scholar: 'TODO_SCHOLAR',
+    instagram: 'TODO_INSTAGRAM',
   },
 };
