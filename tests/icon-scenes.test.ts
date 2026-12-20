@@ -5,6 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { Frame } from '../src/anim/icons/kit';
 import { ICON_SCENES } from '../src/anim/icons/scenes';
 import { ICONS } from '../src/anim/registry';
+import { DOCKING_DOTS } from '../src/anim/icons/docking.scene';
 
 const STEPS = 200;
 
@@ -25,12 +26,25 @@ describe('ICON_SCENES', () => {
   });
 });
 
+describe('docking story', () => {
+  const def = ICON_SCENES.find((d) => d.id === 'docking')!;
+  it('lights every inspection dot during the arc, spread over time, before docking', () => {
+    const seen = DOCKING_DOTS.map((d) => d.seen);
+    expect(seen.length).toBeGreaterThanOrEqual(40);
+    expect(Math.max(...seen)).toBeLessThan(11.5);
+    expect(Math.max(...seen) - Math.min(...seen)).toBeGreaterThan(4);
+    expect(def.still).toBeGreaterThan(Math.min(...seen));
+    expect(def.still).toBeLessThan(Math.max(...seen));
+  });
+});
+
 describe.each(ICON_SCENES.map((d) => [d.id, d] as const))('scene %s', (id, def) => {
   it('is registered as an icon', () => expect(Object.keys(ICONS)).toContain(id));
 
   it('has a sane loop definition', () => {
     expect(def.period).toBeGreaterThanOrEqual(6);
-    expect(def.period).toBeLessThanOrEqual(12);
+    // docking tells a whole approach, inspection and docking story, so it runs longer
+    expect(def.period).toBeLessThanOrEqual(id === 'docking' ? 20 : 12);
     expect(def.still).toBeGreaterThanOrEqual(0);
     expect(def.still).toBeLessThan(def.period);
   });
