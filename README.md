@@ -2,9 +2,11 @@
 
 Source for **https://ashwin9084.github.io**, a static portfolio: projects (each with a small
 animated icon), papers with copyable BibTeX, a lab of from-scratch learning projects, and an
-About page. Built with [Astro](https://astro.build); the animations use three.js and load
-lazily, with a still poster image shown first (and kept for reduced motion, narrow screens or no
-WebGL).
+About page. Built with [Astro](https://astro.build). The home hero ("night shift on the roof") and
+the SurgTrack icon are plain SVG and animate everywhere; the other animations (including the
+Slices header on the Projects page) use three.js. All load lazily, with a still poster image
+shown first (and kept for reduced motion; the three.js ones also keep it on narrow screens or
+without WebGL).
 
 ## Run it locally
 
@@ -60,12 +62,14 @@ never on its own under reduced motion.
 
 ### Animation posters
 
-If you change an icon or the hero animation, regenerate its posters:
+If you change an icon or a hero animation, regenerate its posters:
 
 ```sh
 node scripts/make-icon-posters.ts [id ...]   # WebGL project icons
 node scripts/make-surgtrack-posters.ts       # SurgTrack stick-figure icon
-node scripts/make-hero-posters.ts            # hero
+node scripts/make-rooftop-posters.ts         # home hero (night shift on the roof)
+node scripts/make-slices-posters.ts          # Slices header on the Projects page
+node scripts/render-rooftop-frames.ts --out=<dir> 9.6 14.2   # PNG frames of the home hero at given times, to review
 ```
 
 (These run TypeScript directly, which needs Node 22.18+; on older 22.x add `--experimental-strip-types`.)
