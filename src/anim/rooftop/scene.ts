@@ -2,8 +2,8 @@
 // stateAt(t, s) writes every number the SVG needs into a preallocated RoofState;
 // hero.ts applies them as attributes. Coordinates are in a 1020 x 400 viewBox.
 //
-// Story: someone sits on a lookout platform on a hospital roof, a ukulele beside
-// them. A small dish follows a spacecraft crossing the sky on a gentle arc; a
+// Story: a small tabby cat sits on a lookout platform on a hospital roof. A
+// small dish follows a spacecraft crossing the sky on a gentle arc; a
 // tracker's corner brackets lock onto it. Once per pass the craft slips behind a
 // cloud: the brackets freeze, go dashed ("lost"), then re-acquire with a small
 // pulse when it comes out. After the pass the dish slews back and waits. Wind
@@ -42,9 +42,8 @@ export const arcY = (u: number) => ARC.base - ARC.lift * Math.sin(Math.PI * clam
 export const BUILDING = { x0: 590, x1: 830, roof: 196, dx: 22, dy: -20 };
 /** Dish pivot on the roof edge, next to the lookout platform. */
 export const DISH = { x: 608, y: 170 };
-/** Seated figure: hip, shoulder, head centre (facing left, legs over the edge). */
-/** Pixel avatar on the ledge: top-left corner and size of one sprite pixel (viewBox units). */
-export const FIG = { x: 504.4, y: 146, px: 1.6, hipX: 530, headX: 528.4, headY: 162 };
+/** The cat on the ledge: sprite top-left, size of one sprite pixel, head and front-paw points (viewBox units). */
+export const CAT = { x: 522, y: 157.2, px: 1.6, headX: 535, headY: 171, pawX: 526, pawY: 177 };
 
 /** The one cloud the craft passes behind (centre of its flat base, ellipse radii). */
 export const CLOUD = { cx: 394, base: 66, rx: 80, ry: 54 };
@@ -157,12 +156,18 @@ export const STARS = (() => {
   return out;
 })();
 
+/** Loop time (s) when the leaf passes the cat. */
+export const LEAF_T = 19;
 const LEAF = (() => {
   const r = rng(0x1eaf);
   const out = new Float64Array(MAX_LEAVES * 5); // period, offset, y0, spin, phase
   for (let i = 0; i < MAX_LEAVES; i++) {
     out.set([17 + r() * 13, r() * 40, 210 + r() * 120, (r() < 0.5 ? -1 : 1) * (260 + r() * 300), r() * TAU], 5 * i);
   }
+  // Leaf 0 drifts past the cat's paw once per craft loop (about LEAF_T s in), at paw height.
+  const kk = (CAT.pawX + 30) / (W + 60); // crossing point along its path
+  const off = (((kk * 0.55 * PERIOD - LEAF_T) % PERIOD) + PERIOD) % PERIOD;
+  out.set([PERIOD, off, CAT.pawY - 26 * kk - 9 * Math.sin(TAU * kk * 2.2), 300, 0], 0);
   return out;
 })();
 
@@ -183,17 +188,17 @@ export interface RoofState {
   pulseR: number; pulseA: number;
   dish: number; // deg
   beamLen: number; beamA: number;
-  gaze: number; // figure's gaze, deg (180 = looking left)
+  look: number; // where the satellite is for the cat: -1 left .. 1 behind it, -2 when there is none
   cloudX: number; cloudY: number; // occluding cloud offset
   // ambient (continuous in t)
-  wind: number; // 0..1 gust strength at the figure, for the curtain
+  wind: number; // 0..1 gust strength at the ledge, for the curtain
   skew: Float64Array; // per tree: lean from the trunk base, deg
   rock: Float64Array; // per tree: canopy rocking about the crown centre, deg
   drift: Float64Array; // per drifting cloud x
   leaves: Float64Array; // per leaf: x, y, rot, alpha
   birds: Float64Array; // per bird: x, y, wing (0..1), alpha
   stars: Float64Array; // per star alpha
-  legA: number; legB: number; // deg
+  bat: number; // 1 while the cat bats at the leaf drifting past its paw
   curtain: number; // -1..1
   flicker: number; // 0..1, one window's light
 }
@@ -202,10 +207,10 @@ export function createState(): RoofState {
   return {
     phase: 'idle', craftX: 0, craftY: 0, craftA: 0, craftRot: 0, trail: 0, trailA: 0,
     brX: 0, brY: 0, brS: 1, brA: 0, brDashed: false, pulseR: 0, pulseA: 0,
-    dish: A_START, beamLen: 0, beamA: 0, gaze: 195, cloudX: 0, cloudY: 0,
+    dish: A_START, beamLen: 0, beamA: 0, look: -2, cloudX: 0, cloudY: 0,
     wind: 0, skew: new Float64Array(N_TREES), rock: new Float64Array(N_TREES), drift: new Float64Array(DRIFT.length),
     leaves: new Float64Array(MAX_LEAVES * 4), birds: new Float64Array(N_BIRDS * 4),
-    stars: new Float64Array(MAX_STARS), legA: 0, legB: 0, curtain: 0, flicker: 1,
+    stars: new Float64Array(MAX_STARS), bat: 0, curtain: 0, flicker: 1,
   };
 }
 
@@ -256,16 +261,11 @@ export function stateAt(time: number, s: RoofState): RoofState {
   s.beamLen = Math.max(20, Math.hypot(dx, dy) - 14);
   s.beamA = s.brA * (1 - 0.55 * frozen);
 
-  // ---- figure: watches the craft, legs swinging slowly ----
-  const look = Math.atan2(s.craftY - FIG.headY, s.craftX - FIG.headX) * DEG; // -180..180
-  const lookPos = look < 0 ? look + 360 : look; // 180 = left, 270 = straight up
-  const want = Math.min(262, Math.max(192, lookPos));
-  s.gaze = lerp(196, want, s.craftA);
-  s.legA = 7 * Math.sin((TAU * time) / 6.1);
-  s.legB = 6 * Math.sin((TAU * time) / 6.1 + 2.1);
+  // ---- cat: follows the craft with its head (the pose itself lives in ./cat.ts) ----
+  s.look = s.craftA > 0.3 ? Math.max(-1, Math.min(1, (s.craftX - CAT.headX) / 80)) : -2;
 
   // ---- wind ----
-  s.wind = windAt(FIG.hipX, time);
+  s.wind = windAt(CAT.x, time);
   for (let i = 0; i < N_TREES; i++) {
     const tr = TREES[i];
     const flutter = 0.12 * Math.sin(TAU * time / (1.9 + (tr.seed % 7) * 0.13) + tr.seed);
@@ -288,6 +288,7 @@ export function stateAt(time: number, s: RoofState): RoofState {
     s.leaves[lo + 2] = LEAF[o + 3] * kk + 20 * Math.sin(TAU * kk * 3 + LEAF[o + 4]);
     s.leaves[lo + 3] = on ? envelope(kk, 0.02, 0.1, 0.9, 0.98) : 0;
   }
+  s.bat = s.leaves[3] > 0.5 && Math.abs(s.leaves[0] - (CAT.pawX - 6)) < 20 ? 1 : 0;
   // two birds glide across together every ~47 s (day only)
   {
     const q = frac((time + 9) / 47), k3 = q / 0.42, on = k3 < 1, kk = on ? k3 : 1;
@@ -312,5 +313,5 @@ export function stateAt(time: number, s: RoofState): RoofState {
 
 export const CRAFT_KEYS = [
   'craftX', 'craftY', 'craftA', 'craftRot', 'trail', 'trailA', 'brX', 'brY', 'brS', 'brA',
-  'pulseR', 'pulseA', 'dish', 'beamLen', 'beamA', 'gaze',
+  'pulseR', 'pulseA', 'dish', 'beamLen', 'beamA', 'look',
 ] as const;

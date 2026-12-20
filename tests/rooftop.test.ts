@@ -97,7 +97,7 @@ describe('rooftop scene (pure)', () => {
     }
   });
 
-  it('closes the craft loop (t ≈ t + PERIOD for the craft, brackets, dish and gaze)', () => {
+  it('closes the craft loop (t ≈ t + PERIOD for the craft, brackets, dish and where the cat looks)', () => {
     const a = createState(), b = createState();
     for (const t0 of [0, 1e-4, 5, STILL, 20, PERIOD - 1e-4]) {
       stateAt(t0, a); stateAt(t0 + PERIOD, b);
@@ -109,7 +109,7 @@ describe('rooftop scene (pure)', () => {
     stateAt(0, a); stateAt(PERIOD - 1e-4, b);
     expect(a.craftA).toBe(0);
     expect(b.craftA).toBe(0);
-    for (const k of ['dish', 'gaze', 'brA', 'beamA', 'trailA', 'pulseA'] as const) expect(Math.abs(a[k] - b[k]), k).toBeLessThan(0.05);
+    for (const k of ['dish', 'look', 'brA', 'beamA', 'trailA', 'pulseA'] as const) expect(Math.abs(a[k] - b[k]), k).toBeLessThan(0.05);
   });
 
   it('ambient motion is continuous (no snaps between nearby frames)', () => {
@@ -117,7 +117,6 @@ describe('rooftop scene (pure)', () => {
     for (let t = 0; t < 120; t += 0.7) {
       stateAt(t, a); stateAt(t + 1 / 60, b);
       for (let i = 0; i < N_TREES; i++) expect(Math.abs(a.skew[i] - b.skew[i])).toBeLessThan(0.2);
-      expect(Math.abs(a.legA - b.legA)).toBeLessThan(0.2);
       expect(Math.abs(a.curtain - b.curtain)).toBeLessThan(0.2);
     }
   });

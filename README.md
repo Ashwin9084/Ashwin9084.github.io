@@ -70,7 +70,7 @@ node scripts/make-surgtrack-posters.ts       # SurgTrack stick-figure icon
 node scripts/make-rooftop-posters.ts         # home hero (night shift on the roof)
 node scripts/make-slices-posters.ts          # Slices header on the Projects page
 node scripts/render-rooftop-frames.ts --out=<dir> 9.6 14.2   # PNG frames of the home hero at given times, to review
-node scripts/render-avatar.ts <out.png> [scale]               # the pixel avatar's idle frames, to review
+node scripts/render-sprites.ts cat|avatar <out.png> [scale]  # the pixel cat's frames / the stool avatar, to review
 ```
 
 (These run TypeScript directly, which needs Node 22.18+; on older 22.x add `--experimental-strip-types`.)
@@ -78,10 +78,10 @@ node scripts/render-avatar.ts <out.png> [scale]               # the pixel avatar
 ### Hero and avatar
 
 The home hero is SVG (`src/anim/rooftop/`) with its meadow strip drawn on a canvas layer on top
-(`meadow.ts`; the posters use the same geometry as SVG paths). The pixel avatar on the ledge and
-next to "Hi, I'm Ashwin" is pure data in `src/anim/avatar/sprite.ts` (edit the drawing there;
-`PixelAvatar.astro` renders a still). The site opens in light mode; the toggle choice is kept in
-`localStorage.theme`.
+(`meadow.ts`; the posters use the same geometry as SVG paths). The tabby cat on the ledge is
+pixel data in `src/anim/rooftop/cat.ts`; the avatar next to "Hi, I'm Ashwin" is in
+`src/anim/avatar/sprite.ts` (`PixelAvatar.astro` renders it). Both use `src/anim/pixel/grid.ts`.
+The site opens in light mode; the toggle choice is kept in `localStorage.theme`.
 
 ## Deploying
 

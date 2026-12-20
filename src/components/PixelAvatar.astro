@@ -4,7 +4,7 @@
 import { spriteSvg } from '../anim/avatar/sprite';
 interface Props { size?: number; label?: string }
 const { size = 44, label } = Astro.props;
-const svg = spriteSvg({ stool: true, title: label, cls: 'pixel-avatar-svg' });
+const svg = spriteSvg({ title: label, cls: 'pixel-avatar-svg' });
 ---
 <span class="pixel-avatar" style={`--h:${size}px`} set:html={svg} />
 

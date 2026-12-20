@@ -4,12 +4,12 @@
 // jsdom (reduced motion) and serialises it, so poster and live hero match.
 import type { AnimHandle, MountFn } from '../runtime';
 import {
-  ARC, BUILDING, CLOUD, DISH, DRIFT, FIG, H, MOON_Y, N_BIRDS, STARS, STILL, TOP, TREES, W, WINDOWS,
+  ARC, BUILDING, CLOUD, DISH, DRIFT, CAT, H, MOON_Y, N_BIRDS, STARS, STILL, TOP, TREES, W, WINDOWS,
   counts, createState, stateAt, type Detail, type RoofState, type Tree,
 } from './scene.ts';
 import { rng } from '../icons/kit.ts';
 import { BANDS, buildMeadow, canvasPen, drawMeadow, svgPen, type MeadowStyle, type Pen } from './meadow.ts';
-import { COLORS, N_FRAMES, ROLES, buildFrame, frameIndex, framePaths, idlePose, poseOf, type Pose } from '../avatar/sprite.ts';
+import { CAT_COLORS, CAT_ROLES, catFrameIndex, catFrames, catPose, catPoseOf, type CatPose } from './cat.ts';
 
 export const needsWebgl = false;
 
@@ -56,10 +56,6 @@ export const PALETTE: Record<Theme, Record<string, string>> = (() => {
       signPlate: night ? mix(p.line, p.bg, 0.35) : p.line,
       signCross: night ? '#F2FFFC' : '#FFFFFF',
       signGlow: p.line,
-      // figure
-      hoodie: night ? mix(p.bg, p.line, 0.3) : mix(p.bg, p.line, 0.42),
-      pants: night ? mix(p.sec, p.line, 0.3) : mix(p.line, '#1C1B19', 0.35),
-      wood: night ? mix(p.bg, p.warm, 0.5) : mix(p.bg, '#C98B4F', 0.6),
       panel: night ? mix(p.bg, p.line, 0.35) : mix(p.bg, p.line, 0.25),
       face: night ? mix(p.bg, p.sec, 0.35) : mix(p.bg, '#FFFFFF', 0.35),
       side: night ? mix(p.bg, p.sec, 0.7) : mix(p.bg, p.sec, 0.35),
@@ -77,7 +73,7 @@ export const PALETTE: Record<Theme, Record<string, string>> = (() => {
 })();
 
 export const TITLE =
-  'Night shift on a hospital roof: someone sits on a lookout platform with a ukulele beside them while a small dish tracks a spacecraft crossing the sky; a meadow of grasses sways in the wind below';
+  'Night shift on a hospital roof: a small tabby cat sits on a lookout platform watching a dish track a satellite across the sky, above a meadow of flowers swaying in the wind';
 
 let seq = 0;
 const f1 = (n: number) => Math.round(n * 10) / 10;
@@ -195,15 +191,15 @@ function building(): string {
   return s;
 }
 
-function platformAndFigure(): string {
+function platformAndCat(): string {
   let s = '';
   // lookout platform cantilevered off the roof edge
   s += `<path data-s="soft" stroke-width="1.1" d="M520 194V176M520 176H590M588 194V176"/>`;
   s += `<path data-f="roof" data-s="line" stroke-width="1.2" d="M514 194H590V200H514Z"/>`;
   s += `<path data-s="line" stroke-width="1" stroke-opacity=".7" d="M526 200L590 232M560 200L590 216"/>`;
-  // the pixel avatar sits on the ledge, legs over the edge (one path per palette colour)
-  s += `<g data-r="sprite" transform="translate(${FIG.x} ${FIG.y}) scale(${FIG.px})" shape-rendering="crispEdges">`;
-  ROLES.forEach((r, i) => { if (i) s += `<path data-sp="${i}" fill="${COLORS[r]}"/>`; });
+  // the pixel cat sits on the ledge, facing the sky (one path per palette colour)
+  s += `<g data-r="cat" transform="translate(${CAT.x} ${CAT.y}) scale(${CAT.px})" shape-rendering="crispEdges">`;
+  CAT_ROLES.forEach((r, i) => { if (i) s += `<path data-cp="${i}" fill="${CAT_COLORS[r]}"/>`; });
   s += `</g>`;
   // dish (local frame: opens towards +x)
   s += `<g data-r="dish"><path data-f="roof" data-s="line" stroke-width="1.5" d="M3 -14Q-11 0 3 14Z"/>`;
@@ -274,7 +270,7 @@ ${treeMarkup()}
 <g data-only="day">${birds}</g>
 <g data-only="night"><ellipse fill="url(#${uid}-warm)" cx="676" cy="249" rx="26" ry="18"/><ellipse fill="url(#${uid}-sign)" cx="808" cy="222" rx="34" ry="30"/></g>
 ${building()}
-${platformAndFigure()}
+${platformAndCat()}
 <g data-r="brackets"><path data-r="brPath" data-s="accent" stroke-width="1.6" d="${brackets}"/></g>
 <circle data-r="pulse" data-s="accent" stroke-width="1.4" r="10"/>
 <path fill="url(#${uid}-ground)" data-s="soft" stroke-width=".8" stroke-opacity=".6" d="M-10 318C120 311 250 321 400 315S700 319 860 313S1000 317 1030 315V${H + 10}H-10Z"/>
@@ -288,16 +284,6 @@ export interface MountOpts {
   theme: Theme; reducedMotion: boolean; detail?: Detail; still?: number;
   /** How the meadow strip is drawn: a canvas layer (live) or static SVG paths (posters, jsdom). */
   meadow?: 'canvas' | 'svg';
-}
-
-let FRAMES: string[][] | null = null;
-/** Every idle frame of the sprite as one run-length path per palette index (built once). */
-function spriteFrames(): string[][] {
-  if (!FRAMES) {
-    FRAMES = [];
-    for (let i = 0; i < N_FRAMES; i++) FRAMES.push(framePaths(buildFrame(poseOf(i, false, true)))); // side-on sit for the ledge
-  }
-  return FRAMES;
 }
 
 /** Meadow colours per theme: back bands hazy (mixed toward the ground), front bands full ink. */
@@ -351,10 +337,10 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
       pulse: el('pulse'), dish: el('dish'), 
       curtain: el('curtain'), stars: el('stars'), meadowSvg: el('meadowSvg'),
     };
-    const spritePaths = Array.from(root.querySelectorAll('[data-sp]'));
-    const spriteRole = spritePaths.map((e) => Number(e.getAttribute('data-sp')));
-    const frames = spriteFrames();
-    const pose: Pose = poseOf(0);
+    const catPaths = Array.from(root.querySelectorAll('[data-cp]'));
+    const catRole = catPaths.map((e) => Number(e.getAttribute('data-cp')));
+    const frames = catFrames();
+    const pose: CatPose = catPoseOf(0);
     let frameNow = -1;
     const trees = Array.from(root.querySelectorAll('[data-tree]'));
     const crowns = trees.map((t) => t.querySelector('[data-crown]')!);
@@ -457,10 +443,10 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
           set(birds[i], 'opacity', f2(s.birds[o + 3]));
         }
       }
-      const fi = frameIndex(idlePose(clock, s.craftA, pose));
+      const fi = catFrameIndex(catPose(clock, s.look, s.bat === 1, pose));
       if (fi !== frameNow) {
         frameNow = fi;
-        for (let i = 0; i < spritePaths.length; i++) set(spritePaths[i], 'd', frames[fi][spriteRole[i]]);
+        for (let i = 0; i < catPaths.length; i++) set(catPaths[i], 'd', frames[fi][catRole[i]]);
       }
       const c = s.curtain;
       set(E.curtain, 'd',
