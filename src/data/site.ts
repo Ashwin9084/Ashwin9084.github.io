@@ -1,6 +1,6 @@
 export const site = {
   name: 'Ashwin Nair',
-  tagline: 'Machines taking on careful, delicate work, across medicine and space.',
+  tagline: 'I teach machines to see.',
   now: 'Reinforcement learning for spacecraft docking',
   emails: ['ashwin9084yt@gmail.com', 'ashwinnair20@iisertvm.ac.in'],
   links: {

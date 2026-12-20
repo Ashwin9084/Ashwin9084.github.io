@@ -71,6 +71,7 @@ node scripts/make-rooftop-posters.ts         # home hero (night shift on the roo
 node scripts/make-slices-posters.ts          # Slices header on the Projects page
 node scripts/render-rooftop-frames.ts --out=<dir> 9.6 14.2   # PNG frames of the home hero at given times, to review
 node scripts/render-sprites.ts cat <out.png> [scale]  # the pixel cat's frames, to review
+node scripts/make-favicon.ts                 # tab icon (public/favicon.svg) from the rooftop cat
 ```
 
 (These run TypeScript directly, which needs Node 22.18+; on older 22.x add `--experimental-strip-types`.)
