@@ -3,7 +3,7 @@
 // back and disagrees the other way; the two are combined, the path is pulled
 // straight and the volume holds and breathes. (No method internals: under review.)
 
-import { type IconDef, type Frame, clamp01, easeInOut, envelope, gauss, lerp, rng, smooth } from './kit.ts';
+import { type IconDef, type Frame, clamp01, easeInOut, envelope, gauss, lerp, rng, smooth, ink, wash } from './kit.ts';
 
 const PERIOD = 11;
 const K = 13; // frames
@@ -90,6 +90,17 @@ export const freehand: IconDef = {
   still: 5.6,
   maxPts: K * M + 120,
   maxSegs: K * 32 + 140,
+  style: {
+    // ultrasound teal and blue slices; a warm organ wall and a red vessel build a coloured volume
+    light: { p: '#1f8f9c', s: '#86b9e2', a: '#e0674b', inks: ['#17a3a1', '#2b86d2', '#4f6de0', '#7d57d6', '#f08a4b', '#e2445c', '#334155'] },
+    dark: { p: '#62dccf', s: '#5a8fd6', a: '#f2b66d', inks: ['#3fd6c9', '#5aaaf2', '#7f8cff', '#b08cff', '#ffad66', '#ff6b80', '#cbd5e1'] },
+    paint(th, _P, W, H, uid) {
+      const n = th === 'dark';
+      return wash(uid, W, H, n ? '#071a26' : '#e8f7f6', n ? '#0e2238' : '#dde8fa', [
+        [0.5, 0.55, 0.7, n ? '#1aa3a8' : '#7fd8d2', n ? 0.22 : 0.4], [0.82, 0.3, 0.5, n ? '#5b6ee8' : '#b7c2ff', n ? 0.18 : 0.4],
+      ]);
+    },
+  },
   view: { eye: [0.95, 0.5, 1], target: [0.02, 0.17, 0], fov: 30, halfW: 1.5, halfH: 0.86 },
   frame(t, f) {
     const g = envelope(t, 0, 0.5, FADE, PERIOD - 0.05);
@@ -111,11 +122,13 @@ export const freehand: IconDef = {
       yawPt(W, x, dy, dz);
       f.pose(C[0], C[1], C[2], 0, W + yaw, 0, breathe);
       const appear = smooth(0, 0.25, age);
-      fanOutline(f, 0.15 * (1 - fresh), 0, g * appear * (0.38 + 0.55 * fresh));
+      const ramp = ink(Math.min(3, Math.floor(p * 4))); // slices shade teal -> blue -> violet along the sweep
+      fanOutline(f, ramp, 0, g * appear * (0.45 + 0.5 * fresh));
       const spA = g * appear * (0.5 + 0.5 * fresh) * (0.9 + 0.1 * Math.sin(t * 1.7 + i));
       for (let k = 0; k < M; k++) {
         const j = i * M + k;
-        f.pt(0, FY[j], FZ[j], FS[j], 0, FA[j] * spA, 1.15 + 0.5 * (1 - FS[j]));
+        const sj = FS[j] === 0 ? ink(4) : FS[j] < 0.2 ? ink(5) : FS[j] < 0.62 ? ramp : FS[j];
+        f.pt(0, FY[j], FZ[j], sj, 0, FA[j] * spA, 1.15 + 0.5 * (FS[j] < 0.2 ? 1 : 1 - FS[j]));
       }
     }
     f.pose(0, 0, 0, 0, W, 0);
@@ -139,7 +152,7 @@ export const freehand: IconDef = {
       drift(inPass2 ? 2 : 1, pr);
       const px = lerp(X0, X1, pr) * breathe, py = APEX + 0.04 + D[0], pz = D[1];
       f.pose(0, 0, 0, 0, W, 0);
-      f.box(px, py + 0.07, pz, 0.035, 0.07, 0.11, 0, 0, 0.85 * probeA);
+      f.box(px, py + 0.07, pz, 0.035, 0.07, 0.11, ink(6), 0, 0.85 * probeA);
       f.pt(px, py, pz, 0, inPass2 ? 0.5 : 0, 0.9 * probeA, 2.6);
     }
 

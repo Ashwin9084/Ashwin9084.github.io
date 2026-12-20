@@ -14,7 +14,29 @@ export interface IconView {
   halfH: number;
 }
 
+/**
+ * Colours for one theme. Vertex colour s in [0,1] mixes ink p -> s2 as before; s >= 2
+ * picks `inks[round(s) - 2]` exactly (named colours: skin, probe green, ...). Either is
+ * then mixed toward the accent by `a`.
+ */
+export interface IconInks { p: string; s: string; a: string; inks: string[] }
+/** Projects a world point into the backdrop's W x H pixel space. */
+export type Projector = (x: number, y: number, z: number) => [number, number];
+export interface IconStyle {
+  light: IconInks; dark: IconInks;
+  /**
+   * Static painterly layer under the lines and points: SVG markup for a W x H box
+   * (gradients, soft fills of the still parts). `uid` keeps gradient ids unique.
+   */
+  paint?(theme: 'light' | 'dark', P: Projector, W: number, H: number, uid: string): string;
+}
+/** Ink slot helper: s value that selects inks[i]. */
+export const ink = (i: number) => 2 + i;
+export const MAX_INKS = 8;
+
 export interface IconDef {
+  /** Colour palette and painted backdrop (optional: falls back to the site inks). */
+  style?: IconStyle;
   id: string;
   title: string; // poster <title>
   period: number; // seconds
@@ -210,4 +232,30 @@ export function project(c: Cam, W: number, H: number, x: number, y: number, z: n
   out[0] = W / 2 + xc * k;
   out[1] = H / 2 - yc * k;
   out[2] = zc;
+}
+
+/** A projector for a W x H box with the icon's own camera rule. */
+export function projector(v: IconView, W: number, H: number): Projector {
+  const c = camFor(v, W / H), o = [0, 0, 0];
+  return (x, y, z) => { project(c, W, H, x, y, z, o); return [Math.round(o[0] * 10) / 10, Math.round(o[1] * 10) / 10]; };
+}
+/** Polygon path through projected world points. */
+export const polyPath = (P: Projector, pts: readonly (readonly [number, number, number])[]) =>
+  pts.map((q, i) => { const [x, y] = P(q[0], q[1], q[2]); return `${i ? 'L' : 'M'}${x} ${y}`; }).join('') + 'Z';
+
+/**
+ * A soft background: a vertical gradient plus a few blurred colour glows
+ * (cx, cy as fractions of the box, r as a fraction of its height).
+ */
+export function wash(uid: string, W: number, H: number, top: string, bottom: string,
+  glows: readonly (readonly [number, number, number, string, number])[] = []): string {
+  let s = `<defs><linearGradient id="${uid}-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>`;
+  glows.forEach(([, , , c, o], i) => {
+    s += `<radialGradient id="${uid}-g${i}"><stop offset="0" stop-color="${c}" stop-opacity="${o}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
+  });
+  s += `</defs><rect width="${W}" height="${H}" fill="url(#${uid}-bg)"/>`;
+  glows.forEach(([x, y, r], i) => {
+    s += `<circle cx="${Math.round(x * W)}" cy="${Math.round(y * H)}" r="${Math.round(r * H)}" fill="url(#${uid}-g${i})"/>`;
+  });
+  return s;
 }

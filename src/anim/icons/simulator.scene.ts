@@ -8,7 +8,7 @@
 // rises and the target outline locks (accent). Hold, fade, repeat.
 // Only what a learner sees and does: no method internals (the paper is under review).
 
-import { type Frame, type IconDef, clamp01, easeInOut, envelope, gauss, lerp, rng, smooth } from './kit.ts';
+import { type Frame, type IconDef, clamp01, easeInOut, envelope, gauss, ink, lerp, polyPath, rng, smooth, wash } from './kit.ts';
 
 const PERIOD = 10;
 const T_FILL0 = 0.35, T_FILL1 = 1.7; // first scan sweep fills the fan
@@ -126,12 +126,12 @@ function taper(f: Frame, y0: number, hx0: number, hz0: number, y1: number, hx1: 
 }
 
 function probe(f: Frame, g: number, lock: number, ghost: boolean) {
-  const al = ghost ? 0.45 * g : 0.95 * g, s = ghost ? 0.55 : 0;
+  const al = ghost ? 0.45 * g : 0.95 * g, s = ghost ? 0.55 : ink(1); // the green printed probe
   taper(f, 0.003, 0.05, 0.02, P_HEAD, 0.036, 0.019, s, lock, al); // curved-array head
   taper(f, P_HEAD, 0.024, 0.017, P_HAND, 0.02, 0.015, s, lock, al * 0.85); // handle
   if (ghost) return;
-  f.seg(0, P_HAND, 0, 0, CUBE_H - CUBE_S, 0, 0.4, 0, 0.7 * g); // stalk
-  f.box(0, CUBE_H, 0, CUBE_S, CUBE_S, CUBE_S, 0, lock * 0.6, 0.95 * g); // tag cube
+  f.seg(0, P_HAND, 0, 0, CUBE_H - CUBE_S, 0, ink(1), 0, 0.7 * g); // stalk
+  f.box(0, CUBE_H, 0, CUBE_S, CUBE_S, CUBE_S, ink(2), lock * 0.6, 0.95 * g); // tag cube
   f.rect(0, CUBE_H, CUBE_S + 0.002, CUBE_S * 0.55, CUBE_S * 0.55, 0.3, 0, 0.75 * g); // tag pattern (front)
   f.pt(0, CUBE_H, CUBE_S + 0.004, 0, lock, 0.9 * g, 1.8);
   f.pt(0, 0, 0, 0, Math.max(0.5, lock), 0.85 * g, 2 + 1.8 * lock);
@@ -155,6 +155,43 @@ export const simulator: IconDef = {
   still: 7.0,
   maxPts: NS + NRIM + NVES + 140,
   maxSegs: 760,
+  style: {
+    // a warm room: skin-tone torso, the green printed probe, a glowing monitor with a grey B-mode fan
+    light: { p: '#2f6f8a', s: '#a7b4bd', a: '#e0674b', inks: ['#c9805a', '#2fa35a', '#2a2f38', '#e9ecee', '#2b3038'] },
+    dark: { p: '#8fd8e6', s: '#4f6070', a: '#f2b66d', inks: ['#f0b48c', '#5fd884', '#d6dde4', '#e9ecee', '#8b96a6'] },
+    paint(th, P, W, H, uid) {
+      const n = th === 'dark';
+      let s = wash(uid, W, H, n ? '#121a26' : '#f7efe4', n ? '#1b2331' : '#eadccb', [[0.78, 0.42, 0.55, n ? '#ffb36b' : '#ffd6a8', n ? 0.22 : 0.6], [0.3, 0.55, 0.6, n ? '#3a6f8a' : '#ffe9d6', n ? 0.15 : 0.5]]);
+      // floor shadow and the bed slab
+      const [fx, fy] = P(-0.4, FY, 0.1);
+      s += `<ellipse cx="${fx}" cy="${fy}" rx="${Math.round(W * 0.42)}" ry="${Math.round(H * 0.05)}" fill="${n ? '#000' : '#b9a48c'}" fill-opacity="${n ? 0.3 : 0.25}"/>`;
+      s += `<path d="${polyPath(P, [[BX0, BY, -BZ], [BX1, BY, -BZ], [BX1, BY, BZ], [BX0, BY, BZ]])}" fill="${n ? '#2c4656' : '#cfe4ea'}"/>`;
+      s += `<path d="${polyPath(P, [[BX0, BY, BZ], [BX1, BY, BZ], [BX1, BY - BT, BZ], [BX0, BY - BT, BZ]])}" fill="${n ? '#1f3442' : '#a9cbd6'}"/>`;
+      // torso: shaded strips of skin, lit from above
+      const skin = n ? ['#9a6a52', '#b9826a', '#d29a7e', '#e2ad90', '#d29a7e', '#b9826a'] : ['#d79a74', '#e6ad88', '#f1c09e', '#f6cfb2', '#efbd9b', '#e2a882'];
+      for (let j = 0; j < 6; j++) {
+        const a0 = -TH0 + (2 * TH0 * j) / 6, a1 = -TH0 + (2 * TH0 * (j + 1)) / 6;
+        const pts: [number, number, number][] = [];
+        for (let k = 0; k <= 10; k++) { const x = lerp(TX0, TX1, k / 10), r0 = rad(x); pts.push([x, TY + r0 * Math.cos(a0), r0 * Math.sin(a0)]); }
+        for (let k = 10; k >= 0; k--) { const x = lerp(TX0, TX1, k / 10), r0 = rad(x); pts.push([x, TY + r0 * Math.cos(a1), r0 * Math.sin(a1)]); }
+        s += `<path d="${polyPath(P, pts)}" fill="${skin[j]}"/>`;
+      }
+      const [hx, hy] = P(HX, HY, 0), [hx2] = P(HX + HR, HY, 0);
+      s += `<circle cx="${hx}" cy="${hy}" r="${Math.abs(hx2 - hx).toFixed(1)}" fill="${skin[3]}"/>`;
+      // monitor: dark screen, warm glow around it, grey B-mode fan
+      const mp = (x: number, y: number) => [MX + Math.cos(MRY) * x, MY + y, MZ - Math.sin(MRY) * x] as const;
+      const [gx, gy] = P(MX, MY, MZ);
+      s += `<defs><radialGradient id="${uid}-mg"><stop offset="0" stop-color="#ffb35c" stop-opacity="${n ? 0.5 : 0.45}"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient>` +
+        `<radialGradient id="${uid}-fan" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#6b7178"/><stop offset="1" stop-color="#3a3f46"/></radialGradient></defs>`;
+      s += `<ellipse cx="${gx}" cy="${gy}" rx="${Math.round(H * 0.42)}" ry="${Math.round(H * 0.36)}" fill="url(#${uid}-mg)"/>`;
+      s += `<path d="${polyPath(P, [mp(-MW, -MH), mp(MW, -MH), mp(MW, MH), mp(-MW, MH)])}" fill="#1d2127"/>`;
+      const fan: (readonly [number, number, number])[] = [];
+      for (let k = 0; k <= 16; k++) { const th = -FTH + (2 * FTH * k) / 16; fan.push(mp(fanX(FR1, th), fanY(FR1, th))); }
+      for (let k = 16; k >= 0; k--) { const th = -FTH + (2 * FTH * k) / 16; fan.push(mp(fanX(FR0, th), fanY(FR0, th))); }
+      s += `<path d="${polyPath(P, fan)}" fill="url(#${uid}-fan)"/>`;
+      return s;
+    },
+  },
   view: { eye: [0.35, 0.6, 1], target: [-0.1, -0.28, 0], fov: 30, halfW: 1.75, halfH: 1.0 },
   frame(t, f) {
     const g = envelope(t, 0, 0.6, T_FADE0, T_FADE1);
@@ -179,22 +216,22 @@ export const simulator: IconDef = {
       for (let k = 0; k < 10; k++) {
         const x0 = lerp(TX0, TX1, k / 10), x1 = lerp(TX0, TX1, (k + 1) / 10);
         const r0 = rad(x0), r1 = rad(x1);
-        f.seg(x0, TY + r0 * Math.cos(th), r0 * Math.sin(th), x1, TY + r1 * Math.cos(th), r1 * Math.sin(th), 0.7, 0, ta);
+        f.seg(x0, TY + r0 * Math.cos(th), r0 * Math.sin(th), x1, TY + r1 * Math.cos(th), r1 * Math.sin(th), ink(0), 0, ta);
       }
     }
     for (let i = 0; i <= 6; i++) {
       const x = lerp(TX0, TX1, i / 6), r0 = rad(x), edge = i === 0 || i === 6;
       for (let k = 0; k < 12; k++) {
         const a0 = -TH0 + (2 * TH0 * k) / 12, a1 = -TH0 + (2 * TH0 * (k + 1)) / 12;
-        f.seg(x, TY + r0 * Math.cos(a0), r0 * Math.sin(a0), x, TY + r0 * Math.cos(a1), r0 * Math.sin(a1), edge ? 0.4 : 0.7, 0, (edge ? 1.1 : 0.8) * ta);
+        f.seg(x, TY + r0 * Math.cos(a0), r0 * Math.sin(a0), x, TY + r0 * Math.cos(a1), r0 * Math.sin(a1), ink(0), 0, (edge ? 1.1 : 0.8) * ta);
       }
     }
-    f.seg(TX1, TY + 0.09, 0.05, HX - HR * 0.7, HY + 0.02, 0.04, 0.6, 0, ta);
-    f.seg(TX1, TY + 0.09, -0.05, HX - HR * 0.7, HY + 0.02, -0.04, 0.6, 0, ta);
+    f.seg(TX1, TY + 0.09, 0.05, HX - HR * 0.7, HY + 0.02, 0.04, ink(0), 0, ta);
+    f.seg(TX1, TY + 0.09, -0.05, HX - HR * 0.7, HY + 0.02, -0.04, ink(0), 0, ta);
     f.pose(HX, HY, 0);
-    f.circle(0, 0, 0, HR, 18, 0.5, 0, 0.8 * ta);
+    f.circle(0, 0, 0, HR, 18, ink(0), 0, 0.8 * ta);
     f.pose(HX, HY, 0, Math.PI / 2);
-    f.circle(0, 0, 0, HR, 18, 0.7, 0, 0.5 * ta);
+    f.circle(0, 0, 0, HR, 18, ink(0), 0, 0.5 * ta);
     f.identity();
 
     // World tag on its small table across the bed at the waist.
@@ -217,7 +254,7 @@ export const simulator: IconDef = {
         const a = 0.6 + (k * 2 * Math.PI) / 3;
         f.seg(C[0], FY + 0.22, C[2], C[0] + 0.17 * Math.cos(a), FY, C[2] + 0.17 * Math.sin(a), 1, 0, furn * 1.3);
       }
-      f.box(C[0], C[1], C[2], 0.045, 0.022, 0.022, 0.2, 0, 0.8 * g);
+      f.box(C[0], C[1], C[2], 0.045, 0.022, 0.022, ink(2), 0, 0.8 * g);
       const G = CAM_GEO[c];
       for (let k = 0; k < 4; k++) {
         const i = 3 + 3 * k, j = 3 + 3 * ((k + 1) & 3);
@@ -284,7 +321,7 @@ export const simulator: IconDef = {
     // Side table and monitor at the head end.
     table(f, MX - 0.22, MX + 0.22, MZ - 0.18, MZ + 0.18, MTY, FY, 1, furn);
     f.pose(MX, MY, MZ, 0, MRY);
-    f.rect(0, 0, 0, MW, MH, 0.2, 0, 0.8 * g); // screen
+    f.rect(0, 0, 0, MW, MH, ink(4), 0, 0.9 * g); // screen bezel
     f.seg(0, -MH, -0.01, 0, MTY - MY, -0.03, 1, 0, furn * 1.4); // stand
     f.seg(-0.12, MTY - MY, -0.03, 0.12, MTY - MY, -0.03, 1, 0, furn * 1.4);
 
@@ -316,18 +353,18 @@ export const simulator: IconDef = {
       const q = ((x - ox) / ORX) ** 2 + ((y - oy) / ORY) ** 2;
       const hypo = q < 0.8 ? 0.15 : 1; // the organ is darker inside
       const shim = 0.62 + 0.38 * Math.sin(SPH[i] + phase * (1 + (i & 3)));
-      f.pt(x, y, 0, SS[i], 0, SA[i] * hypo * shim * rev * g, 1.25);
+      f.pt(x, y, 0, ink(3), 0, SA[i] * hypo * shim * rev * g, 1.25); // grey B-mode speckle
     }
     const imgA = g * smooth(T_FILL0 + 0.6, T_FILL1, t);
     for (let i = 0; i < NRIM; i++) { // bright organ wall
       const x = ox + ORX * RJ[i] * Math.cos(RPH[i]), y = oy + ORY * RJ[i] * Math.sin(RPH[i]);
       if (!inFan(x, y)) continue;
-      f.pt(x, y, 0, 0, 0.55 * lock, 0.85 * imgA, 1.5);
+      f.pt(x, y, 0, ink(3), 0.55 * lock, 0.95 * imgA, 1.5);
     }
     for (let i = 0; i < NVES; i++) { // a small vessel beside it
       const a = (i / NVES) * 2 * Math.PI, x = ox - 0.16 + 0.028 * Math.cos(a), y = oy + 0.11 + 0.028 * Math.sin(a);
       if (!inFan(x, y)) continue;
-      f.pt(x, y, 0, 0.1, 0, 0.7 * imgA, 1.3);
+      f.pt(x, y, 0, ink(3), 0, 0.8 * imgA, 1.3);
     }
 
     // Target-view outline: dashed and quiet until the lock, then solid accent.

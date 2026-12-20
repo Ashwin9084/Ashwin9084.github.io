@@ -9,7 +9,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import type { AnimHandle, MountFn } from '../runtime';
-import { Frame, camFor, type IconDef } from './kit';
+import { Frame, MAX_INKS, camFor, projector, type IconDef, type IconInks } from './kit';
 
 export const PALETTE = {
   light: { p: '#2B3FA0', s: '#B8B0A0', a: '#E0674B', size: 1, alpha: 0.9, line: 0.85 },
@@ -21,13 +21,23 @@ const hex = (h: string, v: Vector3) =>
 const COMMON = /* glsl */ `
 attribute vec3 aC;
 uniform vec3 uP, uS, uA;
+uniform vec3 uK[${MAX_INKS}];
 uniform float uAlpha, uNight;
 varying vec3 vC;
 varying float vA;
 vec3 tone(vec3 c) {
-  // By night the secondary ink is nearly the background, so lift it toward the primary a touch.
-  vec3 s = mix(uS, mix(uS, uP, 0.35), uNight);
-  return mix(mix(uP, s, c.x), uA, c.y);
+  vec3 base;
+  if (c.x > 1.5) {
+    // a named ink slot (s = 2 + i)
+    int i = int(c.x - 1.5);
+    base = uK[0];
+    for (int k = 1; k < ${MAX_INKS}; k++) if (k == i) base = uK[k];
+  } else {
+    // By night the secondary ink is nearly the background, so lift it toward the primary a touch.
+    vec3 s = mix(uS, mix(uS, uP, 0.35), uNight);
+    base = mix(uP, s, c.x);
+  }
+  return mix(base, uA, c.y);
 }`;
 
 const PT_VERT = /* glsl */ `${COMMON}
@@ -77,6 +87,22 @@ export function mountIcon(def: IconDef): MountFn {
 
     const pal = {
       uP: { value: new Vector3() }, uS: { value: new Vector3() }, uA: { value: new Vector3() }, uNight: { value: 0 },
+      uK: { value: Array.from({ length: MAX_INKS }, () => new Vector3()) },
+    };
+    // Painted backdrop (static fills and gradients) under the canvas, rebuilt on resize / theme.
+    let paintEl: SVGSVGElement | null = null;
+    let theme: 'light' | 'dark' = opts.theme;
+    let pw = 0, ph = 0;
+    const repaint = () => {
+      if (!def.style?.paint || !pw || !ph) return;
+      if (!paintEl) {
+        paintEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        paintEl.setAttribute('aria-hidden', 'true');
+        paintEl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
+        host.insertBefore(paintEl, host.firstChild);
+      }
+      paintEl.setAttribute('viewBox', `0 0 ${pw} ${ph}`);
+      paintEl.innerHTML = def.style.paint(theme, projector(def.view, pw, ph), pw, ph, `ip-${def.id}`);
     };
     const pU = { ...pal, uAlpha: { value: 1 }, uPixel: { value: 1 }, uDist: { value: 1 }, uSize: { value: 1 } };
     const sU = { ...pal, uAlpha: { value: 1 } };
@@ -91,7 +117,11 @@ export function mountIcon(def: IconDef): MountFn {
 
     function setTheme(t: 'light' | 'dark') {
       const c = PALETTE[t];
-      hex(c.p, pal.uP.value); hex(c.s, pal.uS.value); hex(c.a, pal.uA.value);
+      const ik: IconInks = def.style?.[t] ?? { p: c.p, s: c.s, a: c.a, inks: [] };
+      hex(ik.p, pal.uP.value); hex(ik.s, pal.uS.value); hex(ik.a, pal.uA.value);
+      for (let k = 0; k < MAX_INKS; k++) hex(ik.inks[k] ?? ik.p, pal.uK.value[k]);
+      theme = t;
+      repaint();
       pal.uNight.value = t === 'dark' ? 1 : 0;
       pU.uAlpha.value = c.alpha; pU.uSize.value = c.size; sU.uAlpha.value = c.line;
       for (const m of [pMat, sMat]) {
@@ -141,6 +171,7 @@ export function mountIcon(def: IconDef): MountFn {
 
     const onResize = () => {
       const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
+      if (w !== pw || h !== ph) { pw = w; ph = h; repaint(); }
       const dpr = Math.min(1.5, window.devicePixelRatio || 1);
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
@@ -173,6 +204,7 @@ export function mountIcon(def: IconDef): MountFn {
     let ro: ResizeObserver | undefined;
     try {
       canvas.setAttribute('aria-hidden', 'true');
+      canvas.style.position = 'relative';
       canvas.addEventListener('webglcontextlost', onContextLost);
       host.appendChild(canvas);
       ro = new ResizeObserver(onResize);
@@ -215,6 +247,7 @@ export function mountIcon(def: IconDef): MountFn {
         pGeo.dispose(); sGeo.dispose(); pMat.dispose(); sMat.dispose();
         renderer.dispose(); renderer.forceContextLoss();
         canvas.remove();
+        paintEl?.remove();
       },
     };
     return handle;

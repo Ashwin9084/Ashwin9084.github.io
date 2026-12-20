@@ -2,7 +2,7 @@
 // resolutions (fine grid <-> coarse grid), tiles lift off and regroup into a
 // bag, and one unfamiliar tile glows with an accent uncertainty halo.
 
-import { type IconDef, type Frame, clamp01, easeInOut, envelope, gauss, lerp, rng, smooth } from './kit.ts';
+import { type IconDef, type Frame, clamp01, easeInOut, envelope, gauss, lerp, rng, smooth, ink, polyPath, wash } from './kit.ts';
 
 const PERIOD = 11;
 const HU = 0.96, HV = 0.64; // slide half size (plane coords)
@@ -42,6 +42,8 @@ for (let k = 0; k < 34; k++) { // unfamiliar texture: a tight whorl
   add(ODD.u + rr * Math.cos(a), ODD.v + rr * Math.sin(a), 0.85, 0.05, 1.5, 1);
 }
 const NT = tu.length;
+/** H&E stain: nuclei hematoxylin purple, clear-cell rims lilac, stroma eosin pink, the odd whorl amber. */
+const INK_OF = (s: number) => (s === 0 ? ink(0) : s === 0.1 ? ink(1) : s === 0.05 ? ink(3) : ink(2));
 
 // ---- tiles: the densest fine cells (spaced out) plus the odd one ----
 const cellOf = (u: number, v: number) => Math.min(NU - 1, Math.floor((u + HU) / CELL)) + NU * Math.min(NV - 1, Math.floor((v + HV) / CELL));
@@ -88,6 +90,20 @@ export const prism: IconDef = {
   still: 7.7,
   maxPts: NT * 2 + 40,
   maxSegs: 180 + NTILE * 8 + 120,
+  style: {
+    light: { p: '#6b3a98', s: '#c9a6d6', a: '#f0a030', inks: ['#4a2287', '#9a62c8', '#e27aa9', '#f0a030'] },
+    dark: { p: '#c7a6ff', s: '#7a5a9a', a: '#ffbe55', inks: ['#b892ff', '#dca8ff', '#ff94c2', '#ffbe55'] },
+    paint(th, P, W, H, uid) {
+      const n = th === 'dark';
+      // the glass slide and a pink wash of tissue under the stained points
+      const at = (u: number, v: number) => [pX(u, v, SS), pY(u, v, SS), pZ(u, v, SS)] as const;
+      const slide = polyPath(P, [at(-HU, -HV), at(HU, -HV), at(HU, HV), at(-HU, HV)]);
+      const tissue = polyPath(P, Array.from({ length: 40 }, (_, k) => { const a = (k / 40) * 2 * Math.PI; return at(0.86 * Math.cos(a), 0.55 * Math.sin(a)); }));
+      return wash(uid, W, H, n ? '#1b0f25' : '#fbf0f6', n ? '#241431' : '#f0e2f3', [[0.75, 0.45, 0.6, n ? '#a0459a' : '#f4b6d4', n ? 0.2 : 0.45]]) +
+        `<path d="${slide}" fill="${n ? '#2e2140' : '#ffffff'}" fill-opacity="${n ? 0.7 : 0.75}" stroke="${n ? '#5a4672' : '#e3cfe6'}"/>` +
+        `<path d="${tissue}" fill="${n ? '#7a3a6a' : '#f7bcd5'}" fill-opacity="${n ? 0.45 : 0.55}"/>`;
+    },
+  },
   view: { eye: [0.3, 0.55, 1], target: [-0.04, -0.02, 0], fov: 30, halfW: 1.6, halfH: 0.86 },
   frame(t, f) {
     const g = envelope(t, 0, 0.6, FADE, PERIOD - 0.05);
@@ -105,7 +121,7 @@ export const prism: IconDef = {
       const gone = j >= 0 ? smooth(0, 0.3, lift(t, j)) : 0;
       const u = lerp(tu[i], Math.round(tu[i] / SNAP) * SNAP, 0.7 * res);
       const v = lerp(tv[i], Math.round(tv[i] / SNAP) * SNAP, 0.7 * res);
-      f.pt(u, v, 0, ts[i], 0, ta[i] * g * (1 - 0.4 * res) * (1 - 0.75 * gone), tz[i] * (1 + 0.35 * res));
+      f.pt(u, v, 0, INK_OF(ts[i]), 0, ta[i] * g * (1 - 0.4 * res) * (1 - 0.75 * gone), tz[i] * (1 + 0.35 * res));
     }
     // Selected cells: outlines on the slide.
     for (let j = 0; j < NTILE; j++) {
@@ -128,7 +144,7 @@ export const prism: IconDef = {
       f.rect(0, 0, 0, CELL / 2, CELL / 2, 0, halo, 0.9 * g);
       for (let i = 0; i < NT; i++) {
         if (tileOf[i] !== j) continue;
-        f.pt(tu[i] - cu, tv[i] - cv, 0.002, ts[i], halo * 0.5, ta[i] * g * smooth(0, 0.2, k), tz[i]);
+        f.pt(tu[i] - cu, tv[i] - cv, 0.002, INK_OF(ts[i]), halo * 0.5, ta[i] * g * smooth(0, 0.2, k), tz[i]);
       }
       if (halo > 0) {
         const pulse = 0.5 + 0.5 * Math.sin((t - T_HALO) * 3.2);

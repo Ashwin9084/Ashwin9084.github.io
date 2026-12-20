@@ -4,7 +4,7 @@
 // given its own new (accent) prototype ring; faint graph edges link neighbours.
 // Hold, fade, repeat.
 
-import { type Frame, type IconDef, clamp01, easeInOut, envelope, gauss, lerp, rng, smooth } from './kit.ts';
+import { type Frame, type IconDef, clamp01, easeInOut, envelope, gauss, lerp, rng, smooth, ink, wash } from './kit.ts';
 
 const PERIOD = 12;
 const T_K0 = 0.5, T_K1 = 3.4; // known samples settle
@@ -62,6 +62,18 @@ export const discovery: IconDef = {
   still: 9.0,
   maxPts: N + NC + 20,
   maxSegs: N * K_NN + NC * 40 + 2 * 40 + 20,
+  style: {
+    // known classes coral, teal and blue; the two new classes arrive in magenta and lime
+    light: { p: '#3a4a7a', s: '#a9b0c4', a: '#f5b83d', inks: ['#e8604c', '#1a9e94', '#3a78d8', '#d8409c', '#6cb82e'] },
+    dark: { p: '#c9d2f0', s: '#5b6380', a: '#ffd27a', inks: ['#ff8a73', '#3fd6c4', '#6aa6ff', '#ff6fc0', '#a6e85a'] },
+    paint(th, _P, W, H, uid) {
+      const n = th === 'dark';
+      return wash(uid, W, H, n ? '#11142a' : '#f6f2fc', n ? '#0e1d2b' : '#e9f4f6', [
+        [0.22, 0.35, 0.55, n ? '#e8604c' : '#ffd0c6', n ? 0.12 : 0.5], [0.25, 0.75, 0.5, n ? '#1a9e94' : '#c4efe9', n ? 0.12 : 0.55],
+        [0.78, 0.5, 0.6, n ? '#d8409c' : '#f9d0ea', n ? 0.12 : 0.5],
+      ]);
+    },
+  },
   view: { eye: [0.15, 0.32, 1], target: [-0.08, 0.0, 0], fov: 30, halfW: 1.6, halfH: 0.86 },
   frame(t, f) {
     const g = envelope(t, 0, 0.7, T_FADE0, T_FADE1);
@@ -76,16 +88,16 @@ export const discovery: IconDef = {
       if (c < KNOWN) {
         const k = easeInOut(clamp01((t - T_K0 - d) / (T_K1 - T_K0 - 0.9)));
         x = lerp(SX[i], FX[i], k); y = lerp(SY[i], FY[i], k); z = lerp(SZ[i], FZ[i], k);
-        s = 0.6 * (1 - k); a = 0;
+        s = k > 0.6 ? ink(c) : 0.6 * (1 - k); a = 0; // takes its class colour as it settles
       } else {
         const kc = easeInOut(clamp01((t - T_C0 - d * 0.7) / (T_C1 - T_C0 - 0.6)));
         const ks = easeInOut(clamp01((t - T_S0 - d * 0.5) / (T_S1 - T_S0 - 0.45)));
         x = lerp(lerp(SX[i], BX[i], kc), FX[i], ks); y = lerp(lerp(SY[i], BY[i], kc), FY[i], ks); z = lerp(lerp(SZ[i], BZ[i], kc), FZ[i], ks);
-        s = 0.6 * (1 - ks); a = 0.75 * newTint;
+        s = ks > 0.6 ? ink(c) : 0.6 * (1 - ks); a = 0; // the new classes pop in fresh colours
       }
       x += drift; y += drift * 0.6 * Math.cos(PH[i]);
       CX[i] = x; CY[i] = y; CZ[i] = z;
-      f.pt(x, y, z, s, a, (0.55 + 0.25 * (1 - s)) * g, 1.45);
+      f.pt(x, y, z, s, a, (s > 1.5 ? 0.85 : 0.55 + 0.25 * (1 - s)) * g, 1.45 + (s > 1.5 ? 0.4 : 0));
     }
 
     // Graph edges between neighbours: known ones once settled, new ones after the split.
@@ -96,7 +108,7 @@ export const discovery: IconDef = {
       for (let k = 0; k < K_NN; k++) {
         const j = EDGE[i * K_NN + k];
         if (j < i && EDGE[j * K_NN] === i) continue; // mutual pair: draw once
-        f.seg(CX[i], CY[i], CZ[i], CX[j], CY[j], CZ[j], c < KNOWN ? 0.35 : 0.3, c < KNOWN ? 0 : 0.6 * newTint, 0.26 * e * g);
+        f.seg(CX[i], CY[i], CZ[i], CX[j], CY[j], CZ[j], ink(c), 0, 0.3 * e * g);
       }
     }
 
@@ -106,8 +118,8 @@ export const discovery: IconDef = {
       const known = c < KNOWN;
       const sw = known ? smooth(T_K1 - 1.0, T_K1 + 0.6, t) : smooth(T_S1 - 0.5, T_S1 + 0.7, t);
       if (sw <= 0) continue;
-      ring(f, C[0], C[1], C[2], RING, sw, 0, known ? 0 : 1, (known ? 0.7 : 0.85) * g);
-      f.pt(C[0], C[1], C[2], 0, known ? 0 : 1, 0.95 * g * sw, 3.6); // prototype
+      ring(f, C[0], C[1], C[2], RING, sw, ink(c), 0, (known ? 0.7 : 0.9) * g);
+      f.pt(C[0], C[1], C[2], ink(c), 0, 0.95 * g * sw, 3.6); // prototype
     }
 
     // The condensed group: a faint dashed hull while it waits to split.
@@ -122,7 +134,7 @@ export const discovery: IconDef = {
     const since = t - T_S1;
     if (since > 0 && since < 1.4) {
       const k = since / 1.4;
-      for (let c = KNOWN; c < NC; c++) ring(f, CC[c][0], CC[c][1], CC[c][2], RING * (1 + 0.7 * Math.sqrt(k)), 1, 0, 1, 0.7 * (1 - k) * g);
+      for (let c = KNOWN; c < NC; c++) ring(f, CC[c][0], CC[c][1], CC[c][2], RING * (1 + 0.7 * Math.sqrt(k)), 1, ink(c), 0.3, 0.7 * (1 - k) * g);
     }
   },
 };

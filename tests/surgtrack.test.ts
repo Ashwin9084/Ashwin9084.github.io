@@ -184,15 +184,15 @@ describe('surgtrack mount (jsdom)', () => {
     const torso = host.querySelector('[data-r="torso"]')!;
     const pt = host.querySelector('[data-pt]')!;
     const svg = host.querySelector('svg')!;
-    expect(torso.getAttribute('stroke')?.toLowerCase()).toBe('#2b3fa0');
-    expect(pt.getAttribute('fill')?.toLowerCase()).toBe('#e0674b');
+    expect(torso.getAttribute('stroke')?.toLowerCase()).toBe('#1f8f8a');
+    expect(pt.getAttribute('fill')?.toLowerCase()).toBe('#ef5a3c');
     h.setTheme('dark');
     expect(host.querySelector('svg')).toBe(svg);
     expect(host.querySelector('[data-r="torso"]')).toBe(torso);
-    expect(torso.getAttribute('stroke')?.toLowerCase()).toBe('#7fe3d0');
-    expect(pt.getAttribute('fill')?.toLowerCase()).toBe('#f2b66d');
+    expect(torso.getAttribute('stroke')?.toLowerCase()).toBe('#3fd0c2');
+    expect(pt.getAttribute('fill')?.toLowerCase()).toBe('#ff8a66');
     h.setTheme('light');
-    expect(torso.getAttribute('stroke')?.toLowerCase()).toBe('#2b3fa0');
+    expect(torso.getAttribute('stroke')?.toLowerCase()).toBe('#1f8f8a');
     h.dispose();
   });
 

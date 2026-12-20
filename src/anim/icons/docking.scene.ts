@@ -2,7 +2,7 @@
 // toward a tumbling target, which steadies as the chaser closes; a soft accent
 // flash marks contact, the pair holds, then the loop fades and repeats.
 
-import { type IconDef, type Frame, clamp01, envelope, rng, smooth } from './kit.ts';
+import { type IconDef, type Frame, clamp01, envelope, rng, smooth, ink, wash } from './kit.ts';
 
 const PERIOD = 10;
 const T_CONTACT = 6.8; // approach ends
@@ -35,17 +35,17 @@ function ringX(f: Frame, x: number, r0: number, n: number, s: number, a: number,
   }
 }
 
-function craft(f: Frame, hx: number, hy: number, panelIn: number, panelOut: number, panelW: number, g: number, acc: number) {
-  f.box(0, 0, 0, hx, hy, hy, 0, acc, 0.9 * g);
+function craft(f: Frame, hx: number, hy: number, panelIn: number, panelOut: number, panelW: number, g: number, acc: number, body: number, panel: number) {
+  f.box(0, 0, 0, hx, hy, hy, body, acc, 0.9 * g);
   for (let sgn = -1; sgn <= 1; sgn += 2) {
     const zi = sgn * panelIn, zo = sgn * panelOut, zm = (zi + zo) / 2;
-    f.seg(0, 0, sgn * hy, 0, 0, zi, 0.4, acc, 0.6 * g);
-    f.seg(-panelW, 0, zi, panelW, 0, zi, 0, acc, 0.75 * g);
-    f.seg(panelW, 0, zi, panelW, 0, zo, 0, acc, 0.75 * g);
-    f.seg(panelW, 0, zo, -panelW, 0, zo, 0, acc, 0.75 * g);
-    f.seg(-panelW, 0, zo, -panelW, 0, zi, 0, acc, 0.75 * g);
-    f.seg(0, 0, zi, 0, 0, zo, 0.5, acc, 0.4 * g);
-    f.seg(-panelW, 0, zm, panelW, 0, zm, 0.5, acc, 0.4 * g);
+    f.seg(0, 0, sgn * hy, 0, 0, zi, body, acc, 0.6 * g);
+    f.seg(-panelW, 0, zi, panelW, 0, zi, panel, acc, 0.75 * g);
+    f.seg(panelW, 0, zi, panelW, 0, zo, panel, acc, 0.75 * g);
+    f.seg(panelW, 0, zo, -panelW, 0, zo, panel, acc, 0.75 * g);
+    f.seg(-panelW, 0, zo, -panelW, 0, zi, panel, acc, 0.75 * g);
+    f.seg(0, 0, zi, 0, 0, zo, panel, acc, 0.45 * g);
+    f.seg(-panelW, 0, zm, panelW, 0, zm, panel, acc, 0.45 * g);
   }
 }
 
@@ -56,6 +56,19 @@ export const docking: IconDef = {
   still: 3.7,
   maxPts: 220,
   maxSegs: 320,
+  style: {
+    // deep space; a gold-and-blue chaser, an amber target, white stars
+    light: { p: '#e6ebff', s: '#8f9be0', a: '#ffd27a', inks: ['#f4c34f', '#62a8ff', '#f59a3a', '#ffd08a', '#ffffff'] },
+    dark: { p: '#dfe6ff', s: '#6874c4', a: '#ffd27a', inks: ['#ffd062', '#74b4ff', '#ffa94d', '#ffd896', '#ffffff'] },
+    paint(th, _P, W, H, uid) {
+      const n = th === 'dark';
+      const cx = Math.round(W * 0.08), cy = Math.round(H * 1.62), r = Math.round(H * 0.92);
+      return wash(uid, W, H, n ? '#060a20' : '#1c2a66', n ? '#17123f' : '#4a3d8e', [
+        [0.18, 0.15, 0.75, '#ff7eb6', n ? 0.16 : 0.26], [0.88, 0.85, 0.8, '#36d1c4', n ? 0.12 : 0.2], [0.6, 0.35, 0.5, '#8f7dff', 0.18],
+      ]) + `<defs><radialGradient id="${uid}-pl" cx=".35" cy=".2" r=".9"><stop offset="0" stop-color="${n ? '#2f5fa8' : '#5f9ee6'}"/><stop offset=".7" stop-color="${n ? '#173a73' : '#2e5fae'}"/><stop offset="1" stop-color="${n ? '#0c1f45' : '#1f3f86'}"/></radialGradient></defs>` +
+        `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${uid}-pl)"/><circle cx="${cx}" cy="${cy}" r="${r + 1}" stroke="#9fd8ff" stroke-opacity=".45" stroke-width="3" fill="none"/>`;
+    },
+  },
   view: { eye: [0.55, 0.4, 1], target: [0.76, -0.02, 0], fov: 30, halfW: 1.6, halfH: 0.92 },
   frame(t, f) {
     const g = envelope(t, 0, 0.7, 8.9, 9.9); // global fade
@@ -67,7 +80,7 @@ export const docking: IconDef = {
     for (let i = 0; i < STARS.length; i++) {
       const s = STARS[i];
       const tw = 0.55 + 0.45 * Math.sin((2 * Math.PI * t) / PERIOD * 2 + s[3] * 20);
-      f.pt(s[0] + 0.8, s[1], s[2], 1, 0, 0.45 * tw * g, 1.1 + s[3]);
+      f.pt(s[0] + 0.8, s[1], s[2], ink(4), 0, 0.6 * tw * g, 1.1 + s[3]);
     }
 
     // Approach cone: rays and rings from the port, keep-out cone around the approach axis.
@@ -84,11 +97,11 @@ export const docking: IconDef = {
     const tau = Math.min(t, T_STEADY);
     const phi = W0 * (tau - (tau * tau) / (2 * T_STEADY)) - PHI_F;
     f.axisPose(0, 0, 0, AXIS[0], AXIS[1], AXIS[2], phi);
-    craft(f, 0.22, 0.16, 0.22, 0.78, 0.13, g, flash * 0.5);
-    ringX(f, 0.22, 0.085, 16, 0, flash, 0.95 * g);
+    craft(f, 0.22, 0.16, 0.22, 0.78, 0.13, g, flash * 0.5, ink(2), ink(3));
+    ringX(f, 0.22, 0.085, 16, ink(2), flash, 0.95 * g);
     f.seg(0.22, 0, 0, PORT, 0, 0, 0, flash, 0.9 * g);
     f.pt(PORT, 0, 0, 0, Math.max(0.6 * smooth(0, 1, u), flash), (0.5 + 0.5 * flash) * g, 2.4 + 6 * flash);
-    for (let c = 0; c < 8; c++) f.pt(c & 1 ? 0.22 : -0.22, c & 2 ? 0.16 : -0.16, c & 4 ? 0.16 : -0.16, 0, 0, 0.8 * g, 1.6);
+    for (let c = 0; c < 8; c++) f.pt(c & 1 ? 0.22 : -0.22, c & 2 ? 0.16 : -0.16, c & 4 ? 0.16 : -0.16, ink(2), 0, 0.8 * g, 1.6);
     f.identity();
 
     // Trail behind the chaser and the planned path ahead (dotted).
@@ -119,7 +132,7 @@ export const docking: IconDef = {
     // Chaser.
     path(u);
     f.pose(P[0], P[1], P[2], 0, 0, 0);
-    craft(f, 0.07, 0.055, 0.07, 0.27, 0.05, g, flash * 0.6);
+    craft(f, 0.07, 0.055, 0.07, 0.27, 0.05, g, flash * 0.6, ink(0), ink(1));
     f.seg(-0.07, 0, 0, -0.11, 0, 0, 0, flash, 0.9 * g);
     f.pt(-0.11, 0, 0, 0, flash, 0.9 * g, 2.2);
     f.identity();

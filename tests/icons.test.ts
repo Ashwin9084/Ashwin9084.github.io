@@ -29,11 +29,11 @@ describe('icon registry', () => {
         expect(typeof mod.needsWebgl).toBe('boolean');
         expect(mod.needsWebgl).toBe(ICONS[id].needsWebgl);
       });
-      it('has light and dark posters under 40 KB', () => {
+      it('has light and dark posters under 60 KB', () => {
         for (const t of ['light', 'dark']) {
           const p = poster(id, t);
           expect(existsSync(p), `${id}-${t}.svg`).toBe(true);
-          expect(statSync(p).size).toBeLessThanOrEqual(40 * 1024);
+          expect(statSync(p).size).toBeLessThanOrEqual(60 * 1024);
         }
       });
     });

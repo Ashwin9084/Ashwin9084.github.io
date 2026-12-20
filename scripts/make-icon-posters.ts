@@ -3,7 +3,7 @@
 // so the poster -> live crossfade lines up.
 // Run: node scripts/make-icon-posters.ts [id ...]   (optional --t=<seconds> --out=<dir>)
 import { writeFileSync, mkdirSync } from 'node:fs';
-import { Frame, camFor, project, type IconDef } from '../src/anim/icons/kit.ts';
+import { Frame, camFor, project, projector, type IconDef, type IconInks } from '../src/anim/icons/kit.ts';
 import { ICON_SCENES } from '../src/anim/icons/scenes.ts';
 
 const W = 640, H = 400;
@@ -17,16 +17,20 @@ const mix = (a: number[], b: number[], k: number) => a.map((v, i) => v + (b[i] -
 const toHex = (c: number[]) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
 const f1 = (n: number) => (Math.round(n * 10) / 10).toString();
 
-function colour(theme: 'light' | 'dark', s: number, a: number) {
-  const P = PAL[theme], p = rgb(P.p), sec = rgb(P.s);
-  const s2 = theme === 'dark' ? mix(sec, p, 0.35) : sec;
-  return toHex(mix(mix(p, s2, s), rgb(P.a), a));
+function colour(ik: IconInks, theme: 'light' | 'dark', s: number, a: number) {
+  const p = rgb(ik.p), sec = rgb(ik.s);
+  let base: number[];
+  if (s > 1.5) base = rgb(ik.inks[Math.round(s) - 2] ?? ik.p); // named ink slot
+  else base = mix(p, theme === 'dark' ? mix(sec, p, 0.35) : sec, s);
+  return toHex(mix(base, rgb(ik.a), a));
 }
 const q = (v: number, n: number) => Math.round(v * n) / n;
 
 function svg(def: IconDef, theme: 'light' | 'dark', t: number) {
   const night = theme === 'dark';
   const P = PAL[theme];
+  const ik: IconInks = def.style?.[theme] ?? { p: P.p, s: P.s, a: P.a, inks: [] };
+  const sq = (v: number) => (v > 1.5 ? Math.round(v) : q(v, 4));
   const f = new Frame(def.maxPts, def.maxSegs);
   def.frame(t, f);
   const cam = camFor(def.view, W / H);
@@ -40,7 +44,7 @@ function svg(def: IconDef, theme: 'light' | 'dark', t: number) {
     if (al < 0.03) continue;
     project(cam, W, H, S[6 * i], S[6 * i + 1], S[6 * i + 2], o);
     project(cam, W, H, S[6 * i + 3], S[6 * i + 4], S[6 * i + 5], o2);
-    const key = `${colour(theme, q(C[6 * i], 4), q(C[6 * i + 1], 4))}|${Math.min(1, al)}`;
+    const key = `${colour(ik, theme, sq(C[6 * i]), q(C[6 * i + 1], 4))}|${Math.min(1, al)}`;
     const arr = lineBuckets.get(key) ?? [];
     arr.push(`M${f1(o[0])} ${f1(o[1])}L${f1(o2[0])} ${f1(o2[1])}`);
     lineBuckets.set(key, arr);
@@ -56,7 +60,7 @@ function svg(def: IconDef, theme: 'light' | 'dark', t: number) {
     project(cam, W, H, f.pPos[3 * i], f.pPos[3 * i + 1], f.pPos[3 * i + 2], o);
     if (o[0] < -10 || o[0] > W + 10 || o[1] < -10 || o[1] > H + 10) continue;
     const d = q(f.pSize[i] * P.size * (H / 200) * (cam.dist / o[2]) * (night ? 0.62 : 0.82), 2);
-    const key = `${colour(theme, q(C[3 * i], 4), q(C[3 * i + 1], 4))}|${al}|${Math.max(0.8, d)}`;
+    const key = `${colour(ik, theme, sq(C[3 * i]), q(C[3 * i + 1], 4))}|${al}|${Math.max(0.8, d)}`;
     const arr = ptBuckets.get(key) ?? [];
     arr.push(`M${f1(o[0])} ${f1(o[1])}h0`);
     ptBuckets.set(key, arr);
@@ -65,6 +69,7 @@ function svg(def: IconDef, theme: 'light' | 'dark', t: number) {
   const out: string[] = [];
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" fill="none" stroke-linecap="round">`);
   out.push(`<title>${def.title}</title>`);
+  if (def.style?.paint) out.push(def.style.paint(theme, projector(def.view, W, H), W, H, `ip-${def.id}`));
   if (night) out.push(`<defs><filter id="g" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>`);
   const lines: string[] = [];
   for (const [key, ds] of lineBuckets) {

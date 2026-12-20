@@ -6,7 +6,7 @@
 // small smile appear, it bobs softly, its scalloped hem ripples, and it blinks once
 // during the hold.
 
-import { type Frame, type IconDef, clamp01, easeInOut, envelope, gauss, lerp, rng, smooth } from './kit.ts';
+import { type Frame, type IconDef, clamp01, easeInOut, envelope, gauss, lerp, rng, smooth, ink } from './kit.ts';
 
 const PERIOD = 11;
 const T_D0 = 0.8, STEPS = 6, STEP = 0.68; // denoising steps
@@ -105,6 +105,17 @@ export const odgclip: IconDef = {
   still: 7.4,
   maxPts: G + 3 * NK + 40,
   maxSegs: 200,
+  style: {
+    // a pale ghost against a colourful sweep of domains (sketch, photo, cartoon); classes coral, teal, violet
+    light: { p: '#3a3168', s: '#8a86b8', a: '#ffd166', inks: ['#d9452f', '#0f8a80', '#5b3fc0', '#ffffff', '#2b2350', '#ffffff'] },
+    dark: { p: '#e8e4ff', s: '#6f6aa0', a: '#ffd27a', inks: ['#ff7a66', '#3fd6c4', '#a78bff', '#f4f0ff', '#1a1030', '#d9d4ff'] },
+    paint(th, _P, W, H, uid) {
+      const n = th === 'dark';
+      return `<defs><linearGradient id="${uid}-d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${n ? '#2a1650' : '#ffd3b8'}"/><stop offset=".45" stop-color="${n ? '#3a1f5e' : '#f7a8c4'}"/><stop offset="1" stop-color="${n ? '#0f2a4a' : '#9cc0ff'}"/></linearGradient>` +
+        `<radialGradient id="${uid}-h"><stop offset="0" stop-color="${n ? '#8f7dff' : '#ffffff'}" stop-opacity="${n ? 0.35 : 0.55}"/><stop offset="1" stop-color="${n ? '#8f7dff' : '#ffffff'}" stop-opacity="0"/></radialGradient></defs>` +
+        `<rect width="${W}" height="${H}" fill="url(#${uid}-d)"/><circle cx="${Math.round(W * 0.27)}" cy="${Math.round(H * 0.5)}" r="${Math.round(H * 0.5)}" fill="url(#${uid}-h)"/>`;
+    },
+  },
   view: { eye: [0.12, 0.28, 1], target: [-0.12, 0.0, 0], fov: 30, halfW: 1.62, halfH: 0.86 },
   frame(t, f) {
     const g = envelope(t, 0, 0.6, PERIOD - 1.0, PERIOD - 0.05);
@@ -117,14 +128,14 @@ export const odgclip: IconDef = {
       const C = KC[c];
       for (let i = 0; i < NK; i++) {
         const j = c * NK + i;
-        f.pt(C[0] + KX[j] * spread, C[1] + KY[j] * spread * 0.9, C[2] + KZ[j] * spread * 0.8, KS[c], 0, (0.55 + 0.25 * tight) * g, 1.7);
+        f.pt(C[0] + KX[j] * spread, C[1] + KY[j] * spread * 0.9, C[2] + KZ[j] * spread * 0.8, ink(c), 0, (0.6 + 0.3 * tight) * g, 1.8);
       }
-      f.pt(C[0], C[1], C[2], KS[c], 0, 0.9 * g * smooth(2.5, 4.0, t), 3.4); // class anchor
+      f.pt(C[0], C[1], C[2], ink(c), 0, 0.95 * g * smooth(2.5, 4.0, t), 3.6); // class anchor
     }
 
     // Boundary ring between known and unknown.
     const ringIn = smooth(T_SET0, T_SET1, t);
-    ring(f, BC[0], BC[1], BR, 64, ringIn, true, 0.55, 0, 0.55 * g * (1 - 0.4 * smooth(T_DIS0, T_DIS1, t)));
+    ring(f, BC[0], BC[1], BR, 64, ringIn, true, ink(5), 0, 0.55 * g * (1 - 0.4 * smooth(T_DIS0, T_DIS1, t)));
 
     // Ghost: noise -> silhouette (stepwise), settle apart, then dissolve.
     const settle = easeInOut(clamp01((t - T_SET0) / (T_SET1 - T_SET0)));
@@ -164,21 +175,21 @@ export const odgclip: IconDef = {
       }
       const out = TOUT[i] * clean;
       const al = (0.3 + 0.55 * out) * g * (1 - 0.75 * dis);
-      f.pt(x, y, z, 0.55 * (1 - clean), mark * TOUT[i] * (1 - 0.5 * dis), al, 1.35 + 0.5 * out);
+      f.pt(x, y, z, ink(3), mark * TOUT[i] * (1 - 0.5 * dis), Math.min(1, al * 1.25), 1.45 + 0.6 * out);
     }
 
     // Face: pupils and a small smile, only while the ghost is clean.
     const face = g * smooth(T_D1, T_D1 + 0.6, t) * (1 - smooth(T_DIS0 - 0.2, T_DIS0 + 0.4, t));
     if (face > 0.01) {
       for (let k = 0; k < 2; k++) {
-        f.pt(cx + GS * EYES[k][0], cy + GS * EYES[k][1] + bob, 0.01, 0, 0, 0.95 * face * (1 - 0.6 * bk), 3.1 * (1 - 0.65 * bk));
+        f.pt(cx + GS * EYES[k][0], cy + GS * EYES[k][1] + bob, 0.01, ink(4), 0, 0.95 * face * (1 - 0.6 * bk), 3.1 * (1 - 0.65 * bk));
       }
       for (let k = 0; k < 4; k++) {
         const u0 = k / 2 - 1, u1 = (k + 1) / 2 - 1;
         f.seg(
           cx + GS * MOUTH_W * u0, cy + GS * (MOUTH_Y - MOUTH_D * (1 - u0 * u0)) + bob, 0.01,
           cx + GS * MOUTH_W * u1, cy + GS * (MOUTH_Y - MOUTH_D * (1 - u1 * u1)) + bob, 0.01,
-          0, 0, 0.9 * face,
+          ink(4), 0, 0.9 * face,
         );
       }
     }
