@@ -42,8 +42,8 @@ export const arcY = (u: number) => ARC.base - ARC.lift * Math.sin(Math.PI * clam
 export const BUILDING = { x0: 590, x1: 830, roof: 196, dx: 22, dy: -20 };
 /** Dish pivot on the roof edge, next to the lookout platform. */
 export const DISH = { x: 608, y: 170 };
-/** The cat on the ledge: sprite top-left, size of one sprite pixel, head and front-paw points (viewBox units). */
-export const CAT = { x: 540, y: 194, k: 0.75, headX: 532, headY: 158, pawX: 528, pawY: 180 };
+/** The cat on the ledge: ledge point under it, drawing scale, head and front-paw points (viewBox units). */
+export const CAT = { x: 540, y: 194, k: 0.85, headX: 540, headY: 158, pawX: 528, pawY: 180 };
 
 /** The one cloud the craft passes behind (centre of its flat base, ellipse radii). */
 export const CLOUD = { cx: 394, base: 66, rx: 80, ry: 54 };

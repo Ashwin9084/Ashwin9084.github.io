@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The rooftop cat: a vector drawing with a pure, continuous pose and a small rig.
 import { describe, it, expect } from 'vitest';
-import { CAT_PALETTE, catFaviconSvg, catMarkup, catPose, catPoseOf, catRig } from '../src/anim/rooftop/cat';
+import { CAT_PALETTE, GAZE, catFaviconSvg, catMarkup, catPose, catPoseOf, catRig, wander } from '../src/anim/rooftop/cat';
 import { CAT, LEAF_T, PERIOD, createState, stateAt } from '../src/anim/rooftop/scene';
 
 const mountCat = () => {
@@ -37,13 +37,35 @@ describe('rooftop cat (vector)', () => {
     expect(flicks).toBeLessThan(80);
   });
 
-  it('the head lifts toward the satellite and the eyes follow it', () => {
+  it('the eyes follow the satellite, otherwise wander (continuously, within range)', () => {
     const p = catPoseOf();
-    const none = catPose(3, -2, false, p).head;
-    const over = catPose(3, 0, false, p).head;
-    expect(over).toBeGreaterThan(none + 10);
-    expect(catPose(3, -1, false, p).pupilX).toBeLessThan(0);
-    expect(catPose(3, 1, false, p).pupilX).toBeGreaterThan(0);
+    expect(catPose(3, -1, false, p).lookX).toBeLessThan(0);
+    expect(p.lookY).toBeLessThan(0);
+    expect(catPose(3, 1, false, p).lookX).toBeGreaterThan(0);
+    const spots = new Set<string>();
+    let prev = wander(0);
+    for (let t = 0.01; t < 30; t += 0.01) {
+      const w = wander(t);
+      expect(Math.abs(w[0])).toBeLessThanOrEqual(1);
+      expect(Math.abs(w[1])).toBeLessThanOrEqual(1);
+      expect(Math.hypot(w[0] - prev[0], w[1] - prev[1])).toBeLessThan(0.2);
+      spots.add(w.map((v) => v.toFixed(1)).join());
+      prev = w;
+    }
+    expect(spots.size).toBeGreaterThan(10);
+  });
+
+  it('pupils stay inside the eye whites at full deflection', () => {
+    const g = mountCat();
+    const rig = catRig(g);
+    const p = catPoseOf();
+    p.lookX = 5; p.lookY = -5; // clamped to ±1
+    rig.set(p, false);
+    const t = g.querySelector('[data-r="pupil0"]')!.getAttribute('transform')!;
+    const [x, y] = t.match(/-?[\d.]+/g)!.map(Number);
+    expect(Math.abs(x)).toBeLessThanOrEqual(5.3 - 3.9);
+    expect(Math.abs(y)).toBeLessThanOrEqual(5.9 - 4.6);
+    expect(GAZE.pupilX).toBeGreaterThan(1);
   });
 
   it('bats at the leaf: the paw lifts and the eyes stay open', () => {

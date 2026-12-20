@@ -6,9 +6,9 @@ import { CAT_PALETTE, catMarkup, catPose, catPoseOf, catRig, type CatTheme } fro
 
 const out = process.argv[2] ?? 'cat.png';
 const poses: [string, (p: ReturnType<typeof catPoseOf>) => void, boolean][] = [
-  ['idle', (p) => catPose(1, -2, false, p), false],
-  ['look up', (p) => catPose(1, -0.1, false, p), false],
-  ['look behind', (p) => catPose(1, 0.9, false, p), false],
+  ['idle', (p) => { catPose(1, -2, false, p); p.lookX = 0; p.lookY = 0; }, false],
+  ['look left', (p) => { catPose(1, -2, false, p); p.lookX = -1; p.lookY = 0; }, false],
+  ['look right up', (p) => { catPose(1, -2, false, p); p.lookX = 1; p.lookY = -1; }, false],
   ['blink', (p) => { catPose(1, -0.6, false, p); p.eye = 0.1; }, false],
   ['ear flick', (p) => { catPose(1, -0.6, false, p); p.ear = -16; }, false],
   ['bat', (p) => catPose(1, -2, true, p), false],
@@ -26,7 +26,7 @@ for (const theme of ['light', 'dark'] as CatTheme[]) {
     const pal = CAT_PALETTE[theme];
     g.querySelectorAll('[data-f]').forEach((e) => e.setAttribute('fill', pal[e.getAttribute('data-f')!]));
     g.querySelectorAll('[data-s]').forEach((e) => e.setAttribute('stroke', pal[e.getAttribute('data-s')!]));
-    const x = i * 90 + 50, y = theme === 'light' ? 90 : 190;
+    const x = i * 90 + 45, y = theme === "light" ? 88 : 188;
     cells += `<rect x="${i * 90}" y="${y - 90}" width="90" height="100" fill="${theme === 'light' ? '#8fb6e6' : '#2a1d62'}"/><g transform="translate(${x} ${y})">${g.innerHTML}</g>`;
   });
 }

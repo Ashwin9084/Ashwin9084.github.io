@@ -391,6 +391,41 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
     };
     const cat = catRig(root);
     const pose = catPoseOf();
+    // ---- the cat watches the pointer (anywhere on the page) ----
+    // Pointer events only record a target (one getScreenCTM read, no writes); the frame
+    // loop eases the gaze toward it. Idle > 3 s, or no pointer at all: the eyes wander.
+    const catEl = el('cat') as SVGGraphicsElement;
+    let gx = 0, gy = 0, aimX = 0, aimY = 0, aimAt = -1e9, gazeT = -1;
+    const onPointer = (ev: PointerEvent) => {
+      if (!running) return; // paused (off-screen / hidden tab) or reduced motion
+      if (ev.type === 'pointermove' && ev.pointerType === 'touch') return; // touch: only taps
+      const m = catEl.getScreenCTM?.();
+      if (!m) return;
+      const cx = m.e - 42 * m.c, cy = m.f - 42 * m.d; // head centre (0, -42) on screen
+      const dx = ev.clientX - cx, dy = ev.clientY - cy;
+      const r = Math.max(1, Math.hypot(dx, dy)), k = Math.min(1, r / 160); // full deflection beyond ~160 px
+      aimX = (dx / r) * k; aimY = (dy / r) * k;
+      aimAt = wall();
+    };
+    const pointerWin = host.ownerDocument.defaultView;
+    if (!opts.reducedMotion && pointerWin) {
+      pointerWin.addEventListener('pointermove', onPointer, { passive: true });
+      pointerWin.addEventListener('pointerdown', onPointer, { passive: true });
+    }
+    const gaze = (p: typeof pose) => {
+      if (opts.reducedMotion) { p.lookX = 0.15; p.lookY = -0.3; return p; } // static: a calm look up at the sky
+      const now = wall();
+      const tracking = now - aimAt < 3000;
+      const tx = tracking ? aimX : p.lookX, ty = tracking ? aimY : p.lookY;
+      if (!running) { gx = tx; gy = ty; gazeT = -1; } else {
+        const dt = gazeT < 0 ? 0.016 : Math.min(0.1, (now - gazeT) / 1000);
+        const a = 1 - Math.exp(-dt * (tracking ? 9 : 6));
+        gx += (tx - gx) * a; gy += (ty - gy) * a;
+        gazeT = now;
+      }
+      p.lookX = gx; p.lookY = gy;
+      return p;
+    };
     const trees = Array.from(root.querySelectorAll('[data-tree]'));
     const crowns = trees.map((t) => t.querySelector('[data-crown]')!);
     const treeIdx = trees.map((e) => Number(e.getAttribute('data-tree')));
@@ -512,7 +547,7 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
           set(birds[i], 'opacity', f2(s.birds[o + 3]));
         }
       }
-      cat.set(catPose(clock, s.look, s.bat === 1, pose), wall() < purrUntil);
+      cat.set(gaze(catPose(clock, s.look, s.bat === 1, pose)), wall() < purrUntil);
       const c = s.curtain;
       set(E.curtain, 'd',
         `M${win.x + 1} ${win.y + 1}H${win.x + 7}Q${f1(win.x + 7 + 2.5 * c)} ${win.y + 7} ${f1(win.x + 6 + 4 * c)} ${win.y + 13}H${win.x + 1}Z`);
@@ -573,6 +608,8 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
         cancel();
         ro?.disconnect();
         doc.removeEventListener(PURR_EVENT, onPurr);
+        pointerWin?.removeEventListener('pointermove', onPointer);
+        pointerWin?.removeEventListener('pointerdown', onPointer);
         if (purrTimer) clearTimeout(purrTimer);
         canvas?.remove();
         root.remove();
