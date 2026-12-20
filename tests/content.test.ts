@@ -58,7 +58,8 @@ describe('projects', () => {
   it('docking has four chapters, each with code and a clip', () => {
     const ch = bySlug('docking').chapters!;
     expect(ch.length).toBe(4);
-    for (const c of ch) { expect(c.link?.href).toMatch(/^https:\/\/github\.com\/Ashwin9084\//); expect(c.media).toMatch(/^media\/docking\/ch\d\.mp4$/); }
+    for (const c of ch) { expect(c.link?.href).toMatch(/^https:\/\/github\.com\/Ashwin9084\//); expect(c.clips?.length).toBeGreaterThan(0); for (const m of c.clips!) expect(m.src).toMatch(/^media\/docking\/ch\d[a-z]?\.mp4$/); }
+    expect(ch[3].clips!.length).toBe(2);
   });
 });
 
