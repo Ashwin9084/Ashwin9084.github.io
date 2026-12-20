@@ -9,14 +9,14 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
       id="slices"
       poster={`${base}posters/slices-light.svg`}
       posterDark={`${base}posters/slices-dark.svg`}
-      alt="A freehand stack of ultrasound slices forming a 3D volume, with a vessel running through it"
+      alt="A point-cloud cheetah in a flying gallop over a simulation floor grid"
       ratio="2.55 / 1"
       eager
     />
   </div>
   <div class="hero-meta">
-    <a class="hero-caption" data-hero-caption data-shape="slices" href={SHAPE_TO_PROJECT.slices}>
-      <span class="hero-caption-text">{CAPTIONS.slices}</span>
+    <a class="hero-caption" data-hero-caption data-shape={ORDER[0]} href={SHAPE_TO_PROJECT[ORDER[0]]}>
+      <span class="hero-caption-text">{CAPTIONS[ORDER[0]]}</span>
       <span class="hero-caption-arrow" aria-hidden="true">→</span>
     </a>
     <div class="hero-dots" role="group" aria-label="Choose a project scene">

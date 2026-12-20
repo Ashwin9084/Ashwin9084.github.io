@@ -3,7 +3,7 @@
 
 export type ShapeId = 'slices' | 'docking' | 'probe' | 'surgery' | 'tiles' | 'cheetah';
 
-export const ORDER: readonly ShapeId[] = ['slices', 'docking', 'probe', 'surgery', 'tiles', 'cheetah'];
+export const ORDER: readonly ShapeId[] = ['cheetah', 'docking', 'probe', 'surgery', 'slices', 'tiles'];
 
 export const SHAPE_TO_PROJECT: Record<ShapeId, string> = {
   slices: '/projects/freehand',
@@ -56,7 +56,7 @@ export function phase(tSeconds: number): Phase {
     t -= MORPH;
   }
   /* c8 ignore next */
-  return { index: 0, from: 'slices', to: 'slices', holding: true, progress: 0, h: 0, local: 0 };
+  return { index: 0, from: ORDER[0], to: ORDER[0], holding: true, progress: 0, h: 0, local: 0 };
 }
 
 export function timeline(tSeconds: number): { from: ShapeId; to: ShapeId; progress: number; holding: boolean } {

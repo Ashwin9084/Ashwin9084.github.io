@@ -257,6 +257,41 @@ function frustum(r: Rng, cam: V3, target: V3, len: number, half: number): V3 {
 }
 const PROBE_HEAD: V3 = [PR.px, torsoTop(PR.px), 0];
 const CUBE_C: V3 = add(PROBE_HEAD, [0.0, 0.23, 0]);
+const PR_VIEW = { yaw: 0.32, pitch: 0.34 };
+const CUBE_BAKED = bakeV(CUBE_C, PR_VIEW.yaw, PR_VIEW.pitch);
+/** The scan path the probe follows during the hold (offset from PROBE_HEAD in x/z). */
+const probePath = (t: number): [number, number] => [0.15 * Math.sin(TAU * t), 0.05 * Math.sin(2 * TAU * t)];
+/** Dotted trail of the probe path, drawn on the torso skin. */
+function scanTrail(r: Rng): V3 {
+  const t = (Math.floor(r() * 46) + 0.5) / 46;
+  const [dx, dz] = probePath(t);
+  const x = PR.px + dx, z = dz;
+  return [x + gauss(r) * 0.003, torsoY(x, z) + 0.006, z + gauss(r) * 0.003];
+}
+/** Ultrasound fan emanating below the probe face into the torso (x-y plane). */
+function probeFan(r: Rng): V3 {
+  const apex = add(PROBE_HEAD, [0, 0.005, 0]), R = 0.2, PHI = 0.55;
+  const e = r();
+  let rad: number, ph: number;
+  if (e < 0.4) { rad = R; ph = (r() * 2 - 1) * PHI; }
+  else if (e < 0.65) { rad = r() * R; ph = (r() < 0.5 ? -1 : 1) * PHI; }
+  else { rad = R * (Math.floor(r() * 4) + 1) / 5; ph = (r() * 2 - 1) * PHI; } // depth arcs
+  return add(apex, [rad * Math.sin(ph), -rad * Math.cos(ph), gauss(r) * 0.003]);
+}
+/** 6-DoF pose triad on the tag cube: three axes with arrow beads at the ends. */
+function poseTriad(r: Rng): V3 {
+  const axes: V3[] = [[0.16, 0.0, 0.02], [0.0, 0.15, 0.0], [-0.03, 0.0, 0.16]];
+  const d = axes[Math.floor(r() * 3)];
+  if (r() < 0.25) return add(add(CUBE_C, d), [gauss(r) * 0.008, gauss(r) * 0.008, gauss(r) * 0.008]);
+  return onSegment(r, CUBE_C, add(CUBE_C, d), 0.0025);
+}
+/** Tracking brackets around the cube, in the screen plane (raw view space). */
+function cubeBrackets(r: Rng): V3 {
+  const c = CUBE_BAKED, h = 0.105, L = 0.04;
+  const sx = r() < 0.5 ? -1 : 1, sy = r() < 0.5 ? -1 : 1;
+  const t = r() * L;
+  return r() < 0.5 ? [c[0] + sx * (h - t), c[1] + sy * h, c[2] + 0.1] : [c[0] + sx * h, c[1] + sy * (h - t), c[2] + 0.1];
+}
 
 // SURGERY: egocentric view of a draped field, two instruments, tracked tip + reticle.
 const SG = { yaw: 0, pitch: 0.78, y: -0.1, tipR: [0.1, -0.075, -0.03] as V3, tipL: [-0.14, -0.07, 0.03] as V3 };
@@ -270,39 +305,103 @@ function glove(r: Rng, wrist: V3, dir: number): V3 {
   const base = add(wrist, [-dir * 0.05, 0, -0.04 + f * 0.027]);
   return onCapsule(r, base, add(base, [-dir * 0.07, -0.02, -0.03 + f * 0.01]), 0.012, 0.009);
 }
-const SURG_TIP_BAKED = bakeV(SG.tipR, SG.yaw, SG.pitch);
+/** Query points of the tracked grid over the surgical field (local coords). */
+const SG_GRID = { cols: 7, rows: 4, x0: -0.27, x1: 0.27, z0: -0.17, z1: 0.13 };
+const gridPt = (c: number, k: number): V3 => {
+  const x = lerp(SG_GRID.x0, SG_GRID.x1, c / (SG_GRID.cols - 1)) + 0.012 * Math.sin(k * 2.1 + c);
+  const z = lerp(SG_GRID.z0, SG_GRID.z1, k / (SG_GRID.rows - 1)) + 0.01 * Math.cos(c * 1.7 + k);
+  return [x, tissueY(x, z) + 0.012, z];
+};
+/** Egocentric head motion during the hold (local offset); the scene drifts, tracks stick. */
+const surgDrift = (t: number): V3 => [0.07 * Math.sin(TAU * t), 0, 0.04 * Math.sin(2 * TAU * t + 0.6) - 0.04 * Math.sin(0.6)];
+/** Tracked points: a bead per query point, a short fading motion trail, faint mesh links. */
+function trackedGrid(r: Rng): V3 {
+  const c = Math.floor(r() * SG_GRID.cols), k = Math.floor(r() * SG_GRID.rows);
+  const p = gridPt(c, k);
+  const e = r();
+  if (e < 0.5) return add(p, [gauss(r) * 0.007, gauss(r) * 0.003, gauss(r) * 0.007]);
+  if (e < 0.8) { // trail: 3 shrinking beads behind the point
+    const j = 1 + Math.floor(r() * 3), sz = 0.005 - j * 0.001;
+    return add(p, [-0.036 * j + gauss(r) * sz, gauss(r) * 0.002, 0.014 * j + gauss(r) * sz]);
+  }
+  // mesh links to the right / far neighbour, dotted
+  const q = r() < 0.5 && c < SG_GRID.cols - 1 ? gridPt(c + 1, k) : k < SG_GRID.rows - 1 ? gridPt(c, k + 1) : gridPt(c, k - 1);
+  return onDotted(r, p, q, 6, 0.002);
+}
+function surgViewfinder(r: Rng): V3 { // camera frame corners + a REC dot, raw screen space
+  const e = r();
+  if (e < 0.12) { const th = r() * TAU, rr = Math.sqrt(r()) * 0.016; return [-0.68 + rr * Math.cos(th), 0.29 + rr * Math.sin(th), 0.25]; }
+  if (e < 0.22) { // centre crosshair
+    const t = (r() * 2 - 1) * 0.03;
+    return r() < 0.5 ? [t, 0.0, 0.25] : [0, t, 0.25];
+  }
+  const cx = r() < 0.5 ? -1 : 1, cy = r() < 0.5 ? -1 : 1, L = 0.13;
+  return r() < 0.5 ? [cx * (0.76 - r() * L), cy * 0.36, 0.25] : [cx * 0.76, cy * (0.36 - r() * L), 0.25];
+}
 
-// TILES: whole-slide patches, crisp on the left and coarser to the right.
-const TL = { cols: 7, rows: 3, size: 0.21, pitch: 0.25 };
-const QUANT = [0, 0, 0.007, 0.012, 0.018, 0.026, 0.035];
+// TILES: a whole-slide image (glass slide + tissue) zoomed into a patch grid, one
+// column per hospital, each with its own stain (tone) and cell density.
+const WS = { cx: -0.5, cy: 0, hx: 0.36, hy: 0.14, zoom: [-0.42, 0.02] as V3, zh: 0.045 };
+const blobR = (th: number) => 0.1 * (1 + 0.22 * Math.sin(3 * th + 0.5) + 0.12 * Math.sin(5 * th + 2));
+function slideTissue(r: Rng): V3 { // irregular tissue section on the slide
+  const th = r() * TAU, R = blobR(th);
+  const e = r();
+  const rr = e < 0.35 ? R : R * Math.sqrt(r());
+  return [WS.cx + 0.07 + 1.5 * rr * Math.cos(th), WS.cy + 0.9 * rr * Math.sin(th) * 0.95, 0];
+}
+function slideFrame(r: Rng): V3 { // glass outline + hatched label at the left end
+  const e = r();
+  if (e < 0.7) {
+    const t = r() * 2 - 1, side = Math.floor(r() * 4);
+    const [u, v] = side === 0 ? [t, 1] : side === 1 ? [t, -1] : side === 2 ? [1, t] : [-1, t];
+    return [WS.cx + u * WS.hx, WS.cy + v * WS.hy, 0];
+  }
+  const x = WS.cx - WS.hx + 0.015 + r() * 0.1, y = (r() * 2 - 1) * (WS.hy - 0.015);
+  return [x, Math.round(y * 40) / 40, 0];
+}
+const TL = { cols: 3, rows: 3, size: 0.17, pitch: 0.2, x0: 0.24 };
+const tileC = (col: number, row: number): V3 => [TL.x0 + col * TL.pitch, (1 - row) * TL.pitch, 0.02 * Math.sin(col + row)];
+function zoomLines(r: Rng): V3 { // zoom box on the tissue + dotted rays to the grid
+  const z = WS.zoom, h = WS.zh, e = r();
+  if (e < 0.4) {
+    const t = r() * 2 - 1, side = Math.floor(r() * 4);
+    const [u, v] = side === 0 ? [t, 1] : side === 1 ? [t, -1] : side === 2 ? [1, t] : [-1, t];
+    return [z[0] + u * h, z[1] + v * h, 0];
+  }
+  const hs = TL.size / 2, g0 = tileC(0, 0), g1 = tileC(0, TL.rows - 1);
+  return r() < 0.5
+    ? onDotted(r, [z[0] + h, z[1] + h, 0], [g0[0] - hs, g0[1] + hs, 0], 16, 0.003)
+    : onDotted(r, [z[0] + h, z[1] - h, 0], [g1[0] - hs, g1[1] - hs, 0], 16, 0.003);
+}
+const STAIN = [0, 0.5, 1]; // per-hospital tone
 function tilePoint(r: Rng): V3 {
   const col = Math.floor(r() * TL.cols), row = Math.floor(r() * TL.rows);
-  const cx = (col - (TL.cols - 1) / 2) * TL.pitch, cy = (row - (TL.rows - 1) / 2) * TL.pitch;
-  const cz = 0.06 * Math.sin(col * 0.9 + row * 0.7);
-  const hs = TL.size / 2;
+  const c = tileC(col, row), hs = TL.size / 2, tone = STAIN[col];
   const e = r();
-  let u: number, v: number, tone = 0;
-  if (e < 0.14) { // border
+  let u: number, v: number;
+  if (e < 0.2) { // patch border
     const t = r() * 2 - 1, side = Math.floor(r() * 4);
     [u, v] = side === 0 ? [t, 1] : side === 1 ? [t, -1] : side === 2 ? [1, t] : [-1, t];
-    u *= hs; v *= hs; tone = 1;
-  } else if (e < 0.72) { // nuclei, placed from a per-tile hash
+    u *= hs; v *= hs;
+  } else { // nuclei: ring + dense core, placed from a per-tile hash
     const tr = mulberry32(col * 31 + row * 7 + 3);
-    const count = 7 + Math.floor(tr() * 6);
+    const count = [6, 9, 5][col] + Math.floor(tr() * 3);
     const pick = Math.floor(r() * count);
-    for (let i = 0; i < pick; i++) { tr(); tr(); }
-    const nx = (tr() * 2 - 1) * hs * 0.8, ny = (tr() * 2 - 1) * hs * 0.8;
-    u = nx + gauss(r) * 0.011; v = ny + gauss(r) * 0.011;
-  } else { // stroma fibres
-    const k = Math.floor(r() * 4);
-    u = (r() * 2 - 1) * hs;
-    v = -hs * 0.75 + k * hs * 0.5 + 0.025 * Math.sin(u * 30 + k * 2 + col) + gauss(r) * 0.003;
+    for (let i = 0; i < pick; i++) { tr(); tr(); tr(); }
+    const nx = (tr() * 2 - 1) * hs * 0.72, ny = (tr() * 2 - 1) * hs * 0.72, nr = [0.022, 0.016, 0.027][col] * (0.8 + 0.4 * tr());
+    const th = r() * TAU, rr = r() < 0.55 ? nr : nr * 0.45 * Math.sqrt(r());
+    u = nx + rr * Math.cos(th); v = ny + rr * Math.sin(th) * 0.8;
   }
-  const q = QUANT[col];
-  if (q > 0 && tone === 0) { u = Math.round(u / q) * q; v = Math.round(v / q) * q; }
-  u = clamp(u, -hs, hs); v = clamp(v, -hs, hs);
-  const p: V3 = [cx + u, cy + v, cz];
+  const p: V3 = [c[0] + clamp(u, -hs, hs), c[1] + clamp(v, -hs, hs), c[2]];
   (p as V3 & { tone?: number }).tone = tone;
+  return p;
+}
+function hospitalMarks(r: Rng): V3 { // 1, 2, 3 dots above each column = hospital id
+  const col = Math.floor(r() * TL.cols), k = Math.floor(r() * (col + 1));
+  const c = tileC(col, 0);
+  const x = c[0] + (k - col / 2) * 0.03, y = c[1] + TL.size / 2 + 0.05;
+  const p: V3 = [x + gauss(r) * 0.005, y + gauss(r) * 0.005, 0];
+  (p as V3 & { tone?: number }).tone = STAIN[col];
   return p;
 }
 
@@ -343,66 +442,71 @@ const SPECS: Record<ShapeId, Spec> = {
     b: [{ w: 0.04, tone: 0.2, gen: (r) => { const t = (Math.floor(r() * 26) + 0.5) / 26; return add(add(DK.port, bez(t)), [gauss(r) * 0.004, gauss(r) * 0.004, gauss(r) * 0.004]); } }],
   },
   probe: {
-    yaw: 0.32, pitch: 0.34,
+    yaw: PR_VIEW.yaw, pitch: PR_VIEW.pitch,
     body: [
-      { w: 0.42, gen: torso },
-      { w: 0.07, gen: (r) => onEllipsoid(r, [-0.7, -0.08, 0], [0.1, 0.095, 0.09]) },
-      { w: 0.02, gen: (r) => onCapsule(r, [-0.62, -0.09, 0], [-0.53, -0.08, 0], 0.05) },
-      { w: 0.16, tone: 1, gen: (r) => {
+      { w: 0.3, tone: 0.45, gen: torso },
+      { w: 0.05, tone: 0.45, gen: (r) => onEllipsoid(r, [-0.7, -0.08, 0], [0.1, 0.095, 0.09]) },
+      { w: 0.015, tone: 0.45, gen: (r) => onCapsule(r, [-0.62, -0.09, 0], [-0.53, -0.08, 0], 0.05) },
+      { w: 0.1, tone: 1, gen: (r) => {
         if (r() < 0.5) { const z = lerp(-0.36, 0.36, Math.floor(r() * 7) / 6); return [lerp(-0.88, 0.88, r()), PR.table, z]; }
         const x = lerp(-0.88, 0.88, Math.floor(r() * 12) / 11); return [x, PR.table, lerp(-0.36, 0.36, r())];
       } },
-      { w: 0.07, tone: 0.8, gen: (r) => frustum(r, [-0.62, 0.36, 0.34], CUBE_C, 0.5, 0.3) },
-      { w: 0.07, tone: 0.8, gen: (r) => frustum(r, [0.72, 0.38, -0.22], CUBE_C, 0.48, 0.3) },
+      // two webcams whose view rays converge on the tag cube
+      { w: 0.065, tone: 0.2, gen: (r) => frustum(r, [-0.62, 0.36, 0.34], CUBE_C, 0.5, 0.3) },
+      { w: 0.065, tone: 0.2, gen: (r) => frustum(r, [0.72, 0.38, -0.22], CUBE_C, 0.48, 0.3) },
+      { w: 0.05, gen: scanTrail },
     ],
-    a: [
-      { w: 0.05, gen: (r) => onBoxEdgy(r, add(PROBE_HEAD, [0, 0.03, 0]), [0.03, 0.025, 0.07], 0.6) },
-      { w: 0.06, gen: (r) => onCapsule(r, add(PROBE_HEAD, [0, 0.055, 0]), add(PROBE_HEAD, [0, 0.17, 0]), 0.03, 0.024) },
-      { w: 0.08, gen: (r) => tagCube(r, CUBE_C, 0.05) },
+    a: [ // probe + cube + ultrasound fan, sweeps the torso during the hold
+      { w: 0.04, gen: (r) => onBoxEdgy(r, add(PROBE_HEAD, [0, 0.03, 0]), [0.03, 0.025, 0.07], 0.6) },
+      { w: 0.045, gen: (r) => onCapsule(r, add(PROBE_HEAD, [0, 0.055, 0]), add(PROBE_HEAD, [0, 0.17, 0]), 0.03, 0.024) },
+      { w: 0.07, gen: (r) => tagCube(r, CUBE_C, 0.05) },
+      { w: 0.07, tone: 0.15, gen: probeFan },
+    ],
+    b: [ // tracking overlay: pose triad + brackets, accent, rides with the cube
+      { w: 0.045, gen: poseTriad },
+      { w: 0.035, raw: true, gen: cubeBrackets },
     ],
   },
   surgery: {
     yaw: SG.yaw, pitch: SG.pitch,
-    body: [
-      { w: 0.2, tone: 1, gen: (r) => { // drape, sparse grid, cut-out
+    body: [ // the head-camera frame stays fixed on screen
+      { w: 0.07, raw: true, gen: surgViewfinder },
+    ],
+    a: [ // the scene: drape edge, field outline, tissue, one instrument (drifts with the head)
+      { w: 0.1, tone: 1, gen: (r) => { // drape, sparse grid, cut-out
         for (let i = 0; i < 30; i++) {
-          const x = lerp(-0.95, 0.95, r()), z = lerp(-0.5, 0.55, r());
-          if (inOpening(x, z) > 1.15) return r() < 0.5 ? [Math.round(x * 14) / 14, SG.y, z] : [x, SG.y, Math.round(z * 14) / 14];
+          const x = lerp(-0.85, 0.85, r()), z = lerp(-0.45, 0.5, r());
+          if (inOpening(x, z) > 1.2) return r() < 0.5 ? [Math.round(x * 12) / 12, SG.y, z] : [x, SG.y, Math.round(z * 12) / 12];
         }
-        return [-0.9, SG.y, 0.5];
+        return [-0.8, SG.y, 0.45];
       } },
-      { w: 0.08, gen: (r) => { const th = r() * TAU; return [0.38 * 1.05 * Math.cos(th), SG.y + 0.005, -0.02 + 0.24 * 1.05 * Math.sin(th)]; } },
-      { w: 0.27, gen: (r) => { // tissue in the opening
+      { w: 0.1, gen: (r) => { const th = r() * TAU; return [0.38 * 1.05 * Math.cos(th), SG.y + 0.005, -0.02 + 0.24 * 1.05 * Math.sin(th)]; } },
+      { w: 0.2, tone: 0.6, gen: (r) => { // tissue in the opening
         for (let i = 0; i < 30; i++) {
           const x = (r() * 2 - 1) * 0.38, z = -0.02 + (r() * 2 - 1) * 0.24;
           if (inOpening(x, z) < 1) return [x, tissueY(x, z), z];
         }
         return [0, tissueY(0, 0), 0];
       } },
-      { w: 0.018, gen: (r) => { const x = lerp(-0.22, 0.24, r()); return [x, tissueY(x, 0) + 0.004, 0.01 * Math.sin(x * 9)]; } },
-      { w: 0.05, gen: (r) => onSegment(r, [-0.82, 0.06, 0.42], SG.tipL, 0.006) },
-      { w: 0.01, gen: (r) => onSegment(r, SG.tipL, add(SG.tipL, [0.05, -0.005, -0.03]), 0.004) },
-      { w: 0.01, gen: (r) => onSegment(r, SG.tipL, add(SG.tipL, [0.055, -0.005, -0.005]), 0.004) },
-      { w: 0.07, gen: (r) => glove(r, [-0.86, 0.07, 0.44], -1) },
-      { w: 0.04, tone: 1, raw: true, gen: (r) => { // head-camera viewfinder corners
-        const cx = r() < 0.5 ? -1 : 1, cy = r() < 0.5 ? -1 : 1, L = 0.09;
-        return r() < 0.5 ? [cx * (0.92 - r() * L), cy * 0.42, 0.25] : [cx * 0.92, cy * (0.42 - r() * L), 0.25];
-      } },
-    ],
-    a: [ // right instrument + tip cluster, moves during the hold
       { w: 0.05, gen: (r) => onSegment(r, [0.84, 0.07, 0.42], SG.tipR, 0.006) },
-      { w: 0.018, gen: (r) => onEllipsoid(r, SG.tipR, [0.02, 0.013, 0.02]) },
+      { w: 0.012, gen: (r) => onSegment(r, SG.tipR, add(SG.tipR, [-0.05, -0.005, -0.03]), 0.004) },
+      { w: 0.012, gen: (r) => onSegment(r, SG.tipR, add(SG.tipR, [-0.055, -0.005, 0.0]), 0.004) },
       { w: 0.06, gen: (r) => glove(r, [0.88, 0.08, 0.44], 1) },
     ],
-    b: [{ w: 0.05, raw: true, gen: (r) => { // reticle in screen plane around the tip
-      const c = SURG_TIP_BAKED;
-      const e = r();
-      if (e < 0.6) { const th = r() * TAU; return [c[0] + 0.07 * Math.cos(th), c[1] + 0.07 * Math.sin(th), c[2]]; }
-      const k = Math.floor(r() * 4), th = (k * Math.PI) / 2, rr = lerp(0.085, 0.115, r());
-      return [c[0] + rr * Math.cos(th), c[1] + rr * Math.sin(th), c[2]];
-    } }],
+    b: [ // tracked points with trails, accent; they stick to the drifting tissue
+      { w: 0.22, gen: trackedGrid },
+    ],
   },
-  tiles: { yaw: 0.34, pitch: 0.16, body: [{ w: 1, gen: tilePoint }] },
+  tiles: {
+    yaw: 0.2, pitch: 0.1, t: [0.08, 0, 0],
+    body: [
+      { w: 0.14, tone: 0.6, gen: slideFrame },
+      { w: 0.22, gen: slideTissue },
+      { w: 0.1, tone: 0.3, gen: zoomLines },
+      { w: 0.51, gen: tilePoint },
+      { w: 0.03, gen: hospitalMarks },
+    ],
+  },
   cheetah: {
     yaw: 0.26, pitch: 0.1,
     body: [
@@ -510,14 +614,18 @@ export function choreo(id: ShapeId, h: number): SideState {
     const pp = bkP(DK.port);
     s.pulse = [pp[0], pp[1], pp[2], pw];
   } else if (id === 'probe') {
+    // The probe traces the dotted scan path; the pose overlay rides along in accent.
     const e = env(h);
-    const dx = 0.15 * Math.sin(TAU * h) * e;
-    s.offA = bk([dx, torsoTop(PR.px + dx) - torsoTop(PR.px), 0.05 * Math.sin(2 * TAU * h) * e]);
+    const [px, pz] = probePath(h);
+    const dx = px * e, dz = pz * e;
+    s.offA = bk([dx, torsoY(PR.px + dx, dz) - torsoTop(PR.px), dz]);
+    s.offB = s.offA;
+    s.accB = 1;
   } else if (id === 'surgery') {
-    const tip = (t: number): V3 => [0.1 * Math.sin(TAU * t), 0.008 * Math.sin(3 * TAU * t), 0.06 * Math.sin(2 * TAU * t + 0.6) - 0.06 * Math.sin(0.6)];
+    // Head motion moves the whole field inside the fixed camera frame; tracks follow it.
     const e = env(h);
-    s.offA = bk(scale(tip(h), e));
-    s.offB = bk(scale(tip(h - 0.035), e));
+    s.offA = bk(scale(surgDrift(h), e));
+    s.offB = s.offA;
     s.accB = 1;
   }
   return s;

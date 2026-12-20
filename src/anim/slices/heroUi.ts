@@ -1,10 +1,10 @@
 // Caption + jump dots under the hero window. No three.js here (main bundle).
 // The dots only work while the live hero is mounted: `data-live` is set on the
 // root by the first `hero:shape` event and cleared by `hero:offline`. Without
-// the live hero the caption always matches the poster (freehand).
-import { CAPTIONS, SHAPE_TO_PROJECT, type ShapeId } from './timeline';
+// the live hero the caption always matches the poster (the first shape, cheetah).
+import { CAPTIONS, ORDER, SHAPE_TO_PROJECT, type ShapeId } from './timeline';
 
-export const POSTER_SHAPE: ShapeId = 'slices';
+export const POSTER_SHAPE: ShapeId = ORDER[0];
 
 export function bindHeroUi(root: HTMLElement, swapDelay = 220): () => void {
   const cap = root.querySelector<HTMLAnchorElement>('[data-hero-caption]');

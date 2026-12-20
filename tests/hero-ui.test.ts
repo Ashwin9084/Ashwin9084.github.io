@@ -5,7 +5,7 @@ import { ORDER, CAPTIONS } from '../src/anim/slices/timeline';
 function setup() {
   document.body.innerHTML = `
     <section class="hero" data-hero>
-      <a data-hero-caption data-shape="slices" href="/projects/freehand"><span class="hero-caption-text">${CAPTIONS.slices}</span></a>
+      <a data-hero-caption data-shape="cheetah" href="/lab"><span class="hero-caption-text">${CAPTIONS.cheetah}</span></a>
       ${ORDER.map((id, i) => `<button data-hero-dot="${id}" aria-pressed="${i === 0}"></button>`).join('')}
     </section>`;
   const root = document.querySelector<HTMLElement>('[data-hero]')!;
@@ -25,8 +25,8 @@ describe('hero caption + dots', () => {
     expect('live' in root.dataset).toBe(false);
     dot('docking').click();
     expect(jumps).toEqual([]);
-    expect(cap.getAttribute('href')).toBe('/projects/freehand');
-    expect(cap.textContent).toContain(CAPTIONS.slices);
+    expect(cap.getAttribute('href')).toBe('/lab');
+    expect(cap.textContent).toContain(CAPTIONS.cheetah);
     expect(dot('docking').getAttribute('aria-pressed')).toBe('false');
   });
 
@@ -47,9 +47,9 @@ describe('hero caption + dots', () => {
     expect(cap.getAttribute('href')).toBe('/projects/prism');
     root.dispatchEvent(new CustomEvent('hero:offline'));
     expect('live' in root.dataset).toBe(false);
-    expect(cap.getAttribute('href')).toBe('/projects/freehand');
-    expect(cap.textContent).toContain(CAPTIONS.slices);
-    dot('cheetah').click();
+    expect(cap.getAttribute('href')).toBe('/lab');
+    expect(cap.textContent).toContain(CAPTIONS.cheetah);
+    dot('docking').click();
     expect(jumps).toEqual([]);
   });
 });

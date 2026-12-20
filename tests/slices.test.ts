@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { sampleShape, shapeLayout, choreo, type ShapeId } from '../src/anim/slices/shapes';
 import { timeline, phase, holdStart, CYCLE, ORDER, SHAPE_TO_PROJECT, CAPTIONS } from '../src/anim/slices/timeline';
 
-const IDS: ShapeId[] = ['slices', 'docking', 'probe', 'surgery', 'tiles', 'cheetah'];
+const IDS: ShapeId[] = ['cheetah', 'docking', 'probe', 'surgery', 'slices', 'tiles'];
 const N = 1500;
 
 describe('sampleShape', () => {
@@ -62,7 +62,7 @@ describe('shapeLayout / choreo', () => {
     const pulses = [0.5, 0.75, 0.8, 0.9].map((h) => choreo('docking', h).pulse[3]);
     expect(Math.max(...pulses)).toBeGreaterThan(0.5);
   });
-  it('surgery reticle is accent and follows the instrument tip', () => {
+  it('surgery tracked points are accent and stick to the drifting field', () => {
     const s = choreo('surgery', 0.5);
     expect(s.accB).toBeGreaterThan(0.5);
     expect(Math.hypot(s.offB[0] - s.offA[0], s.offB[1] - s.offA[1])).toBeLessThan(0.1);
@@ -70,19 +70,19 @@ describe('shapeLayout / choreo', () => {
 });
 
 describe('timeline', () => {
-  it('cycle is 47 s in the order slices -> ... -> cheetah', () => {
+  it('cycle is 47 s in the order cheetah -> ... -> tiles', () => {
     expect(CYCLE).toBe(47);
     expect(ORDER).toEqual(IDS);
   });
-  it('holds on slices at t=0', () => {
+  it('holds on cheetah at t=0', () => {
     const t = timeline(0);
     expect(t.holding).toBe(true);
-    expect(t.from).toBe('slices');
+    expect(t.from).toBe('cheetah');
   });
-  it('is mid-morph slices -> docking at 4 + 1.75 s', () => {
+  it('is mid-morph cheetah -> docking at 4 + 1.75 s', () => {
     const t = timeline(4 + 1.75);
     expect(t.holding).toBe(false);
-    expect(t.from).toBe('slices');
+    expect(t.from).toBe('cheetah');
     expect(t.to).toBe('docking');
     expect(Math.abs(t.progress - 0.5)).toBeLessThanOrEqual(0.15);
   });
@@ -103,16 +103,16 @@ describe('timeline', () => {
     }
     expect(timeline(4 + 3.5 + 6.1).holding).toBe(false);
   });
-  it('returns to slices after one cycle', () => {
+  it('returns to cheetah after one cycle', () => {
     const t = timeline(47);
     expect(t.holding).toBe(true);
-    expect(t.from).toBe('slices');
+    expect(t.from).toBe('cheetah');
     expect(timeline(47 * 3 + 1.2)).toEqual(timeline(1.2));
   });
-  it('last morph goes cheetah -> slices', () => {
+  it('last morph goes tiles -> cheetah', () => {
     const t = timeline(47 - 1);
-    expect(t.from).toBe('cheetah');
-    expect(t.to).toBe('slices');
+    expect(t.from).toBe('tiles');
+    expect(t.to).toBe('cheetah');
   });
   it('holdStart lands on a hold of that shape, and phase.h runs 0..1 over the hold', () => {
     for (const id of IDS) {

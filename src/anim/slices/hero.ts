@@ -222,7 +222,7 @@ export const mount: MountFn = (host, opts) => {
   // ---- state ----
   let t = 0, elapsed = 0, last = 0, raf = 0, running = false;
   let jump: { to: ShapeId; start: number } | null = null;
-  let shown: ShapeId | null = null, shownHolding = false, holding = true, current: ShapeId = 'slices';
+  let shown: ShapeId | null = null, shownHolding = false, holding = true, current: ShapeId = ORDER[0];
   const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
 
   function announce(id: ShapeId, hold: boolean) {
