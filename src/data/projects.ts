@@ -28,7 +28,7 @@ export const projects: Project[] = [
       { label: 'SonoSPADE (credit)', href: 'https://github.com/tohnperfect/SonoSpade' },
     ],
     featured: true,
-    order: 1,
+    order: 2,
     icon: 'simulator',
   },
   {
@@ -60,7 +60,7 @@ export const projects: Project[] = [
       { label: 'Ch. 4 code', href: 'https://github.com/Ashwin9084/Orbital-Inspection-and-Docking-RL' },
     ],
     featured: true,
-    order: 2,
+    order: 1,
     icon: 'docking',
     chapters: [
       {

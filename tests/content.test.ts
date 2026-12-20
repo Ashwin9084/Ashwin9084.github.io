@@ -26,7 +26,7 @@ function hrefs(v: unknown, out: string[] = []): string[] {
 const all = strings(files);
 const allowedEmails = ['ashwin9084yt@gmail.com', 'ashwinnair20@iisertvm.ac.in'];
 
-const order = ['simulator', 'docking', 'surgtrack', 'freehand', 'prism', 'odgclip', 'discovery'];
+const order = ['docking', 'simulator', 'surgtrack', 'freehand', 'prism', 'odgclip', 'discovery'];
 const bySlug = (s: string) => projects.find((p) => p.slug === s)!;
 
 describe('projects', () => {
