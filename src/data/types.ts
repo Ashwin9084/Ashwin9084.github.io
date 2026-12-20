@@ -19,4 +19,4 @@ export type LabIcon = 'cheetah' | 'gradient' | 'arm' | 'maze' | 'bandit' | 'gpuc
  * scene, otherwise a drawn illustration), the drawn icon as a fallback, and the repo link.
  */
 export type LabThumb = 'atari' | 'cheetah' | 'lunar' | 'pusht' | 'maze' | 'slot' | 'gpucb';
-export interface LabItem { title: string; icon: LabIcon; thumb?: LabThumb; link: Link; cs285?: boolean }
+export interface LabItem { title: string; icon: LabIcon; thumb?: LabThumb; link: Link }
