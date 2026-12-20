@@ -174,7 +174,7 @@ describe('rooftop mount (jsdom)', () => {
     const h = mount(host, { theme: 'light', reducedMotion: false });
     const svgs = host.querySelectorAll('svg');
     expect(svgs.length).toBe(1);
-    expect(svgs[0].getAttribute('viewBox')).toBe('0 0 1020 400');
+    expect(svgs[0].getAttribute('viewBox')).toBe('0 -86 1020 486');
     expect(host.querySelectorAll('*').length).toBeLessThanOrEqual(400);
     expect(host.querySelectorAll('[data-star]').length).toBe(MAX_STARS);
     expect(host.querySelectorAll('[data-leaf]').length).toBe(MAX_LEAVES);

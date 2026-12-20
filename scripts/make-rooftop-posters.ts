@@ -5,7 +5,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { mountWith, TITLE } from '../src/anim/rooftop/hero.ts';
-import { W, H } from '../src/anim/rooftop/scene.ts';
+import { W, H, TOP } from '../src/anim/rooftop/scene.ts';
 
 const args = process.argv.slice(2);
 const outArg = args.find((a) => a.startsWith('--out='));
@@ -21,7 +21,7 @@ for (const theme of ['light', 'dark'] as const) {
   const s = host.innerHTML
     .replace(/ data-[a-z]+(="[^"]*")?/g, '') // runtime hooks only
     .replace(/ aria-hidden="true" focusable="false"/, '')
-    .replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" `)
+    .replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H - TOP}" `)
     .replace(/(<svg[^>]*>)/, `$1\n<title>${TITLE}</title>`)
     .replace(/ id="rt\d+-/g, ' id="p-')
     .replace(/url\(#rt\d+-/g, 'url(#p-');

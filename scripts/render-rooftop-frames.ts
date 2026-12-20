@@ -18,7 +18,7 @@ const host = dom.window.document.getElementById('h') as unknown as HTMLElement;
 for (const t of times.length ? times : [14.2]) {
   for (const theme of ['light', 'dark'] as const) {
     const h = mountWith(host, { theme, reducedMotion: true, still: t, detail: lite ? 'lite' : 'full' });
-    const svg = host.innerHTML.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="2040" height="800" ');
+    const svg = host.innerHTML.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="2040" height="972" ');
     h.dispose();
     const file = join(out, `rooftop-${theme}-${String(t).replace('.', '_')}.png`);
     await sharp(Buffer.from(svg)).png().toFile(file);

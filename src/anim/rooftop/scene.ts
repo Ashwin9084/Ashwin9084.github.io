@@ -17,6 +17,8 @@ import { clamp01, envelope, lerp, rng, smooth } from '../icons/kit.ts';
 
 export const W = 1020;
 export const H = 400;
+/** The sky continues above y = 0 up to TOP (the window is ~2.1:1). */
+export const TOP = -86;
 export const PERIOD = 36;
 /** Craft is in the sky for the first PASS seconds of each period. */
 export const PASS = 26;
@@ -32,7 +34,7 @@ export type Detail = 'full' | 'lite';
 // ---------------------------------------------------------------- layout ----
 
 /** Craft arc: u in [0,1] runs left to right. */
-export const ARC = { x0: 40, x1: 980, base: 168, lift: 106 };
+export const ARC = { x0: 40, x1: 980, base: 168, lift: 140 };
 export const arcX = (u: number) => ARC.x0 + (ARC.x1 - ARC.x0) * u;
 export const arcY = (u: number) => ARC.base - ARC.lift * Math.sin(Math.PI * clamp01(u));
 
@@ -41,14 +43,14 @@ export const BUILDING = { x0: 590, x1: 830, roof: 196, dx: 22, dy: -20 };
 /** Dish pivot on the roof edge, next to the lookout platform. */
 export const DISH = { x: 608, y: 170 };
 /** Seated figure: hip, shoulder, head centre (facing left, legs over the edge). */
-export const FIG = { hipX: 554, hipY: 191, shX: 557, shY: 169, headX: 555, headY: 160, headR: 6 };
+export const FIG = { hipX: 554, hipY: 193, scale: 1.5, headX: 555.5, headY: 146.5 };
 
 /** The one cloud the craft passes behind (centre of its flat base, ellipse radii). */
-export const CLOUD = { cx: 394, base: 92, rx: 68, ry: 46 };
+export const CLOUD = { cx: 394, base: 66, rx: 80, ry: 54 };
 const cloudDX = (t: number) => 5 * Math.sin((TAU * t) / PERIOD);
 const cloudDY = (t: number) => 1.4 * Math.sin((2 * TAU * t) / PERIOD);
 /** Conservative "fully hidden" test: the craft (radius `m`) is inside the cloud body. */
-export function insideCloud(x: number, y: number, t: number, m = 7): boolean {
+export function insideCloud(x: number, y: number, t: number, m = 12): boolean {
   const cx = CLOUD.cx + cloudDX(t), b = CLOUD.base + cloudDY(t);
   if (y > b - m) return false;
   const nx = (x - cx) / (CLOUD.rx - m), ny = (y - b) / (CLOUD.ry - m);
@@ -66,7 +68,7 @@ const [HIDE_A, HIDE_B, CLEAR] = (() => {
     if (inside && a < 0) a = tc;
     if (inside) b = tc;
     // clear of the drawn (scalloped) outline as well
-    if (b > 0 && c < 0 && tc > b && !insideCloud(arcX(u), arcY(u), tc, -10)) c = tc;
+    if (b > 0 && c < 0 && tc > b && !insideCloud(arcX(u), arcY(u), tc, -14)) c = tc;
   }
   if (a < 0 || c < 0) throw new Error('rooftop: craft never passes behind the cloud');
   const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -95,42 +97,49 @@ export function phaseAt(time: number): Phase {
 const wrap = (t: number) => ((t % PERIOD) + PERIOD) % PERIOD;
 const frac = (x: number) => x - Math.floor(x);
 
-// Trees: three depths. Base point (x, y) is where the trunk meets the ground.
-export type TreeKind = 'round' | 'pine' | 'bush';
-export interface Tree { x: number; y: number; depth: 0 | 1 | 2; kind: TreeKind; w: number; h: number; seed: number }
-export const TREES: Tree[] = (() => {
-  const r = rng(0x7ee5);
-  const out: Tree[] = [];
-  const behindBuilding = (x: number) => x > BUILDING.x0 + 8 && x < BUILDING.x1 + BUILDING.dx - 6;
-  // far: a soft tree line on the horizon (skipped where the building hides it)
-  for (let x = -14; x < W + 20; x += 30 + r() * 18) {
-    if (behindBuilding(x)) continue;
-    const pine = r() < 0.28;
-    const h = 22 + r() * 18;
-    out.push({ x, y: 298 + r() * 5, depth: 0, kind: pine ? 'pine' : 'round', w: pine ? h * 0.48 : h * (0.95 + r() * 0.35), h, seed: (r() * 1e6) | 0 });
-  }
-  // mid: broad crowns in front of the building's lower floors (kept short there so windows show)
-  for (let x = -10; x < W + 30; x += 58 + r() * 30) {
-    const near = x > BUILDING.x0 - 30 && x < BUILDING.x1 + 40;
-    const pine = r() < 0.22;
-    const h = near ? 36 + r() * 10 : 46 + r() * 24;
-    out.push({ x, y: 340 + r() * 8, depth: 1, kind: pine ? 'pine' : 'round', w: pine ? h * 0.5 : h * (1.05 + r() * 0.35), h, seed: (r() * 1e6) | 0 });
-  }
-  // near: a hedge of overlapping bushes along the bottom edge, and two tall framing trees
-  for (let x = -40; x < W + 60; x += 48 + r() * 30) {
-    const h = 24 + r() * 16;
-    out.push({ x, y: 400, depth: 2, kind: 'bush', w: 92 + r() * 46, h, seed: (r() * 1e6) | 0 });
-  }
-  out.push({ x: 70, y: 404, depth: 2, kind: 'round', w: 112, h: 128, seed: 4242 });
-  out.push({ x: 968, y: 404, depth: 2, kind: 'round', w: 104, h: 116, seed: 977 });
+// A few light, open trees behind the meadow. Base point (x, y) = foot of the trunk.
+export interface Tree { x: number; y: number; w: number; h: number; seed: number }
+export const TREES: Tree[] = [
+  { x: 92, y: 322, w: 74, h: 96, seed: 11 },
+  { x: 236, y: 318, w: 50, h: 62, seed: 23 },
+  { x: 352, y: 317, w: 36, h: 42, seed: 31 },
+  { x: 478, y: 320, w: 60, h: 78, seed: 47 },
+  { x: 894, y: 322, w: 68, h: 88, seed: 59 },
+  { x: 990, y: 320, w: 46, h: 58, seed: 61 },
+];
+export const N_TREES = TREES.length;
+
+// The meadow: clumps of thin stems in three depths, densest along the bottom edge.
+// Each clump bends from its base as one (skewX); the wind wave rolls across them.
+export type ClumpKind = 'grass' | 'oat' | 'reed' | 'umbel' | 'puff' | 'fern';
+export interface Clump { x: number; y: number; depth: 0 | 1 | 2; kind: ClumpKind; h: number; seed: number; flowers: number; lite: boolean }
+export const CLUMPS: Clump[] = (() => {
+  const r = rng(0x3eadd0);
+  const out: Clump[] = [];
+  const layer = (depth: 0 | 1 | 2, y0: number, y1: number, step: number, h0: number, h1: number, pFlower: number) => {
+    let n = 0;
+    for (let x = -24 + r() * step; x < W + 24; x += step * (0.6 + r() * 0.8)) {
+      const k = r();
+      const kind: ClumpKind = k < 0.44 ? 'grass' : k < 0.61 ? 'oat' : k < 0.71 ? 'reed' : k < 0.84 ? 'umbel' : k < 0.94 ? 'puff' : 'fern';
+      const flowers = r() < pFlower ? 1 + ((r() * 3) | 0) : 0;
+      out.push({
+        x: Math.round(x), y: Math.round(y0 + r() * (y1 - y0)), depth, kind, h: h0 + r() * (h1 - h0), seed: (r() * 1e6) | 0, flowers,
+        lite: depth === 2 ? n % 3 === 2 : n % 2 === 1,
+      });
+      n++;
+    }
+  };
+  layer(0, 318, 328, 27, 12, 24, 0.1);
+  layer(1, 338, 354, 19, 26, 54, 0.18);
+  layer(2, 386, 404, 15, 46, 100, 0.2);
   return out;
 })();
-export const N_TREES = TREES.length;
+export const N_CLUMPS = CLUMPS.length;
 
 /** Drifting low clouds (behind the building, below the craft's arc). */
 export const DRIFT = [
   { x0: 120, y: 214, w: 120, h: 22, v: 4.2 },
-  { x0: 560, y: 228, w: 90, h: 17, v: 5.6 },
+  { x0: 560, y: 236, w: 90, h: 17, v: 5.6 },
   { x0: 920, y: 200, w: 70, h: 14, v: 3.4 },
 ] as const;
 const DRIFT_SPAN = W + 320;
@@ -150,20 +159,22 @@ export const WINDOWS = (() => {
 })();
 
 export const MAX_STARS = 46;
+/** Sun (day) / moon (night) centre height. */
+export const MOON_Y = 18;
 export const MAX_LEAVES = 7;
 export const N_BIRDS = 2;
-export const counts = (d: Detail) => (d === 'lite' ? { stars: 20, leaves: 3 } : { stars: MAX_STARS, leaves: MAX_LEAVES });
+export const counts = (d: Detail) => (d === 'lite' ? { stars: 22, leaves: 3 } : { stars: MAX_STARS, leaves: MAX_LEAVES });
 
 export const STARS = (() => {
   const r = rng(0x5a75);
   const out = new Float64Array(MAX_STARS * 5); // x, y, r, period, phase
   let i = 0, guard = 0;
   while (i < MAX_STARS && guard++ < 5000) {
-    const x = 40 + r() * 940, y = 26 + r() * 200;
+    const x = 40 + r() * 940, y = TOP + 26 + r() * 280;
     const rr = r(), per = 3 + r() * 5, ph = r() * TAU;
     if (x > BUILDING.x0 - 70 && x < BUILDING.x1 + 40 && y > 118) continue; // not over the roof
     if (y > 236 - (x < 560 ? 0 : 40)) continue;
-    if (Math.hypot(x - 905, y - 72) < 34) continue; // moon
+    if (Math.hypot(x - 905, y - MOON_Y) < 34) continue; // moon
     out.set([x, y, 0.55 + rr * 0.75, per, ph], 5 * i);
     i++;
   }
@@ -201,6 +212,7 @@ export interface RoofState {
   // ambient (continuous in t)
   wind: number; // 0..1 gust strength at the figure, for the curtain
   skew: Float64Array; // per tree, deg
+  sway: Float64Array; // per meadow clump, deg
   drift: Float64Array; // per drifting cloud x
   leaves: Float64Array; // per leaf: x, y, rot, alpha
   birds: Float64Array; // per bird: x, y, wing (0..1), alpha
@@ -215,7 +227,7 @@ export function createState(): RoofState {
     phase: 'idle', craftX: 0, craftY: 0, craftA: 0, craftRot: 0, trail: 0, trailA: 0,
     brX: 0, brY: 0, brS: 1, brA: 0, brDashed: false, pulseR: 0, pulseA: 0,
     dish: A_START, beamLen: 0, beamA: 0, gaze: 195, cloudX: 0, cloudY: 0,
-    wind: 0, skew: new Float64Array(N_TREES), drift: new Float64Array(DRIFT.length),
+    wind: 0, skew: new Float64Array(N_TREES), sway: new Float64Array(N_CLUMPS), drift: new Float64Array(DRIFT.length),
     leaves: new Float64Array(MAX_LEAVES * 4), birds: new Float64Array(N_BIRDS * 4),
     stars: new Float64Array(MAX_STARS), legA: 0, legB: 0, curtain: 0, flicker: 1,
   };
@@ -225,7 +237,8 @@ export function createState(): RoofState {
 export const windAt = (x: number, t: number) =>
   0.55 + 0.28 * Math.sin(TAU * (t / 11 - x / 760)) + 0.17 * Math.sin(TAU * (t / 4.7 - x / 410) + 1.3);
 
-const DEPTH_AMP = [1.6, 2.8, 3.6]; // max lean in deg, far -> near
+const STEM_AMP = [5, 8, 11]; // stem lean in deg, far -> near
+const TREE_AMP = 2.2;
 
 export function stateAt(time: number, s: RoofState): RoofState {
   const tc = wrap(time);
@@ -256,7 +269,7 @@ export function stateAt(time: number, s: RoofState): RoofState {
   s.brDashed = tc >= T.lost && tc < T.reacq + 0.1;
   const k = clamp01((tc - T.reacq) / T.pulse);
   const pulsing = tc >= T.reacq && tc < T.reacq + T.pulse;
-  s.pulseR = pulsing ? 9 + 26 * (1 - (1 - k) * (1 - k)) : 0;
+  s.pulseR = pulsing ? 16 + 26 * (1 - (1 - k) * (1 - k)) : 0;
   s.pulseA = pulsing ? 0.85 * (1 - k) * smooth(0, 0.05, k) : 0;
 
   // ---- dish: follows the brackets during the pass, then slews back and waits ----
@@ -279,9 +292,14 @@ export function stateAt(time: number, s: RoofState): RoofState {
   s.wind = windAt(FIG.hipX, time);
   for (let i = 0; i < N_TREES; i++) {
     const tr = TREES[i];
-    const amp = DEPTH_AMP[tr.depth];
     const flutter = 0.12 * Math.sin(TAU * time / (1.9 + (tr.seed % 7) * 0.13) + tr.seed);
-    s.skew[i] = -(amp * (windAt(tr.x, time) + flutter));
+    s.skew[i] = -(TREE_AMP * (windAt(tr.x, time) + flutter));
+  }
+  for (let i = 0; i < N_CLUMPS; i++) {
+    const c = CLUMPS[i];
+    // the wave leans every stem downwind and lets it spring back a little past upright
+    const flutter = 0.1 * Math.sin(TAU * time / (1.6 + (c.seed % 9) * 0.11) + c.seed);
+    s.sway[i] = -STEM_AMP[c.depth] * (windAt(c.x, time) - 0.3 + flutter);
   }
   for (let i = 0; i < DRIFT.length; i++) {
     const d = DRIFT[i];
