@@ -1,30 +1,35 @@
 // Docking icon, told in one continuous shot: a small chaser drifts in from deep
-// space, flies a slow arc round a gold target with its camera cone held on it
-// (dots on the target turn from grey to green as the cone sweeps over them),
+// space and tours a gold target face by face: it glides to a station, holds while its
+// camera cone scans that face dot by dot (grey to green), then glides on to the next,
 // then lines up in front of the red docking port, closes in and docks with a
 // soft contact pulse. A brief hold, a fade, and the loop repeats.
 
 import { type IconDef, type Frame, clamp01, envelope, rng, smooth, easeInOut, ink, wash } from './kit.ts';
 
-const PERIOD = 18;
-// Timeline (s)
-const T_APP0 = 0.3, T_APP1 = 3.6; // approach from far away
-const T_ORB1 = 11.0; // end of the inspection arc
-const T_LINE = 12.0; // lined up in front of the port
-const T_DOCK = 14.6; // contact
-const T_FADE0 = 16.4, T_FADE1 = 17.6;
+const PERIOD = 37;
+// Timeline (s): approach, then a slow face-by-face tour (glide to a station,
+// hold and scan that face, glide on), then line up and dock.
+const T_APP0 = 0.3, T_APP1 = 3.8; // approach to the first station
+const HOLD = 2.4, MOVE = 2.0; // per station
+// Stations: viewing positions in front of each face (back, front, top, far side, bottom, port side).
+const STATIONS: readonly (readonly [number, number, number])[] = [
+  [-1.2, 0.15, 0.25], [0.2, 0.35, 1.1], [0.25, 0.98, 0.3], [-0.1, 0.4, -1.25], [0.3, -0.88, 0.2], [1.2, 0.2, 0.15],
+];
+const FACE_OF = [[-1, 0, 0], [0, 0, 1], [0, 1, 0], [0, 0, -1], [0, -1, 0], [1, 0, 0]] as const; // normal each station inspects
+const holdStart = (i: number) => T_APP1 + i * (HOLD + MOVE);
+const T_ORB1 = holdStart(STATIONS.length - 1) + HOLD; // tour ends
+const T_LINE = T_ORB1 + 1.8; // lined up in front of the port
+const T_DOCK = T_LINE + 3.2; // contact
+const T_FADE0 = T_DOCK + 2.0, T_FADE1 = T_DOCK + 3.2;
 
-const R = 1.2; // inspection radius
-const TH0 = -2.54; // arc start angle (behind, left)
-const TH1 = 2 * Math.PI; // arc end: straight in front of the port (+x)
-const BOB = 1.0; // the arc rises over the top, then dips under the bottom
+const R = 1.2; // stand-off before the final approach
 const HT = 0.3; // target half size
 const PORT_X = HT + 0.06; // tip of the target's docking collar
 const C_SC = 1.5; // chaser drawing scale
 const C_PORT = (0.085 + 0.06) * C_SC; // chaser centre -> tip of its own port
 const X_DOCKED = PORT_X + C_PORT;
 const VIEW_CONE = (16 * Math.PI) / 180;
-const COS_WIDE = Math.cos(VIEW_CONE * 1.4); // the cone edge is soft
+const SCAN0 = 0.35, SCAN_LEN = HOLD - 0.75; // scan window inside each hold
 const APP_CONE = Math.tan((14 * Math.PI) / 180);
 const START: readonly [number, number, number] = [-2.5, 0.85, 0.9];
 
@@ -33,23 +38,36 @@ const EYE = (() => { const n = Math.hypot(0.55, 0.45, 1); return [0.55 / n, 0.45
 
 // ---- chaser path, written into C (no allocation) ----
 const C = [0, 0, 0];
-function orbit(k: number) {
-  const th = TH0 + (TH1 - TH0) * k;
-  C[0] = R * Math.cos(th); C[2] = R * Math.sin(th); C[1] = BOB * Math.sin(2 * Math.PI * k) * (1 - 0.25 * k);
+/** Slow glide between two stations round the target (direction slerp-ish, a little wider mid-way). */
+function glide(a: readonly number[], b: readonly number[], k: number) {
+  const e = easeInOut(k);
+  const ra = Math.hypot(a[0], a[1], a[2]), rb = Math.hypot(b[0], b[1], b[2]);
+  let x = a[0] / ra + (b[0] / rb - a[0] / ra) * e, y = a[1] / ra + (b[1] / rb - a[1] / ra) * e, z = a[2] / ra + (b[2] / rb - a[2] / ra) * e;
+  const n = Math.hypot(x, y, z), rr = ra + (rb - ra) * e + 0.25 * Math.sin(Math.PI * e);
+  x /= n; y /= n; z /= n;
+  C[0] = x * rr; C[1] = y * rr; C[2] = z * rr;
 }
-// Approach: cubic Bezier from START into the arc start, tangent to it.
-const O0 = (() => { orbit(0); return [C[0], C[1], C[2]] as const; })();
-const TAN0 = (() => { const tx = -Math.sin(TH0), tz = Math.cos(TH0); return [tx, 2 * Math.PI * BOB / (TH1 - TH0) / R, tz] as const; })();
-const B1 = [START[0] + 0.5, START[1] - 0.1, START[2] - 0.9];
-const B2 = [O0[0] - 0.9 * TAN0[0], O0[1] - 0.9 * TAN0[1], O0[2] - 0.9 * TAN0[2]];
+// Approach: cubic Bezier from START into the first station.
+const S0 = STATIONS[0];
+const B1 = [START[0] + 0.5, START[1] - 0.1, START[2] - 0.6];
+const B2 = [S0[0] - 0.6, S0[1] + 0.2, S0[2] + 0.5];
+const END_TOUR = [R, 0, 0];
 function pos(t: number) {
   if (t <= T_APP1) {
     const u = easeOutSoft(clamp01((t - T_APP0) / (T_APP1 - T_APP0))), v = 1 - u;
-    for (let i = 0; i < 3; i++) C[i] = v * v * v * START[i] + 3 * v * v * u * B1[i] + 3 * v * u * u * B2[i] + u * u * u * O0[i];
+    for (let i = 0; i < 3; i++) C[i] = v * v * v * START[i] + 3 * v * v * u * B1[i] + 3 * v * u * u * B2[i] + u * u * u * S0[i];
   } else if (t <= T_ORB1) {
-    orbit(easeInOut(clamp01((t - T_APP1) / (T_ORB1 - T_APP1))));
+    const i = Math.min(STATIONS.length - 1, Math.floor((t - T_APP1) / (HOLD + MOVE)));
+    const into = t - holdStart(i);
+    if (into <= HOLD || i === STATIONS.length - 1) { C[0] = STATIONS[i][0]; C[1] = STATIONS[i][1]; C[2] = STATIONS[i][2]; }
+    else glide(STATIONS[i], STATIONS[i + 1], (into - HOLD) / MOVE);
+    // a tiny drift while holding so it never looks frozen
+    C[1] += 0.015 * Math.sin(t * 1.3);
+  } else if (t <= T_LINE) {
+    const k = easeInOut(clamp01((t - T_ORB1) / (T_LINE - T_ORB1))), L = STATIONS[STATIONS.length - 1];
+    C[0] = L[0] + (END_TOUR[0] - L[0]) * k; C[1] = (L[1] + 0.015 * Math.sin(T_ORB1 * 1.3)) * (1 - k); C[2] = L[2] * (1 - k);
   } else {
-    const k = easeInOut(clamp01((t - T_LINE) / (T_DOCK - T_LINE)));
+    const k = easeInOut(clamp01((t - T_LINE - 0.2) / (T_DOCK - T_LINE - 0.2)));
     C[0] = R + (X_DOCKED - R) * k; C[1] = 0; C[2] = 0;
   }
 }
@@ -58,8 +76,19 @@ function easeOutSoft(k: number) { return 1 - Math.pow(1 - k, 2.2) * (1 - 0.4 * k
 /** Unit look direction from the chaser (C, already set) toward a slowly wandering aim point on the target. */
 const LK = [1, 0, 0];
 function look(t: number) {
-  const w = envelope(t, T_APP1 - 0.5, T_APP1 + 0.8, T_ORB1 - 0.8, T_ORB1 + 0.2) * 0.17;
-  const ax = w * Math.sin(2.3 * t), ay = w * Math.sin(1.7 * t + 1), az = w * Math.cos(2.9 * t);
+  // While holding at a station the camera pans slowly from dot to dot across that face.
+  let ax = 0, ay = 0, az = 0;
+  if (t >= T_APP1 && t < T_ORB1 && FACE_DOTS.length) {
+    const i = Math.min(STATIONS.length - 1, Math.floor((t - T_APP1) / (HOLD + MOVE)));
+    const into = t - holdStart(i), list = FACE_DOTS[i];
+    const w = 0.85 * envelope(into, 0, 0.35, HOLD - 0.25, HOLD + 0.4);
+    if (w > 0) {
+      const s = clamp01((into - SCAN0) / SCAN_LEN) * (list.length - 1);
+      const j = Math.min(list.length - 2, Math.floor(s)), fr = smooth(0, 1, s - j);
+      const p = list[j].p, q = list[j + 1].p;
+      ax = w * (p[0] + (q[0] - p[0]) * fr); ay = w * (p[1] + (q[1] - p[1]) * fr); az = w * (p[2] + (q[2] - p[2]) * fr);
+    }
+  }
   const lx = ax - C[0], ly = ay - C[1], lz = az - C[2], n = Math.hypot(lx, ly, lz);
   LK[0] = lx / n; LK[1] = ly / n; LK[2] = lz / n;
   return n;
@@ -68,6 +97,7 @@ function look(t: number) {
 // ---- inspection dots on the six target faces ----
 interface Dot { p: [number, number, number]; n: [number, number, number]; seen: number; front: boolean }
 const DOTS: Dot[] = [];
+const FACE_DOTS: Dot[][] = []; // per station, in scan order
 {
   const g = [-0.6, 0, 0.6];
   for (let ax = 0; ax < 3; ax++) for (const sg of [1, -1]) for (const a of g) for (const b of g) {
@@ -77,32 +107,28 @@ const DOTS: Dot[] = [];
     p[(ax + 1) % 3] = a * HT; p[(ax + 2) % 3] = b * HT;
     DOTS.push({ p, n, seen: T_ORB1, front: n[0] * EYE[0] + n[1] * EYE[1] + n[2] * EYE[2] > 0 });
   }
-  // When does the camera cone first cover each dot from a good angle?
-  // A dot that never passes the strict test lights when it was seen best.
-  const best = DOTS.map(() => [-1, T_ORB1 - 0.5]);
-  for (let t = T_APP1; t <= T_ORB1; t += 0.01) {
-    pos(t); look(t);
-    DOTS.forEach((d, i) => {
-      if (d.seen < T_ORB1) return;
-      const vx = d.p[0] - C[0], vy = d.p[1] - C[1], vz = d.p[2] - C[2], vl = Math.hypot(vx, vy, vz);
-      const inCone = (vx * LK[0] + vy * LK[1] + vz * LK[2]) / vl > COS_WIDE;
-      const facing = -(vx * d.n[0] + vy * d.n[1] + vz * d.n[2]) / vl;
-      if (inCone && facing > (d.n[1] ? 0.3 : 0.8)) d.seen = t;
-      else if (inCone && facing > best[i][0]) { best[i][0] = facing; best[i][1] = t; }
-    });
-  }
-  DOTS.forEach((d, i) => { if (d.seen >= T_ORB1) d.seen = best[i][1]; });
+  // Each station scans its own face, one dot at a time, in a snake order.
+  STATIONS.forEach((_, i) => {
+    const nf = FACE_OF[i];
+    const list = DOTS.filter((d) => d.n[0] === nf[0] && d.n[1] === nf[1] && d.n[2] === nf[2]);
+    const ax = nf[0] ? 0 : nf[1] ? 1 : 2, u = (ax + 1) % 3, v = (ax + 2) % 3;
+    const row = (d: Dot) => Math.round(d.p[u] / (0.6 * HT)); // -1, 0, 1
+    list.sort((a, b) => (row(b) - row(a)) || (row(a) === 0 ? b.p[v] - a.p[v] : a.p[v] - b.p[v]));
+    list.forEach((d, j) => { d.seen = holdStart(i) + SCAN0 + (j * SCAN_LEN) / (list.length - 1); });
+    FACE_DOTS.push(list);
+  });
 }
 export const DOCKING_DOTS = DOTS; // for tests
+export const DOCKING_TOUR = { stations: STATIONS.length, holdStart, HOLD, MOVE, faceOf: FACE_OF, faceDots: FACE_DOTS };
 
 const r = rng(23);
 const STARS = Array.from({ length: 70 }, () => [r(), r(), r()] as const);
 
 export const docking: IconDef = {
   id: 'docking',
-  title: 'A small chaser flies round a gold satellite, its camera lighting up every face green, then lines up and docks with the red port',
+  title: 'A small chaser tours a gold satellite face by face, pausing to scan each one green with its camera, then lines up and docks with the red port',
   period: PERIOD,
-  still: 7.6,
+  still: 14.6, // holding over the top face, mid-scan
   maxPts: 260,
   maxSegs: 480,
   style: {
@@ -153,8 +179,10 @@ export const docking: IconDef = {
     // Target: gold body with soft hatched faces (lit top, mid front, darker side).
     target(f, g, pulse);
 
-    // Inspection dots.
+    // Inspection dots (each capture also gives a soft shutter blink at the lens).
+    let shutter = 0;
     for (const d of DOTS) {
+      if (t > d.seen && t - d.seen < 0.4) shutter = Math.max(shutter, Math.exp(-(t - d.seen) * 9));
       const lit = smooth(d.seen, d.seen + 0.35, t);
       const pop = t > d.seen ? Math.exp(-(t - d.seen) * 3) : 0;
       const vis = d.front ? 1 : 0.32;
@@ -169,9 +197,11 @@ export const docking: IconDef = {
       let ax = uz0, ay = 0, az = -ux0; const an = Math.hypot(ax, az) || 1; ax /= an; az /= an;
       const bx = uy0 * az - uz0 * ay, by = uz0 * ax - ux0 * az, bz = ux0 * ay - uy0 * ax;
       const lx = cx + ux0 * C_PORT, ly = cy + uy0 * C_PORT, lz = cz + uz0 * C_PORT;
-      const L = cl - C_PORT + 0.1, rad = L * Math.tan(VIEW_CONE);
+      const L = cl - C_PORT + 0.05, rad = L * Math.tan(VIEW_CONE) * 0.8;
       const ex = lx + ux0 * L, ey = ly + uy0 * L, ez = lz + uz0 * L;
-      const al = 0.55 * camOn * g;
+      const al = (0.5 + 0.35 * shutter) * camOn * g;
+      f.pt(lx, ly, lz, ink(7), 0, 0.8 * shutter * camOn * g, 5 + 5 * shutter);
+      f.pt(ex, ey, ez, ink(6), 0, 0.35 * camOn * g, 4);
       const N = 28;
       for (let k = 0; k < N; k++) {
         const a0 = (k / N) * 2 * Math.PI, a1 = ((k + 1) / N) * 2 * Math.PI;
