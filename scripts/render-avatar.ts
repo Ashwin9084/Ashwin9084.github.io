@@ -7,7 +7,7 @@ const out = process.argv[2] ?? 'avatar.png';
 const k = Number(process.argv[3] ?? 8);
 // a row of poses: still with stool, then a few idle frames without
 const only = process.argv[4] === 'one';
-const poses = (only ? [process.argv[5] ? Number(process.argv[5]) : 0] : [0, 1, 2, 4, 8, 13, 25]).map((i, n) => ({ g: buildFrame(n === 0 && !only ? { ...poseOf(0), stool: true } : poseOf(i, false, true)), x: n * (SW + 4) }));
+const poses = (only ? [process.argv[5] ? Number(process.argv[5]) : 0] : [0, 1, 2, 48, 8, 61, 25]).map((i, n) => ({ g: buildFrame(n === 0 && !only ? { ...poseOf(0), stool: true } : poseOf(i, false, true)), x: n * (SW + 4) }));
 let body = '';
 for (const { g, x } of poses) framePaths(g).forEach((d, i) => { if (d) body += `<path transform="translate(${x} 0)" fill="${COLORS[ROLES[i]]}" d="${d}"/>`; });
 const W = poses.length * (SW + 4);

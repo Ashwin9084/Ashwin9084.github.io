@@ -4,7 +4,8 @@
 //
 // Idle variants: look (0 = ahead, 1 = up and to the left, at the sky), blink,
 // legs (0/1/2: a slow swing), hair (0/1: a tuft lifting in the wind), sway
-// (0/1: the whole upper body one pixel to the side). frameIndex() picks one.
+// (0/1: the whole upper body one pixel to the side), strum (0/1: ledge sprite only,
+// which holds a ukulele; the stool avatar has none). frameIndex() picks one.
 
 export const SW = 32;
 export const SH = 44;
@@ -13,7 +14,7 @@ export const SEAT = 29;
 
 /** Palette roles; index 0 is transparent. Colours work on both the day and night sky. */
 export const ROLES = [
-  'clear', 'outline', 'hair', 'hairHi', 'skin', 'skinSh', 'lens', 'mouth', 'hoodie', 'hoodieSh', 'string',
+  'clear', 'outline', 'hair', 'hairHi', 'skin', 'skinSh', 'lens', 'mouth', 'hoodie', 'hoodieSh', 'string', 'uke', 'ukeDk', 'neck',
   'ink', 'pants', 'pantsSh', 'shoe', 'sole', 'stool', 'stoolSh',
 ] as const;
 export type Role = (typeof ROLES)[number];
@@ -29,6 +30,9 @@ export const COLORS: Record<Role, string> = {
   hoodie: '#3f5b4c', // forest green: reads on the cream day sky and the navy night
   hoodieSh: '#2c4236',
   string: '#ece6d8',
+  uke: '#c4783a',
+  ukeDk: '#7a3f1a',
+  neck: '#5a321a',
   ink: '#3e4b66',
   pants: '#2b2e3b',
   pantsSh: '#41465a',
@@ -39,7 +43,7 @@ export const COLORS: Record<Role, string> = {
 };
 const I = Object.fromEntries(ROLES.map((r, i) => [r, i])) as Record<Role, number>;
 
-export interface Pose { look: 0 | 1; blink: boolean; legs: 0 | 1 | 2; hair: 0 | 1; sway: 0 | 1; stool?: boolean; side?: boolean }
+export interface Pose { look: 0 | 1; blink: boolean; legs: 0 | 1 | 2; hair: 0 | 1; sway: 0 | 1; strum?: 0 | 1; stool?: boolean; side?: boolean }
 
 type Grid = Uint8Array;
 const grid = (): Grid => new Uint8Array(SW * SH);
@@ -69,7 +73,7 @@ function line(g: Grid, x0: number, y0: number, x1: number, y1: number, c: number
 function head(g: Grid, p: Pose, dx: number, dy: number) {
   const X = (x: number) => x + dx, Y = (y: number) => y + dy;
   // hair volume (messy, fuller on top)
-  ellipse(g, X(16), Y(6.5), 8.2, 6.2, I.hair);
+  ellipse(g, X(16), Y(6.6), 7.6, 5.7, I.hair);
   for (const [x, y] of [[10, 1], [13, 0], [14, 0], [18, 0], [19, 0], [22, 1], [8, 4], [24, 5]] as const) px(g, X(x), Y(y), I.hair);
   if (p.hair === 0) { px(g, X(23), Y(1), I.hair); px(g, X(24), Y(2), I.hair); }
   else { px(g, X(24), Y(1), I.hair); px(g, X(25), Y(2), I.hair); px(g, X(25), Y(3), I.hair); px(g, X(20), Y(-1), I.hair); }
@@ -166,15 +170,26 @@ function sideFigure(g: Grid, p: Pose) {
   // near arm: sleeve pushed up, tattooed forearm, hand resting on the thigh
   rect(g, X(16), 19, X(18), 23, I.hoodie);
   rect(g, X(15), 24, X(17), 24, I.hoodieSh);
-  line(g, X(15), 25, X(11), S - 3, I.skin, 2);
-  rect(g, X(9), S - 3, X(11), S - 2, I.skin);
-  px(g, X(15), 25, I.ink); px(g, X(14), 26, I.ink); px(g, X(13), 26, I.ink); px(g, X(12), 27, I.ink);
+  // ukulele across the lap, neck forward and up; the far hand on the neck
+  ellipse(g, X(14), S - 4, 3, 2.2, I.uke);
+  ellipse(g, X(11), S - 5, 2, 1.6, I.uke);
+  px(g, X(13), S - 4, I.ukeDk); px(g, X(12), S - 4, I.ukeDk);
+  rect(g, X(13), S - 2, X(16), S - 2, I.ukeDk);
+  line(g, X(9), S - 6, X(4), S - 10, I.neck, 1);
+  line(g, X(9), S - 7, X(5), S - 10, I.neck, 1);
+  rect(g, X(2), S - 12, X(4), S - 11, I.ukeDk);
+  rect(g, X(6), S - 10, X(7), S - 9, I.skin);
+  // near forearm (tattooed) down to the strumming hand over the sound hole
+  const sy = S - 5 + 2 * (p.strum ?? 0);
+  line(g, X(15), 25, X(14), sy, I.skin, 2);
+  rect(g, X(13), sy, X(15), sy + 1, I.skin);
+  px(g, X(15), 25, I.ink); px(g, X(16), 26, I.ink); px(g, X(14), 26, I.ink);
   // head, 3/4 facing left
   const H = (x: number) => X(x), V = (y: number) => Y(y);
-  ellipse(g, H(17.5), V(6.5), 7.6, 6, I.hair);
-  for (const [x, y] of [[12, 1], [15, 0], [16, 0], [20, 0], [24, 3], [25, 5]] as const) px(g, H(x), V(y), I.hair);
-  if (p.hair === 0) { px(g, H(24), V(1), I.hair); px(g, H(25), V(2), I.hair); }
-  else { px(g, H(25), V(1), I.hair); px(g, H(26), V(2), I.hair); px(g, H(26), V(3), I.hair); px(g, H(22), V(-1), I.hair); }
+  ellipse(g, H(17.2), V(6.8), 6.6, 5.2, I.hair);
+  for (const [x, y] of [[15, 1], [19, 1]] as const) px(g, H(x), V(y), I.hair);
+  if (p.hair === 0) px(g, H(23), V(3), I.hair);
+  else { px(g, H(23), V(2), I.hair); px(g, H(24), V(3), I.hair); }
   for (const [x, y] of [[14, 2], [15, 2], [18, 1], [19, 2], [22, 3]] as const) px(g, H(x), V(y), I.hairHi);
   ellipse(g, H(14.5), V(10.3), 5.4, 5.2, I.skin, V(6));
   rect(g, H(9), V(10), H(9), V(11), I.skin); // nose
@@ -247,16 +262,16 @@ export function buildFrame(p: Pose): Uint8Array {
   return g;
 }
 
-/** All idle frames: index = look + 2*blink + 4*legs + 12*hair + 24*sway (48 frames). */
-export const N_FRAMES = 48;
+/** All idle frames: index = look + 2*blink + 4*legs + 12*hair + 24*sway + 48*strum. */
+export const N_FRAMES = 96;
 export function poseOf(i: number, stoolOn = false, side = false): Pose {
   return {
     side,
     look: (i & 1) as 0 | 1, blink: ((i >> 1) & 1) === 1, legs: (Math.floor(i / 4) % 3) as 0 | 1 | 2,
-    hair: (Math.floor(i / 12) % 2) as 0 | 1, sway: (Math.floor(i / 24) % 2) as 0 | 1, stool: stoolOn,
+    hair: (Math.floor(i / 12) % 2) as 0 | 1, sway: (Math.floor(i / 24) % 2) as 0 | 1, strum: (Math.floor(i / 48) % 2) as 0 | 1, stool: stoolOn,
   };
 }
-export const frameIndex = (p: Pose) => (p.look ? 1 : 0) + (p.blink ? 2 : 0) + 4 * p.legs + 12 * p.hair + 24 * p.sway;
+export const frameIndex = (p: Pose) => (p.look ? 1 : 0) + (p.blink ? 2 : 0) + 4 * p.legs + 12 * p.hair + 24 * p.sway + 48 * (p.strum ?? 0);
 
 /** Idle timeline (deterministic, continuous t in seconds). `lookUp` 0..1 = how interesting the sky is. */
 export function idlePose(t: number, lookUp: number, out: Pose): Pose {
@@ -267,6 +282,8 @@ export function idlePose(t: number, lookUp: number, out: Pose): Pose {
   out.legs = leg > 0.45 ? 1 : leg < -0.45 ? 2 : 0;
   out.hair = Math.sin((Math.PI * 2 * t) / 1.9) + 0.6 * Math.sin((Math.PI * 2 * t) / 0.83) > 0.7 ? 1 : 0;
   out.sway = Math.sin((Math.PI * 2 * t) / 7.3) > 0.55 ? 1 : 0;
+  // gentle strumming in phrases: a down-up every ~0.4 s for a few seconds, then a rest
+  out.strum = frac(t / 13) < 0.55 && frac(t / 0.8) < 0.5 ? 1 : 0;
   return out;
 }
 
