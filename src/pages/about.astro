@@ -5,14 +5,33 @@ import { roles, education } from '../data/experience';
 import { dateRange, isTodo, url } from '../data/display';
 import { site } from '../data/site';
 import medal from '../assets/photos/medal-portrait.jpg';
+import portrait from '../assets/photos/about-ukulele.jpg';
+import climbing from '../assets/photos/climbing.jpg';
+import muayThai from '../assets/photos/muay-thai.jpg';
+import music from '../assets/photos/music.jpg';
+import sandboarding from '../assets/photos/sandboarding.jpg';
+import karting from '../assets/photos/karting.jpg';
+import lookout from '../assets/photos/lookout.jpg';
 
+// Photo tiles are 4:5 crops made by scripts/make-about-photos.mjs (metadata stripped).
 const interests = [
-  { k: 'climbing', label: 'Climbing' },
-  { k: 'swimming', label: 'Swimming' },
-  { k: 'muay-thai', label: 'Muay Thai' },
-  { k: 'art', label: 'Art' },
-  { k: 'tattoos', label: 'Tattoos' },
+  { img: climbing, label: 'Climbing', note: 'Bouldering at the wall',
+    alt: 'Ashwin crouching at the foot of a colourful bouldering wall, chalking the mat before a climb' },
+  { img: muayThai, label: 'Muay Thai & lifting', note: 'Training and the weights room',
+    alt: 'Ashwin taking a mirror selfie in a gym, a mural of a Muay Thai fighter on the wall behind him' },
+  { img: music, label: 'Music', note: 'Guitar and ukulele, with a feline audience',
+    alt: 'Ashwin sitting on the floor playing an acoustic guitar while a tabby cat sits in front of him' },
 ];
+const outdoors = [
+  { img: sandboarding, label: 'Sandboarding', alt: 'Ashwin on a desert dune holding up a sandboard, his face wrapped in a checked scarf' },
+  { img: karting, label: 'Go-karting', alt: 'Ashwin in a helmet driving a go-kart along a tyre-lined track under tall trees' },
+  { img: lookout, label: 'Up a lookout at sunset', alt: 'Ashwin standing on a high wooden lookout platform against a pink sunset sky' },
+];
+const soon = [
+  { k: 'art', label: 'Art', note: 'Tattoos and drawing. Photos coming.' },
+  { k: 'swimming', label: 'Swimming', note: 'Photos coming.' },
+];
+const tileSizes = '(min-width: 700px) 204px, (min-width: 560px) calc((100vw - 68px) / 3), calc((100vw - 56px) / 2)';
 const edu = education[0];
 ---
 <Base
@@ -24,6 +43,11 @@ const edu = education[0];
     <h1>About <em>me</em></h1>
   </header>
 
+  <div class="intro">
+  <figure class="portrait">
+    <Image src={portrait} widths={[320, 480, 640]} sizes="(min-width: 640px) 230px, min(100vw - 44px, 360px)" loading="eager"
+      alt="Ashwin smiling, sitting cross-legged on a bed and playing a ukulele" />
+  </figure>
   <div class="bio prose">
     <p class="todo">[[TODO: bio in your words]]</p>
     <p>
@@ -43,24 +67,58 @@ const edu = education[0];
       <span class="todo">[[TODO: CV PDF]]</span>
     </div>
   </div>
-
-  <figure class="medal">
-    <Image src={medal} width={1000} widths={[480, 720, 1000]} sizes="(min-width: 700px) 636px, calc(100vw - 44px)" alt="Ashwin in a kurta and graduation stole, biting the gold medal and holding a certificate folder, under a tree on campus" />
-    <figcaption>Gold Medal, Best Undergraduate Researcher, IISER Thiruvananthapuram, 2025</figcaption>
-  </figure>
+  </div>
 
   <section class="section" aria-labelledby="int-h">
     <h2 id="int-h">Away from the <em>desk</em></h2>
-    <p class="section-note">Photos are on their way.</p>
-    <ul class="interests">
+    <ul class="tiles interests">
       {interests.map((i) => (
         <li>
-          <img src={url(`placeholder/${i.k}.svg`)} alt={`${i.label}: photo coming soon`} width="400" height="500" loading="lazy" decoding="async" />
-          <span>{i.label}</span>
+          <Image src={i.img} widths={[300, 450, 640]} sizes={tileSizes} loading="lazy" alt={i.alt} />
+          <span class="t-label">{i.label}</span>
+          <span class="t-note">{i.note}</span>
         </li>
       ))}
     </ul>
   </section>
+
+  <section class="section" aria-labelledby="out-h">
+    <h2 id="out-h">Off the <em>grid</em></h2>
+    <ul class="tiles outdoors">
+      {outdoors.map((i) => (
+        <li>
+          <Image src={i.img} widths={[300, 450, 640]} sizes={tileSizes} loading="lazy" alt={i.alt} />
+          <span class="t-label">{i.label}</span>
+        </li>
+      ))}
+    </ul>
+    <figure class="clip">
+      <video data-clip muted loop playsinline preload="none" width="406" height="720" poster={url('media/beach-ride.jpg')}
+        aria-label="Ashwin riding a motorbike across a wide, wet beach under a grey sky">
+        <source src={url('media/beach-ride.webm')} type="video/webm" />
+        <source src={url('media/beach-ride.mp4')} type="video/mp4" />
+      </video>
+      <figcaption>On a motorbike, on the beach</figcaption>
+    </figure>
+  </section>
+
+  <section class="section" aria-labelledby="soon-h">
+    <h2 id="soon-h">Still <em>to come</em></h2>
+    <ul class="tiles soon">
+      {soon.map((i) => (
+        <li>
+          <img src={url(`placeholder/${i.k}.svg`)} alt={`${i.label}: photos coming soon`} width="400" height="500" loading="lazy" decoding="async" />
+          <span class="t-label">{i.label}</span>
+          <span class="t-note">{i.note}</span>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <figure class="medal section">
+    <Image src={medal} widths={[420, 640, 840]} sizes="(min-width: 700px) 420px, min(100vw - 44px, 420px)" loading="lazy" alt="Ashwin in a kurta and graduation stole, biting the gold medal and holding a certificate folder, under a tree on campus" />
+    <figcaption>Gold Medal, Best Undergraduate Researcher, IISER Thiruvananthapuram, 2025</figcaption>
+  </figure>
 
   <section class="section" aria-labelledby="tl-h">
     <h2 id="tl-h">The road <em>so far</em></h2>
@@ -92,6 +150,24 @@ const edu = education[0];
   </section>
 </Base>
 
+<script>
+  // The beach clip plays (muted, looping) only while on screen and only when motion is welcome;
+  // with prefers-reduced-motion it stays on its poster and gets controls so it can be played by choice.
+  const v = document.querySelector<HTMLVideoElement>('video[data-clip]');
+  if (v) {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let visible = false;
+    const sync = () => {
+      v.controls = mq.matches;
+      if (!mq.matches && visible) v.play().catch(() => {});
+      else if (!mq.matches || !visible) v.pause();
+    };
+    new IntersectionObserver((es) => { visible = es[0].isIntersecting; sync(); }, { threshold: 0.25 }).observe(v);
+    mq.addEventListener('change', sync);
+    sync();
+  }
+</script>
+
 <style>
   .bio { font-size: 16.5px; line-height: 1.7; }
   .bio a { text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--text) 30%, transparent); }
@@ -100,21 +176,41 @@ const edu = education[0];
   .cv { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
   .cv-btn { font-size: 13.5px; padding: 9px 14px; cursor: default; }
   .cv-btn:hover { transform: none; }
-  .medal { margin: 48px 0 0; }
+  .intro { display: grid; gap: 22px; }
+  @media (min-width: 640px) { .intro { grid-template-columns: 230px minmax(0, 1fr); gap: 32px; align-items: start; } }
+  .portrait { margin: 0; max-width: 360px; }
+  .portrait :global(img) {
+    display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover;
+    border-radius: 20px; border: 1px solid var(--line); background: var(--window);
+  }
+  .tiles { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 14px 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (min-width: 560px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .tiles li { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .tiles :global(img) {
+    display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; margin-bottom: 6px;
+    border-radius: 16px; background: var(--window); border: 1px solid var(--line); transition: transform .25s;
+  }
+  @media (prefers-reduced-motion: no-preference) { .tiles li:hover :global(img) { transform: translateY(-3px) rotate(-.6deg); } }
+  /* Narrow screens: an odd last tile spans both columns as a square so the grid has no gap. */
+  @media (max-width: 559px) {
+    .tiles.interests li:last-child:nth-child(odd), .tiles.outdoors li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .tiles.interests li:last-child:nth-child(odd) :global(img), .tiles.outdoors li:last-child:nth-child(odd) :global(img) {
+      aspect-ratio: 1 / 1; object-position: 50% 30%;
+    }
+  }
+  .t-label { font-size: 14px; font-weight: 600; padding-left: 2px; }
+  .t-note { font-size: 13px; color: var(--muted); padding-left: 2px; line-height: 1.45; }
+  .clip { margin: 18px auto 0; max-width: 300px; }
+  .clip video {
+    display: block; width: 100%; height: auto; aspect-ratio: 406 / 720; object-fit: cover;
+    border-radius: 20px; border: 1px solid var(--line); background: var(--window);
+  }
+  .clip figcaption, .medal figcaption { margin-top: 10px; font-size: 13px; color: var(--muted); text-align: center; }
+  .medal { margin-left: auto; margin-right: auto; max-width: 420px; }
   .medal :global(img) {
     display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover;
     border-radius: 20px; border: 1px solid var(--line); background: var(--window);
   }
-  .medal figcaption { margin-top: 10px; font-size: 13px; color: var(--muted); text-align: center; }
-  .interests { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); }
-  @media (min-width: 560px) { .interests { grid-template-columns: repeat(3, 1fr); } }
-  .interests li { display: flex; flex-direction: column; gap: 6px; }
-  .interests img {
-    display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 16px;
-    background: var(--window); border: 1px solid var(--line); transition: transform .25s;
-  }
-  .interests li:hover img { transform: translateY(-3px) rotate(-.6deg); }
-  .interests span { font-size: 13px; color: var(--muted); padding-left: 2px; }
   .timeline { list-style: none; margin: 0; padding: 0; position: relative; }
   .timeline::before { content: ''; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 1px; background: var(--line); }
   .timeline li { position: relative; padding: 0 0 22px 30px; display: grid; gap: 2px; }

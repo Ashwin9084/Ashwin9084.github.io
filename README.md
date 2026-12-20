@@ -48,13 +48,15 @@ some dates and a collaborator list.
 
 ### Adding your photos
 
-The interest tiles on About (climbing, swimming, Muay Thai, art, tattoos) use drawings from
-`public/placeholder/<name>.svg`. To use real photos, put the images in `src/assets/photos/`
-(for example `climbing.jpg`), import them at the top of `src/pages/about.astro` and render
-them with Astro's `<Image>` in place of the placeholder `<img>`, as the medal photo on the
-same page does; then delete the "Photos are on their way" note. Original full-size photos
-are kept in `photo-sources/`; `node scripts/make-photos.mjs` crops them into
-`src/assets/photos/` (the avatar and the medal portrait).
+About shows real photos for the portrait, climbing, Muay Thai & lifting, music and the
+outdoors strip; **Art** (tattoos and drawing) and **Swimming** still use drawings from
+`public/placeholder/<name>.svg`. To add one, crop it to 4:5 into `src/assets/photos/` with
+metadata stripped (add a line to `scripts/make-about-photos.mjs`, which reads the raw photos
+from a folder you pass it and never copies them into the repo), import it at the top of
+`src/pages/about.astro` and move its entry from `soon` to `interests`. The avatar and medal
+portrait come from `photo-sources/` via `node scripts/make-photos.mjs`. The beach clip lives in
+`public/media/` (H.264 MP4 + WebM + poster, muted, no metadata); it plays only on screen and
+never on its own under reduced motion.
 
 ### Animation posters
 
