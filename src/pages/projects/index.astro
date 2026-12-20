@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
 import SlicesHeader from '../../components/SlicesHeader.astro';
-import LabCard from '../../components/LabCard.astro';
+import LabList from '../../components/LabList.astro';
 import { projects } from '../../data/projects';
 import { labItems } from '../../data/lab';
 import { url } from '../../data/display';
@@ -18,7 +18,7 @@ const featured = projects.filter((p) => p.featured).sort((a, b) => a.order - b.o
 
   <header class="page-head">
     <h1>All <em>projects</em></h1>
-    <p class="lede">The main work first, each with its own page; then the lab, where I rebuild RL methods from scratch to understand them.</p>
+    <p class="lede">The main work first, each with its own page; then the lab, where I rebuild learning methods from scratch.</p>
   </header>
 
   <section aria-label="Main projects">
@@ -32,9 +32,6 @@ const featured = projects.filter((p) => p.featured).sort((a, b) => a.order - b.o
       <h2 id="lab-h">From the <em>lab</em></h2>
       <a class="more" href={url('lab')}>Lab notebook</a>
     </div>
-    <p class="section-note">RL and ML implemented from scratch; the deep-RL ones are inspired by UC Berkeley CS 285.</p>
-    <div class="lab-grid">
-      {labItems.map((l) => <LabCard item={l} />)}
-    </div>
+    <LabList items={labItems} />
   </section>
 </Base>

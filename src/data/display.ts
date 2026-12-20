@@ -40,3 +40,19 @@ export function dateRange(start: string, end: string) {
 
 /** Owner's name variants as they appear in author lists. */
 export const isOwner = (author: string) => /^(Ashwin( R\.)? Nair|A\. Nair)\*?$/.test(author);
+
+/**
+ * Each project's accent (light page, dark page): a soft tint behind its icon, its section
+ * markers and chips. Chosen to sit with the site palette and the hero's colours.
+ */
+export const accent: Record<IconId, { light: string; dark: string; name: string }> = {
+  simulator: { light: '#1f8f8a', dark: '#5fd3c8', name: 'ultrasound teal' },
+  docking: { light: '#4f55c9', dark: '#9aa2ff', name: 'space indigo' },
+  surgtrack: { light: '#d3573c', dark: '#ff9c80', name: 'surgical coral' },
+  freehand: { light: '#2a7cc0', dark: '#7cc2f5', name: 'sweep blue' },
+  prism: { light: '#b8457f', dark: '#f39ac6', name: 'pathology rose' },
+  odgclip: { light: '#c47f12', dark: '#f5c264', name: 'vision amber' },
+  discovery: { light: '#7a4fc4', dark: '#c3a3ff', name: 'discovery violet' },
+};
+/** Inline CSS custom properties for a project's accent (`--acc` / `--acc-dark`). */
+export const accentStyle = (id?: IconId) => (id ? `--acc:${accent[id].light};--acc-dark:${accent[id].dark}` : '');

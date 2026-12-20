@@ -1,22 +1,20 @@
 ---
 import Base from '../layouts/Base.astro';
-import LabCard from '../components/LabCard.astro';
+import LabList from '../components/LabList.astro';
 import { labItems } from '../data/lab';
 import { site } from '../data/site';
 ---
 <Base
   title="Lab notebook · Ashwin Nair"
-  description="Reinforcement learning and ML implemented from scratch: DQN and SAC, policy gradients to PPO, flow-matching imitation, value iteration and bandits, with measured results."
+  description="Reinforcement learning and ML rebuilt from scratch: DQN and SAC, policy gradients to PPO, flow-matching imitation, value iteration, bandits and GP-UCB."
   active="lab"
 >
   <header class="page-head">
     <h1>Lab <em>notebook</em></h1>
-    <p class="lede">RL and ML implemented from scratch; the deep-RL ones are inspired by UC Berkeley CS 285. Each one switches an idea on, measures it, and reports the number, including when an agent learned something silly.</p>
+    <p class="lede">Where I take reinforcement learning and machine-learning methods apart and build them again from scratch, one idea at a time. Each one opens on GitHub.</p>
   </header>
 
-  <div class="lab-grid">
-    {labItems.map((l) => <LabCard item={l} headingLevel="h2" />)}
-  </div>
+  <LabList items={labItems} />
 
   <p class="lab-foot">Runs, plots and GIFs live in each repository. More on <a class="inline-link" href={site.links.github} rel="me noopener">GitHub</a>.</p>
 </Base>

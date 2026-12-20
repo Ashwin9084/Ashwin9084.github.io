@@ -5,17 +5,17 @@ export const projects: Project[] = [
     slug: 'simulator',
     title: 'Ultrasound scanning simulator',
     hook: 'A real-time ultrasound simulator that renders from CT scans, with millimetre-level probe tracking.',
-    summary:
-      "Learning ultrasound takes many hours of scanning, but machines, patients and supervisors are scarce and high-fidelity simulators are expensive. This simulator turns a 3D-printed mock probe and a CPR training torso into a live ultrasound trainer, with a public live demo. The paper is under review.",
+    summary: 'A live ultrasound trainer built from everyday parts: a 3D-printed mock probe, two webcams and a CPR training torso. Move the probe over the torso and real-time ultrasound renders from CT scans follow it, tracked to millimetre-level precision. There is a public live demo; the paper is under review.',
+    why: 'Learning ultrasound takes hours of hands-on scanning, but machines, patients and supervisors are scarce and high-fidelity simulators are expensive. A trainer made from cheap, printable parts puts that practice within reach of any classroom.',
+    enables: [
+      'Training sonographers on realistic anatomy, with guidance toward each target view.',
+      'Generating ultrasound datasets on demand, every frame paired with the exact probe pose.',
+      'Training machine-learning agents to find the best ultrasound views on their own.',
+    ],
     how: [
       'A 3D-printed mock probe is tracked by two webcams, a printed AprilTag cube and an IMU.',
-      'Scanning a CPR training torso drives a live ultrasound simulation rendered from labelled abdominal CT.',
+      'Scanning the training torso drives a live ultrasound simulation rendered from labelled abdominal CT.',
       'On-screen guidance leads the learner to a target view, and each session can be saved as a dataset.',
-    ],
-    results: [
-      { value: '334 of 335', label: 'target views of 10 patients reproduced (median 97% of imaged tissue identical)', source: 'Simulator paper abstract' },
-      { value: '6.7 mm', label: 'mean probe-face position error; orientation within 2° on average', source: 'Simulator paper abstract' },
-      { value: '0.15 → 0.02 mm', label: 'still-probe jitter after IMU processing', source: 'Simulator paper abstract' },
     ],
     stack: ['Python', 'OpenCV / AprilTag', 'ChArUco calibration', '10-axis IMU', 'CUDA / Apple GPU / CPU rendering', 'ONNX', 'WebGPU', 'TypeScript', 'three.js', 'Cloudflare Workers'],
     affiliation: 'Visual Intelligence Lab, Khon Kaen University (with Dr. Thanapong Intharah)',
@@ -33,20 +33,19 @@ export const projects: Project[] = [
   {
     slug: 'docking',
     title: 'Spacecraft docking with RL',
-    hook: 'Reinforcement learning that docks a spacecraft with a tumbling target, safely, benchmarked against classical controllers.',
-    summary:
-      'One project in four chapters: build the orbital physics, dock with classical controllers, learn control with reinforcement learning, then add safety rules and a tumbling target in full 6-DoF. Each chapter ends on an open problem that the next one picks up. The constrained-RL step uses SCoCaT, a method from another lab (credited in the repository).',
+    hook: 'Reinforcement learning that docks a spacecraft with a tumbling target, safely, side by side with classical control.',
+    summary: 'One project in four chapters, each ending on an open problem that the next picks up: build the orbital physics, dock with classical controllers, learn control with reinforcement learning, then add safety rules and a tumbling target in full 6-DoF.',
+    why: 'Docking leaves no room for error: the chaser has to arrive at rest, inside a safe corridor, on very little fuel. Showing when learned control can be trusted, and when classical control still wins, is what makes it usable for real missions.',
+    enables: [
+      'Head-to-head comparisons of learned and classical controllers on the same starts and faults.',
+      'Safety rules that learned policies actually follow, not just reward penalties they learn to ignore.',
+      'A path toward autonomous inspection and docking with tumbling targets.',
+    ],
     how: [
       'Chapter 1 builds relative orbital dynamics from the equations up and compares LQR with a constrained MPC.',
-      'Chapter 2 writes PPO and SAC from scratch and races them against LQR and MPC on the same 100 starts and faults.',
+      'Chapter 2 writes PPO and SAC from scratch and races them against LQR and MPC.',
       'Chapter 3 moves to position and attitude together in MuJoCo with a spinning target.',
       'Chapter 4 (next): fly around the target safely, inspect it, then dock.',
-    ],
-    results: [
-      { value: '100%', label: 'docked by PPO + CaT in all 350 stress runs; 0% of time outside the approach cone on the 100 test starts', source: 'Orbital-Docking-RL README (stress runs; 100-start controller table)' },
-      { value: '30% vs 100%', label: 'planar (Chapter 2): with noisy navigation (5 cm, 2 mm/s), MPC docks 30% of the time, every learned policy 100%', source: 'Orbital-Docking-RL README' },
-      { value: '47-80% vs 100%', label: 'full 6-DoF (Chapter 3), the reverse: with noisy navigation learned policies drop to 47-80% while classical controllers stay at 100%', source: '6-DoF-Orbital-Docking README, stress test' },
-      { value: '98 ± 2%', label: 'docked by PPO + SCoCaT on a still target, using 13 cm/s of fuel (less than any classical controller)', source: '6-DoF-Orbital-Docking README, 3 seeds' },
     ],
     stack: ['Python', 'PyTorch', 'Gymnasium', 'MuJoCo', 'cvxpy + Clarabel', 'NumPy/SciPy', 'uv'],
     credits: 'Uses SCoCaT (Arora et al.), a constrained-RL method from another lab, credited in the repository.',
@@ -62,35 +61,22 @@ export const projects: Project[] = [
     chapters: [
       {
         title: 'Chapter 1: Baseline, LQR vs constrained MPC',
-        body: 'A chaser 100 m behind a target in orbit must dock at rest, inside a safe corridor, on minimal fuel. Builds Clohessy-Wiltshire relative dynamics, checks them against full two-body gravity, and compares LQR with a constrained closed-loop MPC written in cvxpy. The MPC docks on 11.7 cm/s of fuel, never leaves the 30° approach cone, and still arrives within 8 cm when thrusters are 5% off.',
-        results: [
-          { value: '11.7 cm/s', label: 'MPC fuel with cone and glide slope, 0% outside the cone (LQR balanced: 137 cm/s)', source: 'Spacecraft-Docking-Control README, 400 km orbit table' },
-          { value: '90 m', label: 'miss from a 1 cm/s start error with the open-loop plan; MPC stays within 5-8 cm in every perturbation', source: 'Spacecraft-Docking-Control README' },
-        ],
+        body: 'A chaser behind a target in orbit must dock at rest, inside a safe corridor, on minimal fuel. Builds Clohessy-Wiltshire relative dynamics, checks them against full two-body gravity, and shows a constrained MPC docking frugally, staying inside the approach cone and holding on when the thrusters misbehave.',
         link: { label: 'Code', href: 'https://github.com/Ashwin9084/Spacecraft-Docking-Control' },
       },
       {
         title: 'Chapter 2: Learned control, PPO and SAC from scratch',
-        body: 'Can a learned policy dock as well as MPC? Yes, and in this planar setting it does better under sensor noise (Chapter 3 finds the reverse in 6-DoF). PPO and SAC written from scratch are compared with LQR and MPC on 100 starts and stress tests. PPO docks every time but ignores the approach rules; reward penalties do not fix that, so constraints become terminations (CaT): rules followed, still 100% docked.',
-        results: [
-          { value: '100 ± 0%', label: 'PPO + CaT docked, 0% outside the cone, 35 ± 7 cm/s fuel (PPO + curriculum: 7 ± 3% outside the cone)', source: 'Orbital-Docking-RL README, controller table' },
-          { value: '30%', label: 'MPC docking rate under noisy navigation in the planar setting, versus 100% for every learned policy (the 6-DoF case in Chapter 3 reverses this)', source: 'Orbital-Docking-RL README' },
-        ],
+        body: 'Can a learned policy dock as well as MPC? In this planar setting, yes, and it copes better with sensor noise. PPO and SAC written from scratch go head to head with LQR and MPC; when PPO learns to ignore the approach rules, constraints become terminations (CaT) and the rules are kept without giving up docking.',
         link: { label: 'Code', href: 'https://github.com/Ashwin9084/Orbital-Docking-RL' },
       },
       {
         title: 'Chapter 3: Full 6-DoF with a tumbling target',
-        body: 'A 100 kg chaser with thrusters and reaction wheels docks with a 1000 kg target that may tumble, simulated in MuJoCo. PPO, PPO + CaT and PPO + SCoCaT are compared with a glide-slope tracker and LQR on 100 unseen starts, then stress-tested. Honest finding: from behind the target nobody docks.',
-        results: [
-          { value: '98 ± 2%', label: 'PPO + SCoCaT docked on a still target (CaT: 89 ± 6%), 13 cm/s fuel', source: '6-DoF-Orbital-Docking README, still-target table, 3 seeds' },
-          { value: '98.5%', label: 'SCoCaT docked on a tumbling target in its 2 learning seeds; 1 of 3 seeds never learned', source: '6-DoF-Orbital-Docking README' },
-        ],
+        body: 'A chaser with thrusters and reaction wheels docks with a much larger target that may tumble, simulated in MuJoCo. Learned policies with safety constraints (CaT, SCoCaT) take on a glide-slope tracker and LQR on unseen starts and stress tests, and here the classical controllers prove the sturdier under noise: an honest map of where each approach wins.',
         link: { label: 'Code', href: 'https://github.com/Ashwin9084/6-DoF-Orbital-Docking' },
       },
       {
         title: 'Chapter 4: Inspection',
-        body: 'Next chapter: inspection. Fly around a tumbling target safely, inspect it, then dock. Coming soon.',
-        results: [],
+        body: 'Next: fly around a tumbling target safely, inspect it, then dock. Coming soon.',
       },
     ],
   },
@@ -98,21 +84,19 @@ export const projects: Project[] = [
     slug: 'surgtrack',
     title: 'SurgTrack',
     hook: 'An application for long-horizon, point-wise tracking in egocentric surgical videos.',
-    summary:
-      'When a surgeon wears a head camera, the field keeps leaving the frame: they look away, a hand covers the wound, the light changes. SurgTrack pairs a point tracker with a small classifier that learns what this particular field looks like, so tracking recovers whenever it drifts or loses the field. The output is a box around the field for every frame, turning long recordings into datasets a person can check and correct. It ships as a local Gradio app in Docker: one double-click start, it runs on hospital machines, and nothing leaves the computer.',
-    how: [
-      "You click an outline around the field on one frame; TAPNext++ (Google DeepMind) follows a 7x7 grid of points on it.",
-      "A field classifier (frozen DINOv2-small plus a tiny head) learns this video's field from the outline and keeps learning from the tracker's own labels every 3 s.",
-      'A Gaussian-process gate, fitted only on the human outlines, drops self-made labels it confidently disagrees with, so slow drift is never learned as "field".',
-      "When fewer than 20% of points are visible, the relocalizer uses the classifier's heatmap to find the field and restart the points.",
-      'Packaged as a local Gradio web app (Outline, Process, Review tabs) in Docker: install the NVIDIA driver and Docker Desktop, then double-click start.bat. It measures the GPU and predicts how long each video will take. Nothing leaves the computer and Gradio analytics are switched off, so it can run inside any hospital.',
+    summary: 'Long-horizon, point-wise tracking for egocentric surgical video. When a surgeon wears a head camera, the field keeps leaving the frame: they look away, a hand covers the wound, the light changes. SurgTrack holds on to the surgical field through all of it, recovers whenever it drifts, and runs faster than real time.',
+    why: 'Hours of head-camera surgery footage are only useful once you know where the field is in every frame. Doing that by hand does not scale, and the video is too noisy and unstable for ordinary trackers.',
+    enables: [
+      'Large-scale de-identification of surgical video.',
+      'Scalable dataset generation from long recordings that a person can quickly check and correct.',
+      'Running entirely on hospital machines: nothing leaves the computer.',
     ],
-    results: [
-      { value: '98.1%', label: 'of frames tracked on a 1,500-frame real surgical clip (one loss of about 0.9 s, recovered)', source: 'SurgTrack README' },
-      { value: '15 s → 0 s', label: 'false lock under injected drift, with the drift guard on', source: 'SurgTrack README and HOW_IT_WORKS' },
-      { value: '279 → 11', label: 'frames of wrong "tracking" in an off-field scene after adding the field check', source: 'SurgTrack README and HOW_IT_WORKS' },
-      { value: '47-61 fps', label: 'in superfast mode on an RTX 4060 laptop (1 hour of video in about 30 minutes)', source: 'SurgTrack README, speed table' },
-      { value: 'Caveat', label: 'tested on one head-camera recording so far; treat the numbers as a worked example, not a benchmark', source: 'SurgTrack README' },
+    how: [
+      'You outline the field on one frame; a point tracker (TAPNext++, Google DeepMind) follows a grid of points on it.',
+      "A small field classifier on DINOv2 features learns what this video's field looks like and keeps learning from the tracker's own labels.",
+      'A Gaussian-process gate trusts only labels that agree with the human outline, so slow drift is never learned as the field.',
+      'When the points are lost, the classifier finds the field again and the tracker restarts.',
+      'Packaged as a local Gradio app in Docker with a one-click start, so it runs inside any hospital.',
     ],
     stack: ['Python 3.10', 'PyTorch 2.6 / CUDA 12.4', 'TAPNext++ (TAPNet)', 'DINOv2 via timm', 'Gaussian process', 'OpenCV', 'Gradio', 'Docker'],
     affiliation: "Harvard Medical School, Dr. Gabriel Brat's group",
@@ -130,12 +114,13 @@ export const projects: Project[] = [
     slug: 'freehand',
     title: 'freehand',
     hook: '3D ultrasound reconstruction from ordinary 2D sweeps, with no tracking hardware.',
-    summary:
-      "Sweeping a normal 2D probe over the body can build a 3D picture, but only if the probe's path is known. Trackerless methods estimate the path from the images, and small errors add up until the reconstruction drifts. freehand reduces that drift by combining several motion estimates that make different mistakes. Status: under review at IPMI 2027.",
-    how: ['Several independent motion estimates, including from the sweep played backwards, are fused by a pose graph into one trajectory.'],
-    results: [
-      { value: '4.58 vs 4.93 mm', label: 'lower mean error than DualTrack on the TUS-REC2024 public test, not statistically separable on three subjects', source: 'IPMI 2027 submission abstract (under review)' },
-      { value: '9.7%', label: 'lower error on HIGH-11, a cohort of 11 subjects selected because DualTrack does worst on them', source: 'IPMI 2027 submission abstract (under review)' },
+    summary: '3D ultrasound reconstruction from ordinary 2D sweeps, with no tracking hardware. The motion of the probe is recovered from the images alone, from speckle and from how each frame changes into the next.',
+    why: 'A normal 2D probe can build a 3D picture of the body, but only if you know where the probe went. Trackers are expensive and awkward at the bedside; without them, small errors add up until the reconstruction drifts.',
+    enables: [
+      '3D ultrasound with the probes clinics already have.',
+      'Volumes that hold their shape over long sweeps instead of drifting.',
+    ],
+    how: [
     ],
     stack: ['PyTorch', 'Pose-graph optimisation', 'TUS-REC2024 forearm benchmark'],
     statuses: ['under-review'],
@@ -147,14 +132,14 @@ export const projects: Project[] = [
   {
     slug: 'prism',
     title: 'PRISM',
-    hook: 'Cancer classification on whole-slide images that keeps working across hospitals and resolutions.',
-    summary:
-      "Models that classify whole-slide images of renal cell carcinoma collapse when a hospital's slides arrive at another resolution, and they are over-confident on tissue types they never saw. PRISM is a training recipe that fixes both, trained on TCGA only, with no target data and no extra inference cost. Status: in preparation.",
-    how: ['A training recipe: it changes how training bags are built and which losses are used, not the model.'],
-    results: [
-      { value: '0.79-0.82 → 0.975-0.984', label: 'macro AUC across ABMIL, CLAM-SB, DSMIL and TransMIL (TCGA → DHMC zero-shot, mean of 3 seeds)', source: 'PRISM abstract / README (in preparation)' },
-      { value: '0.43-0.48 → 0.76-0.88', label: 'open-set (unseen tissue) energy AUROC', source: 'PRISM abstract / README (in preparation)' },
-      { value: 'No', label: 'extra inference cost', source: 'PRISM abstract / README (in preparation)' },
+    hook: 'Cancer classification on whole-slide images that keeps working across hospitals.',
+    summary: 'Domain generalisation for cancer classification on renal cell carcinoma whole-slide images, so state-of-the-art models keep working when slides come from a different hospital.',
+    why: "Slide classifiers learn one hospital's scanners, stains and resolutions, and quietly fail on another's. They also stay confident on tissue they have never seen. A model a pathologist can rely on has to hold up across hospitals.",
+    enables: [
+      'Cancer classifiers that transfer to new hospitals without any of their data.',
+      'Models that know when they are looking at something unfamiliar.',
+    ],
+    how: [
     ],
     stack: ['PyTorch', 'Multiple-instance learning', 'ResNet-50 and UNI encoders', 'TCGA-RCC', 'DHMC kidney cohort'],
     affiliation: '[[TODO: collaborators]]',
@@ -168,13 +153,16 @@ export const projects: Project[] = [
     slug: 'odgclip',
     title: 'ODG-CLIP (CVPR 2024)',
     hook: 'Open-world recognition: vision-language models that handle classes and domains they have never seen.',
-    summary:
-      'Open domain generalization asks a model to handle new visual domains and classes it has never seen. ODG-CLIP trains a dedicated "unknown" prompt on stable-diffusion proxy images of open classes, plus style-aware prompts per domain. Ashwin is the 4th author; the first author is Mainak Singha.',
-    how: [
-      'A dedicated "unknown" prompt is trained on stable-diffusion proxy images of open classes.',
-      'Style-aware prompts are learned per domain.',
+    summary: "Open-world recognition with vision-language models: handling visual domains and classes the model has never seen. ODG-CLIP teaches CLIP an explicit notion of “unknown”, using images of unseen classes generated by a diffusion model, plus prompts that adapt to each domain's style. Published at CVPR 2024.",
+    why: 'Real deployments meet new places and new things. A recogniser that confidently forces everything into the classes it knows is dangerous; one that can say "I have not seen this" is useful.',
+    enables: [
+      'Recognition that carries over to new domains.',
+      'Flagging unseen classes instead of mislabelling them.',
     ],
-    results: [{ value: '8-16%', label: 'gains over prior work', source: 'CVPR 2024 paper abstract' }],
+    how: [
+      'A dedicated "unknown" prompt is trained on diffusion-generated proxy images of open classes.',
+      'Style-aware prompts are learned for each domain.',
+    ],
     stack: ['CLIP', 'Stable Diffusion', 'Prompt learning', 'PyTorch'],
     statuses: ['published'],
     links: [
@@ -191,15 +179,15 @@ export const projects: Project[] = [
     slug: 'discovery',
     title: 'Discovering new classes',
     hook: 'Discovering novel classes nobody has labelled yet, from fine-grained images to 3D cryo-ET volumes.',
-    summary:
-      'Two published papers on generalized class discovery. In Briefings in Bioinformatics (2025, co-first author) it is taken to 3D: finding new kinds of molecular structure in cryo-electron tomograms with only some classes labelled. In GraphVL (ICVGIP 2024, 2nd author) CLIP text features and a graph network sort unlabelled images into known and new classes.',
-    how: [
-      'Cryo-ET: a 2D pretrained transformer is "inflated" to 3D and paired with CLIP text features and a graph network.',
-      'GraphVL: graph-enhanced semantic modelling with vision-language models.',
+    summary: 'Discovering classes nobody has labelled yet. Two published papers take generalised class discovery from fine-grained images to 3D cryo-electron tomograms, finding new kinds of molecular structure with only some classes labelled.',
+    why: 'Science is full of things nobody has named yet. Methods that sort the unlabelled into the known and the genuinely new help researchers find them.',
+    enables: [
+      'Finding unseen molecular structures in 3D cryo-ET volumes, one of the first works on 3D generalised class discovery.',
+      'Sorting unlabelled images into known and new classes with vision-language models and graph networks.',
     ],
-    results: [
-      { value: 'Co-first author', label: 'Briefings in Bioinformatics 26(1), bbae570 (2025); equal contribution with Xingjian Li', source: 'OUP article page' },
-      { value: '2nd author', label: 'GraphVL, ICVGIP 2024', source: 'ACM proceedings entry (DOI 10.1145/3702250.3702266)' },
+    how: [
+      'Cryo-ET: a 2D pretrained transformer is lifted into 3D and paired with CLIP text features and a graph network.',
+      'GraphVL: graph-enhanced semantic modelling with vision-language models.',
     ],
     stack: ['PyTorch', 'CLIP', 'Graph networks', '3D vision transformers', 'Cryo-ET'],
     statuses: ['published'],

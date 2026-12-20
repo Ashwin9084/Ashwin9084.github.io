@@ -37,12 +37,18 @@ describe('projects', () => {
     expect(f.map((p) => p.order)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     f.forEach((p) => expect(p.icon).toBe(p.slug));
   });
-  it('every project has a result with a source', () => {
+  it('reads as a showcase: what, why, what it enables; no measured figures', () => {
+    const figure = /\d\s*(%|mm|cm|fps|°|×|x\b)|\d+\s+of\s+\d+|\d[\d,.]*\s*(→|vs)\s*\d|±/;
     projects.forEach((p) => {
-      const rs = [...p.results, ...(p.chapters ?? []).flatMap((c) => c.results)];
-      expect(rs.length, p.slug).toBeGreaterThan(0);
-      expect(rs.some((r) => r.source.length > 0), p.slug).toBe(true);
+      expect(p.summary.length, p.slug).toBeGreaterThan(40);
+      expect(p.why.length, p.slug).toBeGreaterThan(40);
+      expect(p.enables.length, p.slug).toBeGreaterThan(0);
+      const text = [p.hook, p.summary, p.why, ...p.enables, ...p.how, ...(p.chapters ?? []).map((c) => c.body)];
+      for (const t of text) expect(figure.test(t), t).toBe(false);
     });
+  });
+  it('freehand and PRISM show no method internals while under review', () => {
+    for (const s of ['freehand', 'prism']) expect(bySlug(s).how).toEqual([]);
   });
   it('freehand and PRISM have no github link and correct status', () => {
     for (const s of ['freehand', 'prism']) expect(bySlug(s).links.some((l) => l.href.includes('github.com'))).toBe(false);
@@ -91,8 +97,12 @@ describe('papers and lab', () => {
     expect(papers.find((p) => p.title.startsWith('PRISM'))!.status).toBe('in-preparation');
     papers.filter((p) => p.status !== 'published').forEach((p) => expect(p.links).toEqual([]));
   });
-  it('lab items have results with sources', () => {
-    expect(labItems.length).toBe(5);
-    labItems.forEach((l) => expect(l.results.every((r) => r.source)).toBe(true));
+  it('lab items are headlines with an icon and a GitHub link', () => {
+    expect(labItems.length).toBe(6);
+    labItems.forEach((l) => {
+      expect(l.link.href).toMatch(/^https:\/\/github\.com\/Ashwin9084\//);
+      expect(/\d/.test(l.title.replace(/CS 285|GP-UCB|DQN/g, '')), l.title).toBe(false);
+    });
+    expect(new Set(labItems.map((l) => l.icon)).size).toBe(labItems.length);
   });
 });

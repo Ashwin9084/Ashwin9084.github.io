@@ -2,12 +2,11 @@
 import Base from '../../layouts/Base.astro';
 import AnimSlot from '../../components/AnimSlot.astro';
 import StatusTag from '../../components/StatusTag.astro';
-import ResultStat from '../../components/ResultStat.astro';
 import PaperItem from '../../components/PaperItem.astro';
 import { projects } from '../../data/projects';
 import { papers } from '../../data/papers';
 import type { Project } from '../../data/types';
-import { iconAlt, isTodo, poster, url } from '../../data/display';
+import { accentStyle, iconAlt, isTodo, poster, url } from '../../data/display';
 import { Image } from 'astro:assets';
 import rigHead from '../../assets/photos/rig-head-end.jpg';
 import rigSide from '../../assets/photos/rig-side.jpg';
@@ -29,6 +28,7 @@ const related = papers.filter((x) => x.project === p.slug && x.status === 'publi
 const chapterTitle = (t: string) => t.replace(/^Chapter \d+:\s*/, '');
 ---
 <Base title={`${p.title} · Ashwin Nair`} description={p.hook} active="projects">
+  <div class="proj acc" style={accentStyle(p.icon)}>
   <a class="back" href={url('projects')}>All projects</a>
   <header class="proj-head">
     <h1>{p.title}</h1>
@@ -46,9 +46,21 @@ const chapterTitle = (t: string) => t.replace(/^Chapter \d+:\s*/, '');
   )}
 
   <section class="section proj-sec" aria-labelledby="ov-h">
-    <h2 id="ov-h">The <em>problem</em></h2>
+    <h2 id="ov-h">What it <em>is</em></h2>
     <div class="prose"><p>{p.summary}</p></div>
   </section>
+
+  <section class="section proj-sec" aria-labelledby="why-h">
+    <h2 id="why-h">Why it <em>matters</em></h2>
+    <div class="prose"><p>{p.why}</p></div>
+  </section>
+
+  {p.enables.length > 0 && (
+    <section class="section proj-sec" aria-labelledby="en-h">
+      <h2 id="en-h">What it makes <em>possible</em></h2>
+      <ul class="enables">{p.enables.map((e) => <li>{e}</li>)}</ul>
+    </section>
+  )}
 
   {showHow && (
     <section class="section proj-sec" aria-labelledby="how-h">
@@ -77,16 +89,13 @@ const chapterTitle = (t: string) => t.replace(/^Chapter \d+:\s*/, '');
       <h2 id="ch-h">The <em>chapters</em></h2>
       <ol class="chapters">
         {p.chapters.map((c, n) => {
-          const soon = !c.link && c.results.length === 0;
+          const soon = !c.link;
           return (
             <li class:list={['chapter', { 'is-soon': soon }]}>
               <span class="ch-num" aria-hidden="true">{n + 1}</span>
               <div class="ch-body">
                 <h3><span class="sr-only">Chapter {n + 1}: </span>{chapterTitle(c.title)}{soon && <span class="ch-soon">Coming soon</span>}</h3>
                 <p>{c.body}</p>
-                {c.results.length > 0 && (
-                  <div class="ch-results">{c.results.map((r) => <ResultStat result={r} size="sm" source />)}</div>
-                )}
                 {c.link && <a class="mini-link" href={c.link.href} rel="noopener">{c.link.label} for chapter {n + 1}</a>}
               </div>
             </li>
@@ -96,13 +105,6 @@ const chapterTitle = (t: string) => t.replace(/^Chapter \d+:\s*/, '');
     </section>
   )}
 
-  <section class="section proj-sec" aria-labelledby="res-h">
-    <h2 id="res-h"><em>Results</em></h2>
-    <div class="stat-grid">
-      {p.results.map((r) => <ResultStat result={r} source />)}
-    </div>
-  </section>
-
   <section class="section proj-sec" aria-labelledby="more-h">
     <h2 id="more-h">Links and <em>credits</em></h2>
     {p.links.length > 0 ? (
@@ -110,7 +112,8 @@ const chapterTitle = (t: string) => t.replace(/^Chapter \d+:\s*/, '');
     ) : (
       <p class="section-note">{pending ? 'Code and paper will be linked once the work is public.' : 'No public links yet.'}</p>
     )}
-    <p class="stack"><span>Built with</span> {p.stack.join(' · ')}</p>
+    <p class="stack-label">Built with</p>
+    <ul class="stack">{p.stack.map((t) => <li>{t}</li>)}</ul>
     {p.credits && <p class="credit-note"><b>Credit:</b> {p.credits}</p>}
   </section>
 
@@ -125,14 +128,44 @@ const chapterTitle = (t: string) => t.replace(/^Chapter \d+:\s*/, '');
     <a href={url(`projects/${prev.slug}`)} class="pn pn-prev"><small>Previous</small><span>{prev.title}</span></a>
     <a href={url(`projects/${next.slug}`)} class="pn pn-next"><small>Next</small><span>{next.title}</span></a>
   </nav>
+  </div>
 </Base>
 
 <style>
   .proj-head h1 { font-size: clamp(32px, 7vw, 44px); margin-bottom: 10px; }
   .proj-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 16px; }
   .proj-aff { font-size: 13px; color: var(--muted); }
+  .proj { position: relative; }
+  /* soft accent wash behind the title and the big animated icon */
+  .proj::before {
+    content: ''; position: absolute; z-index: -1; left: 50%; top: -40px; width: min(100vw, 980px); height: 620px;
+    transform: translateX(-50%); pointer-events: none;
+    background:
+      radial-gradient(42% 45% at 32% 32%, color-mix(in srgb, var(--a) 16%, transparent), transparent 70%),
+      radial-gradient(36% 40% at 74% 60%, color-mix(in srgb, var(--a) 10%, transparent), transparent 70%);
+  }
+  .proj-head h1 { color: var(--text); }
+  .proj-head .lede { color: color-mix(in srgb, var(--a) 45%, var(--text)); }
   .proj-figure {
-    margin-top: 28px; border-radius: 20px; overflow: hidden; background: var(--window); border: 1px solid var(--line);
+    margin-top: 28px; border-radius: 20px; overflow: hidden; padding: 10px;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--a) 22%, var(--page)), color-mix(in srgb, var(--a) 6%, var(--page)));
+    border: 1px solid color-mix(in srgb, var(--a) 28%, var(--line));
+  }
+  .proj-figure :global(.anim-slot) { border-radius: 14px; background: var(--window); }
+  .proj-sec h2 { position: relative; padding-left: 16px; }
+  .proj-sec h2::before {
+    content: ''; position: absolute; left: 0; top: .28em; bottom: .28em; width: 4px; border-radius: 4px;
+    background: linear-gradient(var(--a), color-mix(in srgb, var(--a) 40%, transparent));
+  }
+  .proj-sec h2 :global(em) { color: color-mix(in srgb, var(--a) 70%, var(--text)); }
+  .enables { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .enables li {
+    position: relative; padding: 12px 14px 12px 40px; border-radius: 14px; font-size: 15px; line-height: 1.55;
+    background: color-mix(in srgb, var(--a) 7%, var(--page)); border: 1px solid color-mix(in srgb, var(--a) 18%, var(--line));
+  }
+  .enables li::before {
+    content: ''; position: absolute; left: 15px; top: 1.15em; width: 10px; height: 10px; border-radius: 3px; transform: rotate(45deg);
+    background: var(--a);
   }
   .proj-sec { margin-top: 56px; }
   .rig { margin: 0; }
@@ -149,7 +182,7 @@ const chapterTitle = (t: string) => t.replace(/^Chapter \d+:\s*/, '');
   .how li::before {
     counter-increment: how; content: counter(how); position: absolute; left: 0; top: 2px;
     width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
-    font-size: 11.5px; font-weight: 600; color: var(--primary); border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+    font-size: 11.5px; font-weight: 600; color: var(--a); border: 1px solid color-mix(in srgb, var(--a) 40%, transparent);
   }
   .chapters { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
   .chapter { position: relative; display: grid; grid-template-columns: 34px 1fr; gap: 14px; padding-bottom: 26px; }
@@ -158,24 +191,28 @@ const chapterTitle = (t: string) => t.replace(/^Chapter \d+:\s*/, '');
   }
   .ch-num {
     width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 14px;
-    color: var(--page); background: var(--primary);
+    color: var(--page); background: var(--a);
   }
   .ch-body { min-width: 0; }
   .ch-body h3 { font-size: 17px; font-weight: 600; margin: 5px 0 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .ch-body p { margin: 0 0 12px; font-size: 14.5px; color: var(--muted); line-height: 1.6; }
-  .ch-results { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); margin-bottom: 12px; }
   .chapter.is-soon .ch-num { background: none; color: var(--muted); border: 1px dashed color-mix(in srgb, var(--text) 30%, var(--page)); }
   .chapter.is-soon h3 { color: var(--muted); }
   .ch-soon { font-size: 11px; font-weight: 500; padding: 4px 8px; border-radius: 999px; border: 1px dashed var(--line); color: var(--muted); }
   .proj-links { display: flex; flex-wrap: wrap; gap: 6px; }
-  .stack { margin: 16px 0 0; font-size: 13.5px; color: var(--muted); line-height: 1.6; }
-  .stack span { color: var(--text); font-weight: 500; margin-right: 4px; }
+  .stack-label { margin: 18px 0 8px; font-size: 13px; font-weight: 500; }
+  .stack { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .stack li {
+    font-size: 12.5px; line-height: 1; padding: 6px 10px; border-radius: 999px;
+    color: color-mix(in srgb, var(--a) 60%, var(--text));
+    background: color-mix(in srgb, var(--a) 10%, var(--page)); border: 1px solid color-mix(in srgb, var(--a) 22%, var(--line));
+  }
   .proj-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 72px; }
   .pn {
     display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line);
     text-decoration: none; transition: border-color .2s, transform .2s; min-width: 0;
   }
-  .pn:hover { border-color: color-mix(in srgb, var(--text) 28%, var(--page)); transform: translateY(-2px); }
+  .pn:hover { border-color: color-mix(in srgb, var(--a) 45%, var(--line)); transform: translateY(-2px); }
   .pn small { font-size: 12px; color: var(--muted); }
   .pn small::before { content: '← '; }
   .pn-next { text-align: right; }
