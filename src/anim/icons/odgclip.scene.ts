@@ -163,8 +163,8 @@ export const odgclip: IconDef = {
         x = lerp(x, cx + NX[i] * 1.15, dis); y = lerp(y, cy + NY[i] * 1.15, dis); z = lerp(z, NZ[i], dis);
       }
       const out = TOUT[i] * clean;
-      const al = (0.5 + 0.35 * out) * g * (1 - 0.75 * dis);
-      f.pt(x, y, z, 0.55 * (1 - clean), mark * (1 - 0.5 * dis), al, 1.35 + 0.5 * out);
+      const al = (0.3 + 0.55 * out) * g * (1 - 0.75 * dis);
+      f.pt(x, y, z, 0.55 * (1 - clean), mark * TOUT[i] * (1 - 0.5 * dis), al, 1.35 + 0.5 * out);
     }
 
     // Face: pupils and a small smile, only while the ghost is clean.

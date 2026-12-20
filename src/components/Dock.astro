@@ -1,12 +1,13 @@
 ---
 interface Props { active: 'home' | 'projects' | 'papers' | 'lab' | 'about' }
+import { url } from '../data/display';
 const { active } = Astro.props;
 const items = [
-  { k: 'home', href: '/', label: 'Home', d: 'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6' },
-  { k: 'projects', href: '/projects', label: 'Projects', d: 'M3 7h7l2 2h9v10H3zM3 7V5h7l2 2' },
-  { k: 'papers', href: '/papers', label: 'Papers', d: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7' },
-  { k: 'lab', href: '/lab', label: 'Lab', d: 'M9 3h6M10 3v6l-5 10a1 1 0 001 1h12a1 1 0 001-1l-5-10V3M8 15h8' },
-  { k: 'about', href: '/about', label: 'About', d: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6' },
+  { k: 'home', href: url(''), label: 'Home', d: 'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6' },
+  { k: 'projects', href: url('projects'), label: 'Projects', d: 'M3 7h7l2 2h9v10H3zM3 7V5h7l2 2' },
+  { k: 'papers', href: url('papers'), label: 'Papers', d: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7' },
+  { k: 'lab', href: url('lab'), label: 'Lab', d: 'M9 3h6M10 3v6l-5 10a1 1 0 001 1h12a1 1 0 001-1l-5-10V3M8 15h8' },
+  { k: 'about', href: url('about'), label: 'About', d: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6' },
 ];
 ---
 <nav class="dock" id="dock" aria-label="Primary" data-active={active}>

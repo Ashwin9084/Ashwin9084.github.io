@@ -74,7 +74,7 @@ export const papers: Paper[] = [
     note: 'Second author.',
   },
   {
-    title: 'freehand: 3D ultrasound from a free-hand sweep, no tracker',
+    title: 'freehand (project): 3D ultrasound from a free-hand sweep, no tracker',
     authors: [],
     venue: 'IPMI 2027 (under review)',
     project: 'freehand',
@@ -83,7 +83,7 @@ export const papers: Paper[] = [
     links: [],
   },
   {
-    title: 'PRISM: kidney-cancer slide classifiers that survive a change of scanner resolution',
+    title: 'PRISM (project): kidney-cancer slide classifiers that survive a change of scanner resolution',
     authors: [],
     venue: 'Journal submission (in preparation)',
     project: 'prism',

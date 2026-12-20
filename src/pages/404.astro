@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../data/display';
+---
+<Base
+  title="Page not found · Ashwin Nair"
+  description="This page does not exist. Head back to Ashwin Nair's portfolio home or browse the projects."
+  active="home"
+  noindex
+>
+  <header class="page-head">
+    <h1>Lost in <em>orbit</em></h1>
+    <p>That page is not on this site. Try the <a class="inline-link" href={url('')}>home page</a> or browse the <a class="inline-link" href={url('projects')}>projects</a>.</p>
+  </header>
+</Base>

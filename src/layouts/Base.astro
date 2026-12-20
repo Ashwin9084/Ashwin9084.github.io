@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import Dock from '../components/Dock.astro';
 import Footer from '../components/Footer.astro';
+import { url } from '../data/display';
 
 interface Props {
   title: string;
@@ -11,6 +12,7 @@ interface Props {
 }
 const { title, description, active, noindex = false } = Astro.props;
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const ogImage = new URL(url('og.png'), Astro.site ?? 'https://ashwin9084.github.io').href;
 ---
 <!doctype html>
 <html lang="en">
@@ -23,10 +25,13 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Ashwin Nair" />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImage} />
     {canonical && <link rel="canonical" href={canonical} />}
     {canonical && <meta property="og:url" content={canonical} />}
     {noindex && <meta name="robots" content="noindex, nofollow" />}
-    <link rel="icon" href="data:," />
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
     <script is:inline>
       (function(){try{var s=localStorage.getItem('theme');document.documentElement.dataset.theme=(s==='light'||s==='dark')?s:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}})();
     </script>

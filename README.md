@@ -77,11 +77,13 @@ to GitHub Pages.
 One-time setup (by the owner):
 
 1. Create a public GitHub repository named **`Ashwin9084.github.io`**.
-2. Push this folder to it on branch `main`:
+2. The work lives on branch `build`; `main` is only an empty initial commit. Fast-forward `main` to it, add the remote, and push `main`:
    ```sh
+   git checkout main && git merge --ff-only build
    git remote add origin https://github.com/Ashwin9084/Ashwin9084.github.io.git
    git push -u origin main
    ```
+   (Alternatively, without touching local `main`: `git remote add origin ...` then `git push -u origin build:main`.)
 3. In the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
 The first workflow run then publishes the site at https://ashwin9084.github.io.

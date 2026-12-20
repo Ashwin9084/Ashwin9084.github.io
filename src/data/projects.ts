@@ -43,7 +43,7 @@ export const projects: Project[] = [
       'Chapter 4 (next): fly around the target safely, inspect it, then dock.',
     ],
     results: [
-      { value: '100%', label: 'docked by PPO + CaT in all 350 stress runs, with 0% of time outside the approach cone', source: 'Orbital-Docking-RL README' },
+      { value: '100%', label: 'docked by PPO + CaT in all 350 stress runs; 0% of time outside the approach cone on the 100 test starts', source: 'Orbital-Docking-RL README (stress runs; 100-start controller table)' },
       { value: '30% vs 100%', label: 'planar (Chapter 2): with noisy navigation (5 cm, 2 mm/s), MPC docks 30% of the time, every learned policy 100%', source: 'Orbital-Docking-RL README' },
       { value: '47-80% vs 100%', label: 'full 6-DoF (Chapter 3), the reverse: with noisy navigation learned policies drop to 47-80% while classical controllers stay at 100%', source: '6-DoF-Orbital-Docking README, stress test' },
       { value: '98 ± 2%', label: 'docked by PPO + SCoCaT on a still target, using 13 cm/s of fuel (less than any classical controller)', source: '6-DoF-Orbital-Docking README, 3 seeds' },
@@ -71,7 +71,7 @@ export const projects: Project[] = [
       },
       {
         title: 'Chapter 2: Learned control, PPO and SAC from scratch',
-        body: 'Can a learned policy dock as well as MPC? Yes, and under sensor noise it does better. PPO and SAC written from scratch are compared with LQR and MPC on 100 starts and stress tests. PPO docks every time but ignores the approach rules; reward penalties do not fix that, so constraints become terminations (CaT): rules followed, still 100% docked.',
+        body: 'Can a learned policy dock as well as MPC? Yes, and in this planar setting it does better under sensor noise (Chapter 3 finds the reverse in 6-DoF). PPO and SAC written from scratch are compared with LQR and MPC on 100 starts and stress tests. PPO docks every time but ignores the approach rules; reward penalties do not fix that, so constraints become terminations (CaT): rules followed, still 100% docked.',
         results: [
           { value: '100 ± 0%', label: 'PPO + CaT docked, 0% outside the cone, 35 ± 7 cm/s fuel (PPO + curriculum: 7 ± 3% outside the cone)', source: 'Orbital-Docking-RL README, controller table' },
           { value: '30%', label: 'MPC docking rate under noisy navigation in the planar setting, versus 100% for every learned policy (the 6-DoF case in Chapter 3 reverses this)', source: 'Orbital-Docking-RL README' },

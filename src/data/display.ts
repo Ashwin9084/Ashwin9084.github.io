@@ -23,7 +23,10 @@ export const iconAlt: Record<IconId, string> = {
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 /** Prefix a site-relative path with the configured base. */
-export const url = (path: string) => base + path.replace(/^\//, '');
+export const url = (path: string) => {
+  const p = path.replace(/^\//, '');
+  return base + (p === '' || p.endsWith('/') || /\.[a-z0-9]+$/i.test(p) ? p : p + '/');
+};
 
 export const poster = (id: string, theme: 'light' | 'dark') => url(`posters/${id}-${theme}.svg`);
 
