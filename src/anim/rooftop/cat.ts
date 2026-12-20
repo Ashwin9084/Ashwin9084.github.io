@@ -1,17 +1,17 @@
-// The rooftop cat: a small pixel-art tabby sitting side-on on the ledge, facing
-// the sky. Pure data (no DOM): every idle frame is built once, deterministically,
+// The rooftop cat: a chibi pixel-art tabby loafing on the ledge (big round head,
+// big eyes, blush, fluffy chest and tail), facing the sky. Pure data (no DOM): every idle frame is built once, deterministically,
 // on a CW x CH grid of palette indices with a 1-px dark outline.
 //
 // Frame = tail (0..4, swishing) x head (0 ahead, 1 up at the sky, 2 back over the
 // shoulder) x blink x ear twitch x bat (a paw raised at a passing leaf).
 import { gridPaths, pixelGrid, type PixelGrid } from '../pixel/grid.ts';
 
-export const CW = 26;
-export const CH = 24;
+export const CW = 32;
+export const CH = 30;
 /** Row the paws stand on (the ledge top is just below it). */
-export const GROUND = 22;
+export const GROUND = 28;
 
-export const CAT_ROLES = ['clear', 'outline', 'fur', 'furSh', 'stripe', 'pale', 'paleSh', 'pink', 'eye'] as const;
+export const CAT_ROLES = ['clear', 'outline', 'fur', 'furSh', 'stripe', 'pale', 'paleSh', 'pink', 'eye', 'glint'] as const;
 export type CatRole = (typeof CAT_ROLES)[number];
 export const CAT_COLORS: Record<CatRole, string> = {
   clear: 'none',
@@ -23,6 +23,7 @@ export const CAT_COLORS: Record<CatRole, string> = {
   paleSh: '#dfc8a4',
   pink: '#e8999a',
   eye: '#2b2a22',
+  glint: '#ffffff',
 };
 const C = Object.fromEntries(CAT_ROLES.map((r, i) => [r, i])) as Record<CatRole, number>;
 
@@ -42,77 +43,84 @@ export function catPoseOf(i: number): CatPose {
 }
 
 function tail(p: PixelGrid, phase: number) {
-  // a curve from the base that rises at the tip; the swish bends it left or right
-  const bend = (phase - 2) * 0.3;
-  let x = 18.5, y = 21;
-  for (let k = 0; k < 10; k++) {
-    const u = k / 9;
-    const a = -0.15 - 1.55 * u * u + bend * u;
+  // a fluffy tail rising from the back of the loaf; the swish bends it left or right
+  const bend = (phase - 2) * 0.2;
+  let x = 26, y = 25;
+  for (let k = 0; k < 12; k++) {
+    const u = k / 11;
+    const a = -0.9 - 1.1 * u * u + bend * u;
     x += Math.cos(a) * 1.05;
     y += Math.sin(a) * 1.05;
-    const c = k >= 8 ? C.stripe : k % 3 === 2 ? C.stripe : C.fur;
-    p.rect(Math.round(x), Math.round(y), Math.round(x) + 1, Math.round(y), c);
-    if (k < 7) p.px(Math.round(x), Math.round(y) + 1, k % 3 === 2 ? C.stripe : C.furSh);
+    const X = Math.round(x), Y = Math.round(y);
+    const c = k >= 10 ? C.pale : k % 3 === 1 ? C.stripe : C.fur; // pale tip, ringed
+    p.rect(X - 1, Y, X + 1, Y, c); // fluffy: three wide
+    p.px(X, Y - 1, c);
+    if (k < 10) p.px(X + 1, Y + 1, C.furSh);
   }
 }
 
 function body(p: PixelGrid, bat: boolean) {
-  // haunch, back, chest
-  p.ellipse(14.5, 17.5, 5.2, 4.8, C.fur);
-  p.rect(11, 21, 18, GROUND, C.fur);
-  p.ellipse(10, 15.5, 3, 4.6, C.pale);
-  // stripes over the back and haunch
-  for (const [x, y0, y1] of [[13, 13, 15], [15, 13, 16], [17, 14, 17], [19, 16, 18]] as const) p.rect(x, y0, x, y1, C.stripe);
-  p.rect(14, GROUND, 17, GROUND, C.furSh); // hind foot shadow
-  p.rect(12, GROUND, 13, GROUND, C.pale); // hind toes
-  // far front leg
-  p.rect(11, 18, 12, GROUND, C.paleSh);
-  // near front leg: standing, or raised to bat at a leaf
-  if (!bat) {
-    p.rect(8, 17, 9, GROUND, C.pale);
-    p.rect(7, GROUND, 9, GROUND, C.pale);
-  }
+  // a plump loaf
+  p.ellipse(18.5, 22.5, 10, 6.3, C.fur);
+  p.rect(10, GROUND - 1, 27, GROUND, C.fur);
+  p.rect(12, GROUND, 26, GROUND, C.furSh); // belly shadow on the ledge
+  // stripes over the back
+  for (const [x, y0, y1] of [[18, 16, 19], [21, 16, 20], [24, 17, 20], [27, 19, 21]] as const) p.rect(x, y0, x, y1, C.stripe);
+  // fluffy chest
+  p.ellipse(11.5, 21, 4.2, 5, C.pale);
+  for (const [x, y] of [[8, 19], [8, 22], [15, 20], [15, 23], [9, 25], [14, 25]] as const) p.px(x, y, C.pale);
+  p.px(11, 23, C.paleSh); p.px(13, 21, C.paleSh); p.px(10, 20, C.paleSh);
+  // little round front paws
+  p.rect(13, GROUND - 1, 15, GROUND, C.pale);
+  p.px(14, GROUND, C.paleSh);
+  if (!bat) { p.rect(8, GROUND - 1, 10, GROUND, C.pale); p.px(9, GROUND, C.paleSh); }
 }
 
 function head(p: PixelGrid, pose: CatPose) {
-  const back = pose.head === 2;
-  const up = pose.head === 1 ? 1 : 0;
-  const X = (x: number) => (back ? 17 - x : x); // look back over the shoulder: mirror the face
-  const Y = (y: number) => y - up;
-  p.ellipse(X(8.5), Y(8.6), 4.6, 3.9, C.fur);
-  // ears (far one first), inner pink; the near one twitches
-  for (const [x, y] of [[10, 2], [10, 3], [11, 3], [10, 4], [11, 4], [12, 4]] as const) p.px(X(x), Y(y), C.furSh);
-  if (pose.ear) {
-    for (const [x, y] of [[3, 4], [4, 4], [4, 5], [5, 5], [6, 5]] as const) p.px(X(x), Y(y), C.fur);
-  } else {
-    for (const [x, y] of [[5, 2], [5, 3], [6, 3], [5, 4], [6, 4], [7, 4]] as const) p.px(X(x), Y(y), C.fur);
-    p.px(X(6), Y(4), C.pink);
-  }
+  // big round chibi head; the eyes (not the whole head) look ahead / up / back
+  const ex = pose.head === 2 ? 1 : pose.head === 0 ? -1 : 0, ey = pose.head === 1 ? -1 : 0;
+  const tilt = pose.head === 1 ? -1 : 0; // looking up lifts the whole face a pixel
+  const Y = (y: number) => y + tilt;
+  // ears first (rounded, pink inside); the right one twitches flat
+  p.ellipse(5.5, Y(4), 2.6, 3, C.fur); p.rect(5, Y(4), 6, Y(5), C.pink);
+  if (pose.ear) { p.ellipse(18.5, Y(6), 3.2, 1.8, C.furSh); p.rect(18, Y(6), 19, Y(6), C.pink); }
+  else { p.ellipse(16.5, Y(4), 2.6, 3, C.fur); p.rect(16, Y(4), 17, Y(5), C.pink); }
+  p.ellipse(11, Y(10.5), 8.4, 7, C.fur);
   // forehead stripes
-  p.px(X(8), Y(5), C.stripe); p.px(X(9), Y(6), C.stripe); p.px(X(10), Y(5), C.stripe);
-  // muzzle, nose, cheek fluff
-  p.ellipse(X(5.6), Y(10.2), 1.9, 1.3, C.pale);
-  p.px(X(4), Y(9), C.pink);
-  p.px(X(12), Y(10), C.furSh); p.px(X(13), Y(9), C.stripe);
-  // eye: two pixels tall, a line when blinking; looking up lifts the pupil
-  if (pose.blink) p.rect(X(6), Y(8), X(7), Y(8), C.eye);
-  else { p.px(X(6), Y(7), C.eye); p.px(X(6), Y(8), C.eye); }
+  for (const [x, y] of [[9, 4], [11, 4], [13, 4], [10, 5], [12, 5]] as const) p.px(x, Y(y), C.stripe);
+  p.px(3, Y(9), C.stripe); p.px(19, Y(9), C.stripe);
+  // cheeks: soft pale muzzle and fluff
+  p.ellipse(11, Y(13.6), 3.6, 2.2, C.pale);
+  p.px(3, Y(14), C.pale); p.px(19, Y(14), C.pale);
+  // blush
+  p.px(5, Y(13), C.pink); p.px(6, Y(13), C.pink); p.px(16, Y(13), C.pink); p.px(17, Y(13), C.pink);
+  // tiny pink nose and a little "w" mouth
+  p.px(11, Y(12), C.pink);
+  p.px(10, Y(13), C.eye); p.px(12, Y(13), C.eye);
+  // big round eyes, 2 x 3 with a white highlight; a happy line when blinking
+  for (const cx of [7, 14]) {
+    const x = cx + ex, y = Y(9) + ey;
+    if (pose.blink) { p.rect(x, y + 2, x + 1, y + 2, C.eye); p.px(x - 1, y + 1, C.eye); p.px(x + 2, y + 1, C.eye); }
+    else { p.rect(x, y, x + 1, y + 2, C.eye); p.px(x, y, C.glint); }
+  }
 }
 
-/** Purring: content squint, a little blush, the tail wrapped forward round the paws (k = tip up/down). */
+/** Purring: eyes squeezed into happy arcs, the tail wrapped forward round the paws (k = tip up/down). */
 export function buildPurr(k: number): Uint8Array {
   const p = pixelGrid(CW, CH);
   body(p, false);
-  head(p, { tail: 0, head: 0, blink: true, ear: false, bat: false });
-  // replace the blink line with a happy squint (an upturned arc), add a blush
-  p.rect(6, 8, 7, 8, C.fur);
-  p.px(5, 8, C.eye); p.px(6, 7, C.eye); p.px(7, 8, C.eye);
-  p.px(8, 9, C.pink);
-  // tail: from the haunch down to the ledge and forward along the front of the paws
-  for (let x = 19; x >= 6; x--) p.px(x, GROUND, (x - 6) % 3 === 0 ? C.stripe : C.fur);
-  p.rect(18, 20, 19, 21, C.fur);
-  p.px(5, GROUND - (k ? 1 : 0), C.stripe);
-  p.px(4, GROUND - 1 - (k ? 1 : 0), C.stripe);
+  head(p, { tail: 0, head: 1, blink: true, ear: false, bat: false });
+  // squint: upturned arcs instead of the blink line
+  for (const cx of [7, 14]) {
+    p.rect(cx - 1, 7, cx + 2, 10, C.fur);
+    p.px(cx - 1, 9, C.eye); p.px(cx, 8, C.eye); p.px(cx + 1, 8, C.eye); p.px(cx + 2, 9, C.eye);
+  }
+  // tail: from the haunch along the ledge and round the front paws
+  for (let x = 27; x >= 6; x--) p.px(x, GROUND, (x - 6) % 3 === 0 ? C.stripe : C.fur);
+  for (let x = 25; x >= 7; x--) p.px(x, GROUND - 1, x > 16 ? C.fur : p.g[(GROUND - 1) * CW + x] || C.fur);
+  p.rect(26, GROUND - 3, 27, GROUND - 1, C.fur);
+  p.px(5, GROUND - (k ? 1 : 0), C.pale);
+  p.px(4, GROUND - 1 - (k ? 1 : 0), C.pale);
   p.outline(C.outline);
   return p.g;
 }
@@ -123,10 +131,10 @@ export function buildCat(pose: CatPose): Uint8Array {
   body(p, pose.bat);
   head(p, pose);
   if (pose.bat) {
-    // near front paw reaching forward and up, in front of the chest
-    p.line(9, 16, 4, 13, C.pale, 2);
-    p.rect(2, 12, 4, 13, C.pale);
-    p.px(2, 12, C.pink);
+    // near front paw reaching forward and up at the leaf
+    p.line(9, 20, 4, 16, C.pale, 2);
+    p.rect(2, 15, 4, 16, C.pale);
+    p.px(2, 15, C.pink);
   }
   p.outline(C.outline);
   return p.g;

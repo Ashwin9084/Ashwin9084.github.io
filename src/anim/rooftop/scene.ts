@@ -43,7 +43,7 @@ export const BUILDING = { x0: 590, x1: 830, roof: 196, dx: 22, dy: -20 };
 /** Dish pivot on the roof edge, next to the lookout platform. */
 export const DISH = { x: 608, y: 170 };
 /** The cat on the ledge: sprite top-left, size of one sprite pixel, head and front-paw points (viewBox units). */
-export const CAT = { x: 522, y: 157.2, px: 1.6, headX: 535, headY: 171, pawX: 526, pawY: 177 };
+export const CAT = { x: 517, y: 144.7, px: 1.7, headX: 536, headY: 162, pawX: 523, pawY: 172 };
 
 /** The one cloud the craft passes behind (centre of its flat base, ellipse radii). */
 export const CLOUD = { cx: 394, base: 66, rx: 80, ry: 54 };

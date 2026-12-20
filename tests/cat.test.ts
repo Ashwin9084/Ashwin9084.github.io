@@ -6,7 +6,7 @@ import {
 import { CAT, LEAF_T, PERIOD, createState, stateAt } from '../src/anim/rooftop/scene';
 
 describe('rooftop cat sprite', () => {
-  it('every frame is a full CW x CH grid of valid palette indices, 20-24 px tall', () => {
+  it('every frame is a full CW x CH grid of valid palette indices, 24-30 px tall', () => {
     for (let i = 0; i < N_CAT_FRAMES; i++) {
       const g = buildCat(catPoseOf(i));
       expect(g.length).toBe(CW * CH);
@@ -15,8 +15,8 @@ describe('rooftop cat sprite', () => {
     const g = buildCat(catPoseOf(0));
     let top = CH;
     for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (g[y * CW + x]) top = Math.min(top, y);
-    expect(GROUND + 1 - top).toBeGreaterThanOrEqual(20);
-    expect(GROUND + 1 - top).toBeLessThanOrEqual(24);
+    expect(GROUND + 1 - top).toBeGreaterThanOrEqual(24);
+    expect(GROUND + 1 - top).toBeLessThanOrEqual(30);
   });
 
   it('is deterministic, and the frame table is built once', () => {
