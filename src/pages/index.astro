@@ -1,9 +1,122 @@
 ---
+import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
+import ExperienceRow from '../components/ExperienceRow.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import PaperItem from '../components/PaperItem.astro';
+import { projects } from '../data/projects';
+import { papers } from '../data/papers';
+import { roles } from '../data/experience';
+import { site } from '../data/site';
+import { url } from '../data/display';
+import avatar from '../assets/photos/avatar.jpg';
+
+const featured = projects.filter((p) => p.featured).sort((a, b) => a.order - b.order);
+const selected = papers.filter((p) => p.status === 'published').slice(0, 3);
+const chips = [
+  { label: 'Say hello', href: `mailto:${site.emails[0]}`, icon: 'M3 6h18v12H3zM3 7l9 6 9-6' },
+  { label: 'GitHub', href: site.links.github, icon: 'M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 00-1.3-3.2 4.2 4.2 0 00-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 00-6 0C6.8 2.8 5.8 3.1 5.8 3.1a4.2 4.2 0 00-.1 3.2A4.6 4.6 0 004.4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21' },
+  { label: 'Scholar', href: site.links.scholar, todo: '[[TODO]]', icon: 'M2 9l10-6 10 6-10 6zM6 11.5V16c3 2.5 9 2.5 12 0v-4.5' },
+  { label: 'LinkedIn', href: site.links.linkedin, todo: '[[TODO]]', icon: 'M4 4h16v16H4zM8 10v6M8 7v.01M12 16v-3.5a2 2 0 014 0V16M12 10v6' },
+  { label: 'CV', todo: '[[TODO]]', icon: 'M6 3h9l4 4v14H6zM14 3v5h5M12 11v6M9.5 14.5L12 17l2.5-2.5' },
+];
 ---
-<Base title="Ashwin Nair" description="Ashwin Nair: automation, robotics and medical imaging." active="home">
+<Base
+  title="Ashwin Nair · machines for careful, delicate work"
+  description="Ashwin Nair builds machine-learning systems for careful, delicate work: ultrasound simulation and 3D reconstruction, surgical video, pathology slides and spacecraft docking with reinforcement learning."
+  active="home"
+>
   <Hero />
-  <h1 style="margin-top:28px">Automating the <em>careful</em> work.</h1>
-  <p class="todo">[[TODO: home content, filled by later tasks]]</p>
+
+  <section class="intro" aria-label="Introduction">
+    <h1 class="intro-line">
+      Hi, I'm <b>Ashwin</b>
+      <Image src={avatar} width={96} height={96} alt="Portrait of Ashwin" class="avatar" loading="eager" />
+      and I teach machines to take on <em class="serif">careful, delicate work</em>: scanning patients, reading slides, docking spacecraft.
+    </h1>
+    <div class="reach">
+      <span class="reach-label">Reach out</span>
+      {chips.map((c) => {
+        const Tag = c.href ? 'a' : 'span';
+        return (
+          <Tag class:list={['chip', { 'chip-todo': c.todo }]} href={c.href} rel={c.href?.startsWith('http') ? 'me noopener' : undefined} aria-disabled={c.href ? undefined : 'true'}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={c.icon} /></svg>
+            {c.label}
+            {c.todo && <span class="todo chip-mark">{c.todo}</span>}
+          </Tag>
+        );
+      })}
+    </div>
+    <p class="now"><i aria-hidden="true"></i>Currently: {site.now.charAt(0).toLowerCase() + site.now.slice(1)}</p>
+  </section>
+
+  <section class="section" aria-labelledby="xp-h">
+    <h2 id="xp-h">Where I've <em>worked</em></h2>
+    <p class="section-note">Labs and teams, most recent first. Open a row for what I did there.</p>
+    <div class="xp-list">
+      {roles.map((r) => <ExperienceRow role={r} />)}
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="feat-h">
+    <div class="section-head">
+      <h2 id="feat-h">Featured <em>projects</em></h2>
+      <a class="more" href={url('projects')}>All projects and the lab</a>
+    </div>
+    <div class="pcard-grid">
+      {featured.map((p) => <ProjectCard project={p} />)}
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="pap-h">
+    <div class="section-head">
+      <h2 id="pap-h">Selected <em>papers</em></h2>
+      <a class="more" href={url('papers')}>All papers and BibTeX</a>
+    </div>
+    <div class="paper-list">
+      {selected.map((p) => <PaperItem paper={p} compact />)}
+    </div>
+  </section>
 </Base>
+
+<style>
+  .intro { text-align: center; margin-top: 34px; }
+  .intro-line {
+    font-size: clamp(18px, 4.6vw, 21px); font-weight: 400; letter-spacing: -0.01em; line-height: 1.6;
+    color: var(--muted); max-width: 34em; margin: 0 auto; text-wrap: balance;
+  }
+  .intro-line b { color: var(--text); font-weight: 600; }
+  .intro-line em { color: var(--text); font-size: 1.22em; line-height: 1; }
+  .intro-line :global(.avatar) {
+    display: inline-block; width: 34px; height: 34px; border-radius: 50%; object-fit: cover;
+    vertical-align: -10px; margin: 0 3px;
+    box-shadow: 0 0 0 2px var(--page), 0 0 0 3px var(--line);
+    transition: transform .3s cubic-bezier(.3,.7,.2,1);
+  }
+  .intro-line :global(.avatar):hover { transform: scale(1.9) rotate(-3deg); position: relative; z-index: 1; }
+  .reach { display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 18px; }
+  .reach-label { font-size: 13.5px; color: var(--muted); margin-right: 4px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px 6px 9px; border-radius: 999px;
+    font-size: 13px; line-height: 1; color: var(--text); text-decoration: none;
+    background: var(--chip); border: 1px solid var(--line);
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--text) 5%, transparent);
+    transition: transform .2s, border-color .2s;
+  }
+  a.chip:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--text) 28%, var(--page)); }
+  .chip svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .chip-mark { font-size: 10.5px; }
+  span.chip { cursor: default; }
+  .now {
+    display: inline-flex; align-items: center; gap: 9px; margin: 22px 0 0; padding: 7px 14px 7px 11px;
+    border-radius: 999px; font-size: 13.5px; color: var(--muted); background: var(--chip); border: 1px solid var(--line);
+  }
+  .now i {
+    width: 7px; height: 7px; border-radius: 50%; background: #3fb27f; flex-shrink: 0;
+    box-shadow: 0 0 0 4px rgba(63, 178, 127, .18); animation: now-pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes now-pulse { 50% { box-shadow: 0 0 0 7px rgba(63, 178, 127, 0); } }
+  .xp-list { border-top: 1px solid var(--line); }
+  @media (prefers-reduced-motion: reduce) { .intro-line :global(.avatar):hover { transform: none; } }
+</style>

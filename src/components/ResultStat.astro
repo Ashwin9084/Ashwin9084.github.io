@@ -1,0 +1,28 @@
+---
+import type { Result } from '../data/types';
+
+interface Props { result: Result; source?: boolean; size?: 'sm' | 'lg' }
+const { result, source = false, size = 'lg' } = Astro.props;
+---
+<div class:list={['stat', `stat-${size}`]}>
+  <b class="stat-v">{result.value}</b>
+  <span class="stat-l">{result.label}</span>
+  {source && result.source && <small class="stat-src">Source: {result.source}</small>}
+</div>
+
+<style is:global>
+  .stat { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .stat-v {
+    font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; color: var(--text);
+    overflow-wrap: anywhere; text-wrap: balance; font-variant-numeric: tabular-nums;
+  }
+  .stat-lg .stat-v { font-size: 22px; }
+  .stat-sm .stat-v { font-size: 16px; }
+  .stat-l { color: var(--muted); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+  .stat-sm .stat-l { font-size: 13.5px; }
+  .stat-src { color: var(--muted); font-size: 11.5px; line-height: 1.4; opacity: .85; margin-top: 2px; }
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .stat-grid > .stat {
+    padding: 16px 16px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--window);
+  }
+</style>

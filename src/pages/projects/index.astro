@@ -1,0 +1,37 @@
+---
+import Base from '../../layouts/Base.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import LabCard from '../../components/LabCard.astro';
+import { projects } from '../../data/projects';
+import { labItems } from '../../data/lab';
+import { url } from '../../data/display';
+
+const featured = projects.filter((p) => p.featured).sort((a, b) => a.order - b.order);
+---
+<Base
+  title="Projects · Ashwin Nair"
+  description="Projects by Ashwin Nair: an ultrasound scanning simulator, spacecraft docking with RL, SurgTrack, freehand, PRISM, ODG-CLIP and class discovery, plus RL experiments from scratch."
+  active="projects"
+>
+  <header class="page-head">
+    <h1>All <em>projects</em></h1>
+    <p class="lede">The main work first, each with its own page; then the lab, where I rebuild RL methods from scratch to understand them.</p>
+  </header>
+
+  <section aria-label="Main projects">
+    <div class="pcard-grid">
+      {featured.map((p) => <ProjectCard project={p} headingLevel="h2" />)}
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="lab-h">
+    <div class="section-head">
+      <h2 id="lab-h">From the <em>lab</em></h2>
+      <a class="more" href={url('lab')}>Lab notebook</a>
+    </div>
+    <p class="section-note">RL and ML implemented from scratch, mostly following UC Berkeley CS 285.</p>
+    <div class="lab-grid">
+      {labItems.map((l) => <LabCard item={l} />)}
+    </div>
+  </section>
+</Base>

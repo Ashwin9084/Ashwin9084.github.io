@@ -10,7 +10,7 @@ export const roles: Role[] = [
   },
   {
     org: 'Visual Intelligence Lab, Khon Kaen University',
-    role: '[[TODO: role]]',
+    role: 'Research Assistant',
     start: '[[TODO: dates]]', end: '[[TODO: dates]]', place: 'Khon Kaen, Thailand',
     summary: 'Tracked-probe ultrasound simulator, with Dr. Thanapong Intharah.',
     bullets: ['Built a live ultrasound trainer from a 3D-printed probe, two webcams and a CPR torso.'],

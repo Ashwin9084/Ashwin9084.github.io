@@ -1,0 +1,94 @@
+---
+import type { Paper } from '../data/types';
+import { isOwner } from '../data/display';
+
+interface Props { paper: Paper; compact?: boolean; headingLevel?: 'h2' | 'h3' }
+const { paper: p, compact = false, headingLevel = 'h3' } = Astro.props;
+const H = headingLevel;
+const primary = p.links[0]?.href;
+const bibId = `bib-${p.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40).replace(/-$/, '')}`;
+const venueLine = [p.venue, p.year && !p.venue.includes(String(p.year)) ? String(p.year) : ''].filter(Boolean).join(', ');
+---
+<article class:list={['paper', { 'paper-compact': compact }]}>
+  <H class="paper-title">{primary ? <a href={primary} rel="noopener">{p.title}</a> : p.title}</H>
+  {!compact && p.authors.length > 0 && (
+    <p class="paper-authors">
+      {p.authors.map((a, i) => (
+        <Fragment>{i > 0 && ', '}{isOwner(a) ? <b>{a}</b> : a}</Fragment>
+      ))}
+    </p>
+  )}
+  <p class="paper-venue">{venueLine}{compact && p.note && <span class="paper-note-inline"> · {p.note.replace(/^\* Equal contribution:.*$/, 'Co-first author').replace(/\.$/, '')}</span>}</p>
+  {!compact && p.note && <p class="paper-note">{p.note}</p>}
+  {!compact && (p.links.length > 0 || p.bibtex) && (
+    <div class="paper-actions">
+      {p.links.map((l) => <a class="mini-link" href={l.href} rel="noopener">{l.label}</a>)}
+      {p.bibtex && (
+        <button type="button" class="mini-link bib-copy" data-copy-bib={bibId}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2" /></svg>
+          <span class="bib-label" aria-live="polite">Copy BibTeX</span>
+        </button>
+      )}
+    </div>
+  )}
+  {!compact && p.bibtex && (
+    <details class="bib-view">
+      <summary>Show BibTeX</summary>
+      <pre id={bibId}>{p.bibtex}</pre>
+    </details>
+  )}
+</article>
+
+<style is:global>
+  .paper { padding: 18px 0; border-bottom: 1px solid var(--line); }
+  .paper-title { font-size: 16.5px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; margin: 0 0 6px; }
+  .paper-title a { text-decoration: none; }
+  .paper-title a:hover { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+  .paper-authors { margin: 0 0 4px; font-size: 14px; color: var(--muted); }
+  .paper-authors b { color: var(--text); font-weight: 600; }
+  .paper-venue { margin: 0; font-size: 14px; color: var(--muted); }
+  .paper-note { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+  .paper-compact { padding: 12px 0; }
+  .paper-compact .paper-title { font-size: 15.5px; margin-bottom: 2px; }
+  .paper-compact .paper-venue { font-size: 13.5px; }
+  .paper-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .bib-copy.is-done { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 45%, transparent); }
+  .bib-view { margin-top: 8px; font-size: 12.5px; }
+  .bib-view summary { cursor: pointer; color: var(--muted); width: max-content; border-radius: 6px; }
+  .bib-view summary:hover { color: var(--text); }
+  .bib-view pre {
+    margin: 8px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--window); border: 1px solid var(--line);
+    font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+</style>
+
+<script>
+  async function copyText(text: string): Promise<boolean> {
+    try {
+      if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return true; }
+    } catch { /* fall through to the textarea fallback */ }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    ta.remove();
+    return ok;
+  }
+
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-copy-bib]')) {
+    const label = btn.querySelector<HTMLElement>('.bib-label')!;
+    let timer = 0;
+    btn.addEventListener('click', async () => {
+      const src = document.getElementById(btn.dataset.copyBib!);
+      const ok = await copyText(src?.textContent ?? '');
+      label.textContent = ok ? 'Copied' : 'Copy failed';
+      btn.classList.toggle('is-done', ok);
+      clearTimeout(timer);
+      timer = window.setTimeout(() => { label.textContent = 'Copy BibTeX'; btn.classList.remove('is-done'); }, 1500);
+    });
+  }
+</script>

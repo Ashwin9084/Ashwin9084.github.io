@@ -1,0 +1,58 @@
+---
+import Base from '../layouts/Base.astro';
+import PaperItem from '../components/PaperItem.astro';
+import StatusTag from '../components/StatusTag.astro';
+import { papers } from '../data/papers';
+import { site } from '../data/site';
+import { url } from '../data/display';
+
+const published = papers.filter((p) => p.status === 'published');
+const pending = papers.filter((p) => p.status !== 'published');
+---
+<Base
+  title="Papers · Ashwin Nair"
+  description="Publications by Ashwin Nair: cryo-ET structure discovery (Briefings in Bioinformatics 2025), ODG-CLIP (CVPR 2024) and GraphVL (ICVGIP 2024), with BibTeX."
+  active="papers"
+>
+  <header class="page-head">
+    <h1><em>Papers</em></h1>
+    <p class="lede">
+      Published work, with BibTeX you can copy. Also on
+      <a class="inline-link" href={site.links.scholar}>Google Scholar</a> <span class="todo">[[TODO: Scholar URL]]</span>.
+    </p>
+  </header>
+
+  <section aria-labelledby="pub-h">
+    <h2 id="pub-h" class="list-h">Published</h2>
+    <div class="paper-list">
+      {published.map((p) => <PaperItem paper={p} />)}
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="rev-h">
+    <h2 id="rev-h" class="list-h">Under review / in preparation</h2>
+    <ul class="pending">
+      {pending.map((p) => {
+        const proj = p.project ? url(`projects/${p.project}`) : undefined;
+        return (
+          <li>
+            <span class="pending-title">{proj ? <a href={proj}>{p.title}</a> : p.title}</span>
+            <span class="pending-venue">{p.venue}</span>
+            <StatusTag status={p.status} />
+          </li>
+        );
+      })}
+    </ul>
+  </section>
+</Base>
+
+<style>
+  .list-h { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; }
+  .paper-list { border-top: 1px solid var(--line); }
+  .pending { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .pending li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .pending-title { flex-basis: 100%; font-weight: 600; font-size: 15.5px; line-height: 1.4; }
+  .pending-title a { text-decoration: none; }
+  .pending-title a:hover { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+  .pending-venue { font-size: 14px; color: var(--muted); }
+</style>

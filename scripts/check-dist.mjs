@@ -1,0 +1,84 @@
+// Post-build checks on dist/. Run by `npm run check` (astro build && node scripts/check-dist.mjs).
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { JSDOM } from 'jsdom';
+
+const dist = fileURLToPath(new URL('../dist/', import.meta.url));
+const slugs = ['simulator', 'docking', 'surgtrack', 'freehand', 'prism', 'odgclip', 'discovery'];
+const required = ['index', 'projects/index', ...slugs.map((s) => `projects/${s}`), 'papers', 'lab', 'about'];
+const privateRepos = ['SurgTrack', 'Ultrasound_Simulation', 'freehand', 'prism', 'Orbital-Inspection-and-Docking-RL', 'RL-Docking',
+  'Ultrasound-Guidance', 'MedicalAnalysis', 'multitask-plant'];
+// The owner's two public addresses (approved for the site); any other address fails.
+const allowedEmails = ['ashwin9084yt@gmail.com', 'ashwinnair20@iisertvm.ac.in'];
+const banned = ['Written to Generalize', 'AAAI', 'credit its authors', 'credit to its authors'];
+
+const errors = [];
+const fail = (file, msg) => errors.push(`${file}: ${msg}`);
+
+function walk(dir, out = []) {
+  if (!existsSync(dir)) return out;
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) walk(p, out);
+    else if (p.endsWith('.html')) out.push(p);
+  }
+  return out;
+}
+
+const rel = (p) => relative(dist, p).split(sep).join('/');
+// A route like `papers` may be built as papers/index.html or papers.html; `projects/index` as projects/index.html.
+const candidates = (route) => [join(dist, `${route}.html`), join(dist, route, 'index.html')];
+
+// 1. required pages exist (dist/dev/** is not required, but is still scanned below)
+for (const r of required) {
+  if (!candidates(r).some(existsSync)) fail(r, 'page missing');
+}
+
+const files = walk(dist);
+if (files.length === 0) fail('dist', 'no HTML files (run astro build first)');
+
+for (const file of files) {
+  const name = rel(file);
+  const html = readFileSync(file, 'utf8');
+  const doc = new JSDOM(html).window.document;
+  const isDev = name.startsWith('dev/');
+
+  // 2. every [data-anim] has a sibling poster <img> with non-empty alt
+  for (const el of doc.querySelectorAll('[data-anim]')) {
+    const parent = el.parentElement;
+    const posters = parent ? [...parent.children].filter((c) => c !== el && c.tagName === 'IMG') : [];
+    if (posters.length === 0) fail(name, `[data-anim="${el.getAttribute('data-anim')}"] has no sibling poster <img>`);
+    for (const img of posters) if (!(img.getAttribute('alt') ?? '').trim()) fail(name, `poster for "${el.getAttribute('data-anim')}" has empty alt`);
+  }
+
+  // 3. no email, phone or private repo URL anywhere in the HTML
+  const emails = (html.match(/[\w.+-]+@[\w-]+\.[\w.]+/g) ?? [])
+    .filter((m) => !/\.(png|jpe?g|webp|avif|gif|svg)$/i.test(m))
+    .filter((m) => !allowedEmails.includes(m));
+  if (emails.length) fail(name, `email not on the allow-list: ${emails.slice(0, 3).join(', ')}`);
+  if (/\+\d[\d\s-]{9,}\d/.test(html)) fail(name, 'phone-like text');
+  if (html.includes('7304320308')) fail(name, 'phone number');
+  for (const r of privateRepos) {
+    if (new RegExp(`Ashwin9084/${r.replace(/[.]/g, '\\.')}(?![\\w.-])`, 'i').test(html)) fail(name, `private repo URL: ${r}`);
+  }
+  if (/tohnperfect\/(probe_action_recognizer|probe_pose_from_apriltags)/i.test(html)) fail(name, 'private tohnperfect repo URL');
+  if (/realclimbingroutes\.com/i.test(html)) fail(name, 'private climbing site URL');
+
+  // 4. banned strings
+  for (const b of banned) if (html.includes(b)) fail(name, `banned text "${b}"`);
+
+  // 5. one <h1>, a meta description, lang="en" (dev pages too, except the lang rule is universal)
+  const h1 = doc.querySelectorAll('h1').length;
+  if (h1 !== 1) fail(name, `${h1} <h1> elements (want 1)`);
+  const desc = doc.querySelector('meta[name="description"]')?.getAttribute('content') ?? '';
+  if (!desc.trim()) fail(name, 'missing <meta name="description">');
+  if (doc.documentElement.getAttribute('lang') !== 'en') fail(name, 'missing lang="en"');
+  if (!isDev && !doc.querySelector('meta[property="og:title"]')) fail(name, 'missing og:title');
+}
+
+if (errors.length) {
+  console.error(`check-dist: ${errors.length} problem(s)\n  ` + errors.join('\n  '));
+  process.exit(1);
+}
+console.log(`check-dist: OK (${files.length} HTML files, ${required.length} required pages)`);

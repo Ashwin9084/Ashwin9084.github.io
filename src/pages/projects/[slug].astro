@@ -1,0 +1,159 @@
+---
+import Base from '../../layouts/Base.astro';
+import AnimSlot from '../../components/AnimSlot.astro';
+import StatusTag from '../../components/StatusTag.astro';
+import ResultStat from '../../components/ResultStat.astro';
+import PaperItem from '../../components/PaperItem.astro';
+import { projects } from '../../data/projects';
+import { papers } from '../../data/papers';
+import type { Project } from '../../data/types';
+import { iconAlt, isTodo, poster, url } from '../../data/display';
+
+export function getStaticPaths() {
+  return projects.filter((p) => p.featured).map((p) => ({ params: { slug: p.slug }, props: { project: p } }));
+}
+
+const { project: p } = Astro.props as { project: Project };
+const ordered = projects.filter((x) => x.featured).sort((a, b) => a.order - b.order);
+const i = ordered.findIndex((x) => x.slug === p.slug);
+const prev = ordered[(i - 1 + ordered.length) % ordered.length];
+const next = ordered[(i + 1) % ordered.length];
+
+const pending = p.statuses.includes('under-review') || p.statuses.includes('in-preparation');
+// Under-review work shows no method internals; the simulator's user-facing bullets are the one exception.
+const showHow = p.how.length > 0 && (!pending || p.slug === 'simulator');
+const related = papers.filter((x) => x.project === p.slug && x.status === 'published');
+const chapterTitle = (t: string) => t.replace(/^Chapter \d+:\s*/, '');
+---
+<Base title={`${p.title} · Ashwin Nair`} description={p.hook} active="projects">
+  <a class="back" href={url('projects')}>All projects</a>
+  <header class="proj-head">
+    <h1>{p.title}</h1>
+    <p class="lede">{p.hook}</p>
+    <div class="proj-meta">
+      <div class="status-tags">{p.statuses.map((s) => <StatusTag status={s} />)}</div>
+      {p.affiliation && <span class:list={['proj-aff', { todo: isTodo(p.affiliation) }]}>{p.affiliation}</span>}
+    </div>
+  </header>
+
+  {p.icon && (
+    <div class="proj-figure">
+      <AnimSlot id={p.icon} poster={poster(p.icon, 'light')} posterDark={poster(p.icon, 'dark')} alt={iconAlt[p.icon]} ratio="9 / 5" eager />
+    </div>
+  )}
+
+  <section class="section proj-sec" aria-labelledby="ov-h">
+    <h2 id="ov-h">The <em>problem</em></h2>
+    <div class="prose"><p>{p.summary}</p></div>
+  </section>
+
+  {showHow && (
+    <section class="section proj-sec" aria-labelledby="how-h">
+      <h2 id="how-h">How it <em>works</em></h2>
+      <ul class="how">{p.how.map((h) => <li>{h}</li>)}</ul>
+    </section>
+  )}
+
+  {p.chapters && p.chapters.length > 0 && (
+    <section class="section proj-sec" aria-labelledby="ch-h">
+      <h2 id="ch-h">The <em>chapters</em></h2>
+      <ol class="chapters">
+        {p.chapters.map((c, n) => {
+          const soon = !c.link && c.results.length === 0;
+          return (
+            <li class:list={['chapter', { 'is-soon': soon }]}>
+              <span class="ch-num" aria-hidden="true">{n + 1}</span>
+              <div class="ch-body">
+                <h3><span class="sr-only">Chapter {n + 1}: </span>{chapterTitle(c.title)}{soon && <span class="ch-soon">Coming soon</span>}</h3>
+                <p>{c.body}</p>
+                {c.results.length > 0 && (
+                  <div class="ch-results">{c.results.map((r) => <ResultStat result={r} size="sm" source />)}</div>
+                )}
+                {c.link && <a class="mini-link" href={c.link.href} rel="noopener">{c.link.label} for chapter {n + 1}</a>}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  )}
+
+  <section class="section proj-sec" aria-labelledby="res-h">
+    <h2 id="res-h"><em>Results</em></h2>
+    <div class="stat-grid">
+      {p.results.map((r) => <ResultStat result={r} source />)}
+    </div>
+  </section>
+
+  <section class="section proj-sec" aria-labelledby="more-h">
+    <h2 id="more-h">Links and <em>credits</em></h2>
+    {p.links.length > 0 ? (
+      <div class="proj-links">{p.links.map((l) => <a class="mini-link" href={l.href} rel="noopener">{l.label}</a>)}</div>
+    ) : (
+      <p class="section-note">{pending ? 'Code and paper will be linked once the work is public.' : 'No public links yet.'}</p>
+    )}
+    <p class="stack"><span>Built with</span> {p.stack.join(' · ')}</p>
+    {p.credits && <p class="credit-note"><b>Credit</b>{p.credits}</p>}
+  </section>
+
+  {related.length > 0 && (
+    <section class="section proj-sec" aria-labelledby="pap-h">
+      <h2 id="pap-h">{related.length > 1 ? 'Papers' : 'Paper'} <em>and BibTeX</em></h2>
+      {related.map((x) => <PaperItem paper={x} />)}
+    </section>
+  )}
+
+  <nav class="proj-nav" aria-label="More projects">
+    <a href={url(`projects/${prev.slug}`)} class="pn pn-prev"><small>Previous</small><span>{prev.title}</span></a>
+    <a href={url(`projects/${next.slug}`)} class="pn pn-next"><small>Next</small><span>{next.title}</span></a>
+  </nav>
+</Base>
+
+<style>
+  .proj-head h1 { font-size: clamp(32px, 7vw, 44px); margin-bottom: 10px; }
+  .proj-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 16px; }
+  .proj-aff { font-size: 13px; color: var(--muted); }
+  .proj-figure {
+    margin-top: 28px; border-radius: 20px; overflow: hidden; background: var(--window); border: 1px solid var(--line);
+  }
+  .proj-sec { margin-top: 56px; }
+  .proj-sec h2 { font-size: 24px; }
+  .prose { font-size: 16px; }
+  .how { margin: 0; padding: 0; list-style: none; counter-reset: how; display: grid; gap: 10px; }
+  .how li { position: relative; padding-left: 34px; font-size: 15px; line-height: 1.6; }
+  .how li::before {
+    counter-increment: how; content: counter(how); position: absolute; left: 0; top: 2px;
+    width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 11.5px; font-weight: 600; color: var(--primary); border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+  }
+  .chapters { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .chapter { position: relative; display: grid; grid-template-columns: 34px 1fr; gap: 14px; padding-bottom: 26px; }
+  .chapter:not(:last-child)::before {
+    content: ''; position: absolute; left: 16.5px; top: 36px; bottom: 4px; width: 1px; background: var(--line);
+  }
+  .ch-num {
+    width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 14px;
+    color: var(--page); background: var(--primary);
+  }
+  .ch-body h3 { font-size: 17px; font-weight: 600; margin: 5px 0 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .ch-body p { margin: 0 0 12px; font-size: 14.5px; color: var(--muted); line-height: 1.6; }
+  .ch-results { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); margin-bottom: 12px; }
+  .chapter.is-soon .ch-num { background: none; color: var(--muted); border: 1px dashed color-mix(in srgb, var(--text) 30%, var(--page)); }
+  .chapter.is-soon h3 { color: var(--muted); }
+  .ch-soon { font-size: 11px; font-weight: 500; padding: 4px 8px; border-radius: 999px; border: 1px dashed var(--line); color: var(--muted); }
+  .proj-links { display: flex; flex-wrap: wrap; gap: 6px; }
+  .stack { margin: 16px 0 0; font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+  .stack span { color: var(--text); font-weight: 500; margin-right: 4px; }
+  .proj-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 72px; }
+  .pn {
+    display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line);
+    text-decoration: none; transition: border-color .2s, transform .2s; min-width: 0;
+  }
+  .pn:hover { border-color: color-mix(in srgb, var(--text) 28%, var(--page)); transform: translateY(-2px); }
+  .pn small { font-size: 12px; color: var(--muted); }
+  .pn small::before { content: '← '; }
+  .pn-next { text-align: right; }
+  .pn-next small::before { content: ''; }
+  .pn-next small::after { content: ' →'; }
+  .pn span { font-weight: 600; font-size: 14.5px; overflow-wrap: anywhere; }
+</style>

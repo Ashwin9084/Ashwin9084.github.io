@@ -35,7 +35,7 @@ export const projects: Project[] = [
     title: 'Spacecraft docking with RL',
     hook: 'Teaching a spacecraft to dock with a tumbling target, safely, and testing it against textbook controllers.',
     summary:
-      'One project in four chapters: build the orbital physics, dock with classical controllers, learn control with reinforcement learning, then add safety rules and a tumbling target in full 6-DoF. Each chapter ends on an open problem that the next one picks up. Uses SCoCaT (credit its authors) for the constrained-RL step.',
+      'One project in four chapters: build the orbital physics, dock with classical controllers, learn control with reinforcement learning, then add safety rules and a tumbling target in full 6-DoF. Each chapter ends on an open problem that the next one picks up. The constrained-RL step uses SCoCaT, a method from another lab (credited in the repository).',
     how: [
       'Chapter 1 builds relative orbital dynamics from the equations up and compares LQR with a constrained MPC.',
       'Chapter 2 writes PPO and SAC from scratch and races them against LQR and MPC on the same 100 starts and faults.',
@@ -49,7 +49,7 @@ export const projects: Project[] = [
       { value: '98 ± 2%', label: 'docked by PPO + SCoCaT on a still target, using 13 cm/s of fuel (less than any classical controller)', source: '6-DoF-Orbital-Docking README, 3 seeds' },
     ],
     stack: ['Python', 'PyTorch', 'Gymnasium', 'MuJoCo', 'cvxpy + Clarabel', 'NumPy/SciPy', 'uv'],
-    credits: 'Uses SCoCaT (Arora et al.), a method from another lab; credit to its authors.',
+    credits: 'Uses SCoCaT (Arora et al.), a constrained-RL method from another lab, credited in the repository.',
     statuses: ['open-source'],
     links: [
       { label: 'Ch. 1 code', href: 'https://github.com/Ashwin9084/Spacecraft-Docking-Control' },

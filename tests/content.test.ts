@@ -24,6 +24,7 @@ function hrefs(v: unknown, out: string[] = []): string[] {
   return out;
 }
 const all = strings(files);
+const allowedEmails = ['ashwin9084yt@gmail.com', 'ashwinnair20@iisertvm.ac.in'];
 
 const order = ['simulator', 'docking', 'surgtrack', 'freehand', 'prism', 'odgclip', 'discovery'];
 const bySlug = (s: string) => projects.find((p) => p.slug === s)!;
@@ -66,7 +67,7 @@ describe('safety', () => {
   });
   it('no email or phone', () => {
     for (const s of all) {
-      expect(/[\w.+-]+@[\w-]+\.[\w.]+/.test(s), s).toBe(false);
+      for (const m of s.match(/[\w.+-]+@[\w-]+\.[\w.]+/g) ?? []) expect(allowedEmails, s).toContain(m);
       expect(/\+\d[\d\s-]{9,}\d/.test(s), s).toBe(false);
       expect(s.includes('7304320308'), s).toBe(false);
     }
@@ -78,7 +79,7 @@ describe('safety', () => {
     }
   });
   it('contact placeholders', () => {
-    expect(site.email).toBe('TODO_EMAIL');
+    expect(site.emails).toEqual(['ashwin9084yt@gmail.com', 'ashwinnair20@iisertvm.ac.in']);
     expect(site.now).toBe('Reinforcement learning for spacecraft docking');
   });
 });

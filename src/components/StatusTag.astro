@@ -1,0 +1,25 @@
+---
+import type { Status } from '../data/types';
+import { statusLabel } from '../data/display';
+
+interface Props { status: Status }
+const { status } = Astro.props;
+const tone = status === 'live-demo' ? 'live' : status === 'under-review' || status === 'in-preparation' || status === 'coming-soon' ? 'pending' : 'plain';
+---
+<span class:list={['status-tag', `is-${tone}`]}>{tone === 'live' && <i aria-hidden="true"></i>}{statusLabel[status]}</span>
+
+<style is:global>
+  .status-tag {
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    font-size: 11.5px; line-height: 1; padding: 5px 9px; border-radius: 999px;
+    color: var(--muted); border: 1px solid var(--line); background: color-mix(in srgb, var(--page) 60%, transparent);
+  }
+  .status-tag.is-live { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 35%, transparent); }
+  .status-tag.is-live i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .status-tag.is-pending {
+    color: color-mix(in srgb, var(--accent) 72%, var(--text));
+    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+  :root[data-theme='dark'] .status-tag.is-pending { color: var(--accent); }
+  .status-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+</style>

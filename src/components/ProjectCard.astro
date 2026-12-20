@@ -1,0 +1,50 @@
+---
+import type { Project } from '../data/types';
+import AnimSlot from './AnimSlot.astro';
+import StatusTag from './StatusTag.astro';
+import { iconAlt, poster, url } from '../data/display';
+
+interface Props { project: Project; headingLevel?: 'h2' | 'h3' }
+const { project: p, headingLevel = 'h3' } = Astro.props;
+const href = url(`projects/${p.slug}`);
+const first = p.results[0];
+const H = headingLevel;
+---
+<article class="pcard">
+  <div class="pcard-media">
+    {p.icon && (
+      <AnimSlot id={p.icon} poster={poster(p.icon, 'light')} posterDark={poster(p.icon, 'dark')} alt={iconAlt[p.icon]} ratio="16 / 10" href={href} />
+    )}
+  </div>
+  <div class="pcard-body">
+    <H class="pcard-title"><a href={href}>{p.title}</a></H>
+    <p class="pcard-hook">{p.hook}</p>
+    {first && <p class="pcard-result"><b>{first.value}</b> {first.label}</p>}
+    <div class="status-tags">{p.statuses.map((s) => <StatusTag status={s} />)}</div>
+  </div>
+</article>
+
+<style is:global>
+  .pcard {
+    display: flex; flex-direction: column; min-width: 0;
+    border: 1px solid var(--line); border-radius: 22px; padding: 8px;
+    background: color-mix(in srgb, var(--window) 55%, var(--page));
+    transition: transform .25s cubic-bezier(.3,.7,.2,1), box-shadow .25s, border-color .25s;
+  }
+  .pcard:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--text) 20%, var(--page));
+    box-shadow: 0 14px 34px -16px color-mix(in srgb, var(--text) 30%, transparent);
+  }
+  .pcard-media { border-radius: 15px; overflow: hidden; background: var(--window); }
+  .pcard-body { display: flex; flex-direction: column; gap: 8px; padding: 12px 10px 8px; flex: 1; }
+  .pcard-title { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+  .pcard-title a { text-decoration: none; }
+  .pcard-title a:hover { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+  .pcard-hook { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .pcard-result { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+  .pcard-result b { color: var(--text); font-weight: 600; font-size: 15px; }
+  .pcard .status-tags { margin-top: auto; padding-top: 4px; }
+  .pcard-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @media (min-width: 640px) { .pcard-grid { grid-template-columns: 1fr 1fr; } }
+</style>
