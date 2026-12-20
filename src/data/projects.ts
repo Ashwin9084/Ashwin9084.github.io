@@ -3,7 +3,7 @@ import type { Project } from './types';
 export const projects: Project[] = [
   {
     slug: 'simulator',
-    title: 'Ultrasound scanning simulator',
+    title: 'Ultrasound simulation',
     hook: 'A real-time ultrasound simulator with a Gaussian-splatted 3D torso, a probe tracked to the millimetre, and ultrasound rendered from real patient CT.',
     summary: 'A live ultrasound trainer built from everyday parts, just a 3D-printed mock probe, two webcams and a CPR training torso. The torso is reconstructed into 3D with Gaussian splatting, the probe is tracked inside that 3D space to millimetre-level precision, and the ultrasound it would see there is rendered in real time from CT scans of real patients. There is a public live demo, and the paper is under review.',
     why: 'Learning ultrasound takes hours of hands-on scanning, but machines, patients and supervisors are scarce and high-fidelity simulators are expensive. Because the torso lives in a Gaussian-splatted 3D scene and the anatomy comes from patient CT, cheap printable parts can still give realistic, anatomically grounded practice in any classroom.',
@@ -33,7 +33,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'docking',
-    title: 'Orbital inspection and docking with RL',
+    title: 'Orbital inspection and docking',
     hook: 'Reinforcement learning that flies a spacecraft around a target, inspects every face of it with a camera, and then docks.',
     summary: 'One project in four chapters, each ending on an open problem that the next one picks up. I built the orbital physics, docked with classical controllers, learned control with reinforcement learning, moved to full 6-DoF with a tumbling target, and finally taught a chaser to fly around the target, look at all of it with its camera, and dock.',
     why: 'Before a spacecraft can be serviced, refuelled or cleaned up, someone has to fly up to it, see what state it is in, and dock without touching anything they should not. There is no room for error, the fuel is limited, and the target may be tumbling. Learning when RL can be trusted for this, and when classical control still wins, is what makes it usable for real missions.',
