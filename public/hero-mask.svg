@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 480" preserveAspectRatio="none">
+  <!-- Hero edge: a watercolour wash with ragged, brushed borders (alpha mask, white = visible). -->
+  <filter id="b" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="2" seed="7" result="big"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.09 0.16" numOctaves="3" seed="3" result="fine"/>
+    <feDisplacementMap in="SourceGraphic" in2="big" scale="46" xChannelSelector="R" yChannelSelector="G" result="d1"/>
+    <feDisplacementMap in="d1" in2="fine" scale="16" xChannelSelector="G" yChannelSelector="R" result="d2"/>
+    <feGaussianBlur in="d2" stdDeviation="7"/>
+  </filter>
+  <g filter="url(#b)" fill="#fff">
+    <rect x="44" y="40" width="912" height="400" rx="26"/>
+  </g>
+  <g filter="url(#b)" fill="#fff" opacity=".45">
+    <rect x="26" y="24" width="948" height="432" rx="30"/>
+  </g>
+</svg>

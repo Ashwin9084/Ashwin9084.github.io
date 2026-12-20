@@ -5,12 +5,12 @@ import AnimSlot from './AnimSlot.astro';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 <section class="hero" aria-label="A quiet scene">
-  <div class="hero-window">
+  <div class="hero-window" style={`--hero-mask: url(${base}hero-mask.svg)`}>
     <AnimSlot
       id="hero"
       poster={`${base}posters/rooftop-light.svg`}
       posterDark={`${base}posters/rooftop-dark.svg`}
-      alt="A colourful illustration of a hospital roof where a small orange tabby cat sits on a lookout platform, watching a dish track a satellite across the sky above a meadow of swaying flowers"
+      alt="A colourful illustration of a hospital roof where a small black cat in a red cap sits on a lookout platform, watching a dish track a satellite across the sky above a meadow of swaying flowers"
       ratio="1020 / 486"
       eager
     />
@@ -34,29 +34,23 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   .hero { margin: 0; }
   .hero-window {
     position: relative;
-    border-radius: 18px;
     background-color: var(--window);
-    /* Feathered picture-window edge: fades into the page instead of a hard frame. */
-    -webkit-mask-image:
-      linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%),
-      linear-gradient(to bottom, transparent 0, #000 13%, #000 87%, transparent 100%);
-    -webkit-mask-composite: source-in;
-    mask-image:
-      linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%),
-      linear-gradient(to bottom, transparent 0, #000 13%, #000 87%, transparent 100%);
-    mask-composite: intersect;
+    /* Painterly edge: a static watercolour wash with ragged, brushed borders
+       (public/hero-mask.svg, an alpha mask) that fades into the page. */
+    -webkit-mask: var(--hero-mask) center / 100% 100% no-repeat;
+    mask: var(--hero-mask) center / 100% 100% no-repeat;
     transition: background-color .3s;
   }
-  /* cat: x 520..561, y 136..194 in the 0 -86 1020 486 viewBox (hit area a little larger) */
+  /* cat (with cap): x 509..577, y 102..194 in the 0 -86 1020 486 viewBox */
   .cat-pet {
-    position: absolute; left: 50.7%; top: 45.3%; width: 4.8%; height: 12.8%;
+    position: absolute; left: 49.9%; top: 38.7%; width: 6.6%; height: 19%;
     min-width: 28px; min-height: 28px;
     padding: 0; border: 0; border-radius: 10px; background: transparent; cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
   .cat-pet:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .purr-bubble {
-    position: absolute; left: 52.9%; bottom: 55%;
+    position: absolute; left: 53%; bottom: 62.5%;
     transform: translateX(-50%);
     padding: .28em .7em .32em; border-radius: 999px;
     background: #fffdf8; color: #3a2a24; box-shadow: 0 2px 8px rgba(40, 30, 60, .18);

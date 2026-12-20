@@ -1,4 +1,4 @@
-// The rooftop cat: an original, soft and round "kawaii sticker" orange tabby,
+// The rooftop cat: an original, soft and round "kawaii sticker" black cat in a cap,
 // drawn as vector shapes (clean dark-brown outline, one shade, one highlight).
 // It sits facing the viewer on the ledge: big round head, large shiny eyes,
 // a tiny nose and "w" mouth, a round body and a fluffy tail curling up beside it.
@@ -14,15 +14,19 @@
 export type CatTheme = 'light' | 'dark';
 
 export const CAT_PALETTE: Record<CatTheme, Record<string, string>> = {
+  // A black cat: near-black fur, a cool grey outline that doubles as a sheen, bright
+  // green-gold eyes (catWhite is the iris disc, catEye the pupil) and pink accents.
   light: {
-    catFur: '#f4a650', catShade: '#d98238', catHi: '#ffd7a3', catCream: '#fff5e6', catCreamSh: '#efd6b8',
-    catLine: '#5a3220', catStripe: '#c56a26', catPink: '#f79aa3', catEye: '#2b1d1a', catIris: '#8a5a2e',
-    catWhite: '#fffdf7', catGlint: '#ffffff', catRim: '#ffffff',
+    catFur: '#1f1e25', catShade: '#0f0e13', catHi: '#7d7b8e', catCream: '#2d2c35', catCreamSh: '#5a5868',
+    catLine: '#5b5a6e', catStripe: '#16151b', catPink: '#f59aaa', catEye: '#120f16', catIris: '#fff09a',
+    catWhite: '#c9dc4a', catGlint: '#ffffff', catRim: '#c8cde0', catSmile: '#a9a7ba',
+    catCap: '#e0473b', catCapSh: '#a8302b', catCapHi: '#ff8a70', catCapLine: '#5a1f1f',
   },
   dark: {
-    catFur: '#dd9152', catShade: '#ad6640', catHi: '#f5c28f', catCream: '#efe4d8', catCreamSh: '#c9b7b2',
-    catLine: '#3a2230', catStripe: '#9c5530', catPink: '#e68e9c', catEye: '#1d1522', catIris: '#6f5a8a',
-    catWhite: '#eef0f8', catGlint: '#ffffff', catRim: '#bcd0ff',
+    catFur: '#1b1a20', catShade: '#0c0b10', catHi: '#7f86a8', catCream: '#2a2933', catCreamSh: '#5d6080',
+    catLine: '#6d7194', catStripe: '#131218', catPink: '#e98ea0', catEye: '#0e0c13', catIris: '#fff4a8',
+    catWhite: '#d3e65a', catGlint: '#ffffff', catRim: '#bcd0ff', catSmile: '#b2b7d6',
+    catCap: '#d8463e', catCapSh: '#9c2d2e', catCapHi: '#ff8f7a', catCapLine: '#3a1420',
   },
 };
 
@@ -89,11 +93,18 @@ export function catMarkup(): string {
 <path data-f="catHi" fill-opacity=".85" d="M-13 -55C-8 -57.8 -2 -58.4 3 -57.8C-2.6 -56.8 -8 -56 -13 -55Z"/>
 <path data-s="catStripe" stroke-width="2" d="M-4 -59L-3.2 -54.4M0 -59.4V-54.6M4 -59L3.2 -54.4"/>
 <path data-r="catRim" data-s="catRim" stroke-opacity=".5" stroke-width="1" display="none" d="M4 -58.6C11 -57.8 17.6 -53.6 20.2 -46"/>
+<g transform="rotate(-9 0 -60)">
+<path data-f="catCapSh" data-s="catCapLine" stroke-width="1" d="M3 -58.6C9 -59.4 15 -58.8 18.6 -57.2C17.8 -55.6 12 -55.4 5 -56.6Z"/>
+<path data-f="catCap" data-s="catCapLine" stroke-width="1.05" d="M-10.5 -57.4C-11 -64.6 -6 -69.6 0 -69.6C6 -69.6 11 -64.6 10.5 -57.4C4 -58.8 -4 -58.8 -10.5 -57.4Z"/>
+<path data-s="catCapSh" stroke-opacity=".7" stroke-width=".7" d="M0 -69.4V-58.6M-5.6 -67.4C-6.6 -64 -6.6 -61 -6 -58.4M5.6 -67.4C6.6 -64 6.6 -61 6 -58.4"/>
+<path data-f="catCapHi" fill-opacity=".75" d="M-8.4 -61C-8.6 -65 -5.6 -68 -2.4 -68.6C-5.2 -66.6 -7 -64 -8.4 -61Z"/>
+<circle data-f="catCapSh" data-s="catCapLine" stroke-width=".6" cy="-69.8" r="1.25"/>
+</g>
 <g data-r="catFace">
 <path data-s="catStripe" stroke-width="1.7" d="M-21.2 -43h3.2M-21 -39.6h2.8M21.2 -43h-3.2M21 -39.6h-2.8"/>
 <ellipse data-f="catCream" cx="0" cy="-32.6" rx="6.2" ry="3.9"/>
 <g data-r="catEyes">${eye(0)}${eye(1)}</g>
-<path data-r="catHappy" data-s="catEye" stroke-width="1.7" display="none" d="M-11.6 -40.4q3 -3.8 6 0M5.6 -40.4q3 -3.8 6 0"/>
+<path data-r="catHappy" data-s="catSmile" stroke-width="1.7" display="none" d="M-11.6 -40.4q3 -3.8 6 0M5.6 -40.4q3 -3.8 6 0"/>
 <ellipse data-f="catPink" fill-opacity=".5" cx="-14.6" cy="-33.8" rx="3.1" ry="1.7"/>
 <ellipse data-f="catPink" fill-opacity=".5" cx="14.6" cy="-33.8" rx="3.1" ry="1.7"/>
 <path data-f="catPink" data-s="catLine" stroke-width=".6" d="M-1.5 -35.4h3l-1.5 1.7Z"/>
