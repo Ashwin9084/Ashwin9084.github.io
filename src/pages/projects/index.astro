@@ -29,7 +29,7 @@ const featured = projects.filter((p) => p.featured).sort((a, b) => a.order - b.o
       <h2 id="lab-h">From the <em>lab</em></h2>
       <a class="more" href={url('lab')}>Lab notebook</a>
     </div>
-    <p class="section-note">RL and ML implemented from scratch, mostly following UC Berkeley CS 285.</p>
+    <p class="section-note">RL and ML implemented from scratch; the deep-RL ones are inspired by UC Berkeley CS 285.</p>
     <div class="lab-grid">
       {labItems.map((l) => <LabCard item={l} />)}
     </div>

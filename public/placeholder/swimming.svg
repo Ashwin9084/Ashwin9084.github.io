@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" role="img" aria-label="Swimming photo placeholder">
 <rect x="14" y="14" width="372" height="472" rx="22" fill="none" stroke="#8C90A0" stroke-opacity=".45" stroke-dasharray="6 8" stroke-width="2"/>
 <g fill="none" stroke="#8C90A0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="150" cy="170" r="16"/><path d="M166 168 C200 150 240 140 270 150"/><path d="M120 178 C 100 150 110 120 140 110"/><path d="M70 215 q20 -14 40 0 t40 0 t40 0 t40 0 t40 0 t40 0" stroke="#E0674B"/><path d="M70 250 q20 -14 40 0 t40 0 t40 0 t40 0 t40 0 t40 0"/><path d="M70 285 q20 -14 40 0 t40 0 t40 0 t40 0 t40 0 t40 0" opacity=".5"/></g>
-<text x="200" y="400" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="26" font-weight="600" fill="#8C90A0">Swimming</text>
-<text x="200" y="436" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="17" fill="#8C90A0" letter-spacing="1.5">PHOTO COMING</text>
+<text x="200" y="420" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="17" fill="#8C90A0" letter-spacing="1.5">PHOTO COMING</text>
 </svg>

@@ -1,12 +1,17 @@
 ---
 import { site } from '../data/site';
+const others = [
+  { label: 'Scholar', href: site.links.scholar },
+  { label: 'LinkedIn', href: site.links.linkedin },
+];
 ---
 <footer class="site-footer">
   <div class="links">
     <a href={`mailto:${site.emails[0]}`}>Say hello</a>
-    <a href="https://github.com/Ashwin9084" rel="me noopener">GitHub</a>
-    <a href="TODO_SCHOLAR">Scholar <span class="todo">[[TODO: Scholar URL]]</span></a>
-    <a href="TODO_LINKEDIN">LinkedIn <span class="todo">[[TODO: LinkedIn URL]]</span></a>
+    <a href={site.links.github} rel="me noopener">GitHub</a>
+    {others.map((o) => o.href.startsWith('http')
+      ? <a href={o.href} rel="me noopener">{o.label}</a>
+      : <span class="pending">{o.label} <span class="todo">[[TODO: {o.label} URL]]</span></span>)}
   </div>
   <span class="clock" id="clock" aria-live="off"></span>
 </footer>

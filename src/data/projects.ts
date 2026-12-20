@@ -134,7 +134,7 @@ export const projects: Project[] = [
       "Sweeping a normal 2D probe over the body can build a 3D picture, but only if the probe's path is known. Trackerless methods estimate the path from the images, and small errors add up until the reconstruction drifts. freehand reduces that drift by combining several motion estimates that make different mistakes. Status: under review at IPMI 2027.",
     how: ['Several independent motion estimates, including from the sweep played backwards, are fused by a pose graph into one trajectory.'],
     results: [
-      { value: '4.58 vs 4.93 mm', label: 'lower mean error than DualTrack on the TUS-REC2024 public test (4.58 vs 4.93 mm), not statistically separable on three subjects', source: 'IPMI 2027 submission abstract (under review)' },
+      { value: '4.58 vs 4.93 mm', label: 'lower mean error than DualTrack on the TUS-REC2024 public test, not statistically separable on three subjects', source: 'IPMI 2027 submission abstract (under review)' },
       { value: '9.7%', label: 'lower error on HIGH-11, a cohort of 11 subjects selected because DualTrack does worst on them', source: 'IPMI 2027 submission abstract (under review)' },
     ],
     stack: ['PyTorch', 'Pose-graph optimisation', 'TUS-REC2024 forearm benchmark'],

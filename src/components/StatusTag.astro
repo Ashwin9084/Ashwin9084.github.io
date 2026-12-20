@@ -17,9 +17,8 @@ const tone = status === 'live-demo' ? 'live' : status === 'under-review' || stat
   .status-tag.is-live { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 35%, transparent); }
   .status-tag.is-live i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   .status-tag.is-pending {
-    color: color-mix(in srgb, var(--accent) 72%, var(--text));
+    color: var(--accent-ink);
     border-color: color-mix(in srgb, var(--accent) 40%, transparent);
   }
-  :root[data-theme='dark'] .status-tag.is-pending { color: var(--accent); }
   .status-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 </style>

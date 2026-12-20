@@ -14,6 +14,7 @@ const allowedEmails = ['ashwin9084yt@gmail.com', 'ashwinnair20@iisertvm.ac.in'];
 const banned = ['Written to Generalize', 'AAAI', 'credit its authors', 'credit to its authors'];
 
 const errors = [];
+let contactHtml = '';
 const fail = (file, msg) => errors.push(`${file}: ${msg}`);
 
 function walk(dir, out = []) {
@@ -65,6 +66,22 @@ for (const file of files) {
   if (/tohnperfect\/(probe_action_recognizer|probe_pose_from_apriltags)/i.test(html)) fail(name, 'private tohnperfect repo URL');
   if (/realclimbingroutes\.com/i.test(html)) fail(name, 'private climbing site URL');
 
+  // 3b. no placeholder hrefs (TODO_SCHOLAR etc. must render as non-links until real URLs exist)
+  for (const a of doc.querySelectorAll('[href]')) {
+    if (/^\s*TODO_/i.test(a.getAttribute('href') ?? '')) fail(name, `placeholder href "${a.getAttribute('href')}"`);
+  }
+
+  // 3c. the home page and projects index show all 7 animated project icons (home also has the hero)
+  if (name === 'index.html' || name === 'projects/index.html') {
+    const ids = [...doc.querySelectorAll('[data-anim]')].map((e) => e.getAttribute('data-anim'));
+    const proj = ids.filter((id) => slugs.includes(id));
+    if (proj.length !== 7 || new Set(proj).size !== 7) fail(name, `want 7 distinct project [data-anim] slots, got ${proj.length} (${proj.join(', ')})`);
+    if (name === 'index.html' && !ids.includes('hero')) fail(name, 'hero [data-anim] slot missing');
+    const extra = ids.filter((id) => !slugs.includes(id) && id !== 'hero');
+    if (extra.length) fail(name, `unexpected [data-anim] ids: ${extra.join(', ')}`);
+  }
+  if (name === 'index.html' || name === 'about/index.html') contactHtml += html;
+
   // 4. banned strings
   for (const b of banned) if (html.includes(b)) fail(name, `banned text "${b}"`);
 
@@ -76,6 +93,9 @@ for (const file of files) {
   if (doc.documentElement.getAttribute('lang') !== 'en') fail(name, 'missing lang="en"');
   if (!isDev && !doc.querySelector('meta[property="og:title"]')) fail(name, 'missing og:title');
 }
+
+// 6. both public emails are reachable from Home or About
+for (const e of allowedEmails) if (!contactHtml.includes(`mailto:${e}`)) fail('index/about', `public email ${e} not linked`);
 
 if (errors.length) {
   console.error(`check-dist: ${errors.length} problem(s)\n  ` + errors.join('\n  '));

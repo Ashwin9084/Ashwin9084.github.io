@@ -10,6 +10,7 @@ export const labItems: LabItem[] = [
     ],
     link: { label: 'Code', href: 'https://github.com/Ashwin9084/DQN-and-SAC' },
     media: 'results/media/HalfCheetah-v4_sac_sd1.gif',
+    credit: 'Inspired by UC Berkeley CS 285.',
   },
   {
     title: 'Policy Gradients',
@@ -20,6 +21,7 @@ export const labItems: LabItem[] = [
     ],
     link: { label: 'Code', href: 'https://github.com/Ashwin9084/Policy-Gradients' },
     media: 'results/media/LunarLander-v2_lunar_lambda0.99.gif',
+    credit: 'Inspired by UC Berkeley CS 285.',
   },
   {
     title: 'Imitation learning: flow matching vs MSE',
@@ -29,6 +31,7 @@ export const labItems: LabItem[] = [
     ],
     link: { label: 'Code', href: 'https://github.com/Ashwin9084/Imitation-Learning' },
     media: 'results/media/mse_vs_flow_seed3.gif',
+    credit: 'Inspired by UC Berkeley CS 285.',
   },
   {
     title: 'Gridworld: value iteration vs Q-learning',

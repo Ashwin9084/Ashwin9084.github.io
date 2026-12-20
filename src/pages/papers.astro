@@ -17,8 +17,7 @@ const pending = papers.filter((p) => p.status !== 'published');
   <header class="page-head">
     <h1><em>Papers</em></h1>
     <p class="lede">
-      Published work, with BibTeX you can copy. Also on
-      <a class="inline-link" href={site.links.scholar}>Google Scholar</a> <span class="todo">[[TODO: Scholar URL]]</span>.
+      Published work, with BibTeX you can copy. Also on {site.links.scholar.startsWith('http') ? <a class="inline-link" href={site.links.scholar} rel="me noopener">Google Scholar</a> : <Fragment>Google Scholar <span class="todo">[[TODO: Scholar URL]]</span></Fragment>}.
     </p>
   </header>
 

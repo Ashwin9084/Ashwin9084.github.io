@@ -5,7 +5,10 @@
   --secondary: #B8B0A0;
   --accent: #E0674B;
   --text: #1C1B19;
-  --muted: color-mix(in srgb, var(--text) 62%, var(--page));
+  /* 70% keeps small muted text >= 5:1 on page, window, chip and card backgrounds (AA). */
+  --muted: color-mix(in srgb, var(--text) 70%, var(--page));
+  /* Accent as text: darkened toward --text so small labels stay >= 4.8:1 by day. */
+  --accent-ink: color-mix(in srgb, var(--accent) 60%, var(--text));
   --line: color-mix(in srgb, var(--text) 13%, var(--page));
   --dock-bg: color-mix(in srgb, var(--page) 82%, transparent);
   --chip: color-mix(in srgb, var(--window) 90%, var(--text) 4%);
@@ -21,5 +24,7 @@
   --secondary: #2A3550;
   --accent: #F2B66D;
   --text: #E8E4DA;
+  --muted: color-mix(in srgb, var(--text) 62%, var(--page));
+  --accent-ink: var(--accent);
   color-scheme: dark;
 }
