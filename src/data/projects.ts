@@ -4,9 +4,9 @@ export const projects: Project[] = [
   {
     slug: 'simulator',
     title: 'Ultrasound simulation',
-    hook: 'A real-time ultrasound simulator with a Gaussian-splatted 3D torso, a probe tracked to the millimetre, and ultrasound rendered from real patient CT.',
-    summary: 'A live ultrasound trainer built from everyday parts, just a 3D-printed mock probe, two webcams and a CPR training torso. The torso is reconstructed into 3D with Gaussian splatting, the probe is tracked inside that 3D space to millimetre-level precision, and the ultrasound it would see there is rendered in real time from CT scans of real patients. There is a public live demo, and the paper is under review.',
-    why: 'Learning ultrasound takes hours of hands-on scanning, but machines, patients and supervisors are scarce and high-fidelity simulators are expensive. Because the torso lives in a Gaussian-splatted 3D scene and the anatomy comes from patient CT, cheap printable parts can still give realistic, anatomically grounded practice in any classroom.',
+    hook: 'A real-time ultrasound simulator built to close the sim-to-real gap, with a Gaussian-splatted 3D torso, a probe tracked to the millimetre, and ultrasound rendered from real patient CT.',
+    summary: 'A live ultrasound trainer built from everyday parts, just a 3D-printed mock probe, two webcams and a CPR training torso. The torso is reconstructed into 3D with Gaussian splatting, the probe is tracked inside that 3D space to millimetre-level precision, and the ultrasound it would see there is rendered in real time from CT scans of real patients. All of it is built to close the sim-to-real gap, so what a learner or an agent practises in the simulator carries over to scanning real people. There is a public live demo, and the paper is under review.',
+    why: 'Learning ultrasound takes hours of hands-on scanning, but machines, patients and supervisors are scarce and high-fidelity simulators are expensive. Most simulators also leave a big sim-to-real gap, so skills and models trained in them do not hold up on real patients. Here the torso lives in a Gaussian-splatted 3D scene, the probe is tracked in the real world, and the anatomy comes from patient CT, which narrows that gap while cheap printable parts keep it within reach of any classroom.',
     enables: [
       'Training sonographers on real patient anatomy, with guidance toward each target view.',
       'Generating ultrasound datasets on demand, every frame paired with the exact 3D probe pose.',
