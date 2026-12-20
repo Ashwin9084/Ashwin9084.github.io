@@ -8,6 +8,9 @@ import { projects } from '../../data/projects';
 import { papers } from '../../data/papers';
 import type { Project } from '../../data/types';
 import { iconAlt, isTodo, poster, url } from '../../data/display';
+import { Image } from 'astro:assets';
+import rigHead from '../../assets/photos/rig-head-end.jpg';
+import rigSide from '../../assets/photos/rig-side.jpg';
 
 export function getStaticPaths() {
   return projects.filter((p) => p.featured).map((p) => ({ params: { slug: p.slug }, props: { project: p } }));
@@ -51,6 +54,21 @@ const chapterTitle = (t: string) => t.replace(/^Chapter \d+:\s*/, '');
     <section class="section proj-sec" aria-labelledby="how-h">
       <h2 id="how-h">How it <em>works</em></h2>
       <ul class="how">{p.how.map((h) => <li>{h}</li>)}</ul>
+    </section>
+  )}
+
+  {p.slug === 'simulator' && (
+    <section class="section proj-sec" aria-labelledby="rig-h">
+      <h2 id="rig-h">The <em>rig</em></h2>
+      <figure class="rig">
+        <div class="rig-photos">
+          <Image src={rigHead} format="webp" widths={[400, 640, 800]} sizes="(min-width: 700px) 312px, calc(50vw - 28px)" loading="lazy"
+            alt="A CPR training torso on an examination bed, seen from the head end; a printed AprilTag board lies on a small table across the bed at the waist, the green 3D-printed mock probe with a black-and-white tag cube rests by the head, and two webcams on tall tripods stand beside a laptop and monitor" />
+          <Image src={rigSide} format="webp" widths={[400, 640, 800]} sizes="(min-width: 700px) 312px, calc(50vw - 28px)" loading="lazy"
+            alt="The same rig from the side: two webcams on tall tripods look down at the torso on the bed, with the AprilTag board at its waist and the mock probe with its tag cube on the bed edge" />
+        </div>
+        <figcaption>The tracked-probe rig at the Visual Intelligence Lab, Khon Kaen University</figcaption>
+      </figure>
     </section>
   )}
 
@@ -117,6 +135,13 @@ const chapterTitle = (t: string) => t.replace(/^Chapter \d+:\s*/, '');
     margin-top: 28px; border-radius: 20px; overflow: hidden; background: var(--window); border: 1px solid var(--line);
   }
   .proj-sec { margin-top: 56px; }
+  .rig { margin: 0; }
+  .rig-photos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .rig-photos :global(img) {
+    display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover;
+    border-radius: 16px; border: 1px solid var(--line); background: var(--window);
+  }
+  .rig figcaption { margin-top: 10px; font-size: 13px; color: var(--muted); text-align: center; }
   .proj-sec h2 { font-size: 24px; }
   .prose { font-size: 16px; }
   .how { margin: 0; padding: 0; list-style: none; counter-reset: how; display: grid; gap: 10px; }

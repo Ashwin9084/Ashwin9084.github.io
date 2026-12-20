@@ -1,8 +1,12 @@
-// Simulator icon: a mock probe with a tiny tag cube glides over a torso surface,
-// watched by two faint webcams. Beside it a B-mode fan fills in with speckle and
-// the imaged organ slides with the probe; when the probe reaches the target pose
-// the organ sits inside the target-view outline, which turns accent and locks.
-// Hold, fade, repeat. (No method internals: the paper is under review.)
+// Simulator icon, drawn after the paper's own set-up figures (the practice sketch
+// and the to-scale test bed) and the lab rig photos: a CPR torso lies on an
+// examination bed with the world tag on a small table across it at the waist;
+// two webcams on tall tripods stand on the far side; a stick-figure learner on
+// the near side holds the green mock probe (AprilTag cube on top) on the torso; a
+// monitor at the head end shows the live B-mode fan. The probe glides and tilts
+// towards the target view; the fan fills with speckle, the tissue-match bar
+// rises and the target outline locks (accent). Hold, fade, repeat.
+// Only what a learner sees and does: no method internals (the paper is under review).
 
 import { type Frame, type IconDef, clamp01, easeInOut, envelope, gauss, lerp, rng, smooth } from './kit.ts';
 
@@ -11,35 +15,92 @@ const T_FILL0 = 0.35, T_FILL1 = 1.7; // first scan sweep fills the fan
 const T_MOVE0 = 0.9, T_LOCK = 5.9; // probe glides, then locks
 const T_FADE0 = 8.7, T_FADE1 = 9.9;
 
-// ---- torso: a half-cylinder lying along x (axis at y = TY, z = 0) ----
-const TX0 = -1.6, TX1 = -0.2, TR = 0.42, TY = -0.42, TH0 = 1.2;
-const rad = (x: number) => TR * (1 + 0.07 * Math.sin(Math.PI * clamp01((x - TX0) / (TX1 - TX0))));
+// ---- room (world units ~ metres; x along the bed, head end at +x; +z toward the viewer) ----
+const BX0 = -1.45, BX1 = 0.35, BZ = 0.29, BY = -0.25, BT = 0.07, FY = -1.08; // bed top, slab, floor
 
-// Probe path on the surface: (x, theta), theta = 0 on top, + toward the viewer.
-const XS = -1.28, AS = -0.55, XT = -0.66, AT = 0.3;
-const PP = [0, 0, 0]; // x, theta, rock
+// ---- torso: a half-cylinder along x on the bed (waist at TX0, shoulders at TX1) ----
+const TX0 = -0.62, TX1 = 0.1, TR = 0.19, TY = BY + 0.015, TH0 = 1.3;
+const rad = (x: number) => TR * (1 + 0.1 * Math.sin(Math.PI * clamp01((x - TX0) / (TX1 - TX0))));
+const HX = 0.29, HY = BY + 0.1, HR = 0.095; // head
+
+// World-tag table across the bed, just beyond the waist.
+const WX0 = -0.93, WX1 = -0.7, WZ = 0.33, WY = BY + 0.24;
+const TAGC = [1, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 1, 0, 1]; // 4x4 tag cells (fixed pattern)
+
+// Probe path on the torso: (x, theta), theta = 0 on top, + toward the viewer (cameras' side).
+const XS = -0.47, AS = -0.35, XT = -0.13, AT = 0.42;
+const PP = [0, 0, 0]; // x, theta, rock (tilt)
 function probeAt(e: number) {
-  PP[0] = lerp(XS, XT, e) + 0.1 * Math.sin(3 * Math.PI * e) * (1 - e);
-  PP[1] = lerp(AS, AT, e) + 0.2 * Math.sin(2 * Math.PI * e) * (1 - e);
-  PP[2] = 0.32 * Math.sin(5 * e) * (1 - e) * (1 - e);
+  PP[0] = lerp(XS, XT, e) + 0.05 * Math.sin(3 * Math.PI * e) * (1 - e);
+  PP[1] = lerp(AS, AT, e) + 0.18 * Math.sin(2 * Math.PI * e) * (1 - e);
+  PP[2] = 0.36 * Math.sin(5 * e) * (1 - e) * (1 - e) + 0.12 * (1 - e);
+}
+// Probe geometry (local: y along the probe axis, 0 on the skin).
+const P_HEAD = 0.045, P_HAND = 0.17, CUBE_H = 0.235, CUBE_S = 0.038, GRIP = 0.13;
+/** Local probe point (0, h, 0) -> world, for probe base (bx,by,bz), surface angle pa and tilt rock. */
+const W = [0, 0, 0];
+function probePt(bx: number, by: number, bz: number, pa: number, rock: number, h: number) {
+  const cr = Math.cos(rock);
+  W[0] = bx - h * Math.sin(rock); W[1] = by + h * cr * Math.cos(pa); W[2] = bz + h * cr * Math.sin(pa);
 }
 
-// ---- B-mode fan (in the z = 0 plane, to the right) ----
-const FAX = 0.7, FAY = 0.58, FTH = 0.6, FR0 = 0.08, FR1 = 0.98;
+// ---- webcams on tripods (far side, 20 cm off the bed, lenses ~0.76 m above it) ----
+const CAMS = [[-0.5, 0.5, -0.52], [-0.16, 0.53, -0.5]] as const;
+const CAM_GEO: number[][] = []; // per camera: apex + 4 base corners, flattened
+(() => {
+  const tx = -0.3, ty = TY + TR, tz = 0; // aimed at the scanning area
+  for (const c of CAMS) {
+    let dx = tx - c[0], dy = ty - c[1], dz = tz - c[2];
+    const n = Math.hypot(dx, dy, dz); dx /= n; dy /= n; dz /= n;
+    let ux = -dz, uz = dx; const un = Math.hypot(ux, uz); ux /= un; uz /= un;
+    const vx = -uz * dy, vy = uz * dx - ux * dz, vz = ux * dy;
+    const L = 0.1, w = 0.055, h = 0.035, g: number[] = [c[0], c[1], c[2]];
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      g.push(c[0] + dx * L + ux * w * a + vx * h * b, c[1] + dy * L + vy * h * b, c[2] + dz * L + uz * w * a + vz * h * b);
+    }
+    CAM_GEO.push(g);
+  }
+})();
+
+// ---- learner (near side, facing -z; the webcams stand on the other side, as in the paper) ----
+const LX = -0.48, LZ = 0.6, HIP_Y = -0.18, SH_Y = 0.32, SH_W = 0.13, ARM1 = 0.31, ARM2 = 0.32;
+const E = [0, 0, 0]; // elbow scratch
+/** Two-bone arm: elbow for shoulder S and hand H, bending away from the body (down and outward). */
+function elbow(sx: number, sy: number, sz: number, hx: number, hy: number, hz: number, out: number) {
+  let dx = hx - sx, dy = hy - sy, dz = hz - sz;
+  let d = Math.hypot(dx, dy, dz);
+  const maxD = ARM1 + ARM2 - 1e-3;
+  if (d > maxD) { const k = maxD / d; dx *= k; dy *= k; dz *= k; d = maxD; }
+  dx /= d; dy /= d; dz /= d;
+  const a = (ARM1 * ARM1 - ARM2 * ARM2 + d * d) / (2 * d); // along S->H
+  const h = Math.sqrt(Math.max(0, ARM1 * ARM1 - a * a));
+  // bend direction: (out, -1, 0) made orthogonal to S->H
+  let bx = out, by = -0.45, bz = 0.55;
+  const dot = bx * dx + by * dy + bz * dz;
+  bx -= dot * dx; by -= dot * dy; bz -= dot * dz;
+  const bn = Math.hypot(bx, by, bz) || 1;
+  E[0] = sx + dx * a + (bx / bn) * h; E[1] = sy + dy * a + (by / bn) * h; E[2] = sz + dz * a + (bz / bn) * h;
+}
+
+// ---- monitor at the head end (screen drawn in its local XY plane) ----
+const MX = 0.9, MY = 0.1, MZ = -0.1, MRY = -0.32, MW = 0.44, MH = 0.34;
+const MTY = -0.5; // side-table top (world y)
+// B-mode fan inside the screen (local coords).
+const FAX = 0, FAY = 0.3, FTH = 0.62, FR0 = 0.04, FR1 = 0.53;
 const fanX = (rr: number, th: number) => FAX + rr * Math.sin(th);
 const fanY = (rr: number, th: number) => FAY - rr * Math.cos(th);
 function inFan(x: number, y: number) {
   const dx = x - FAX, dy = FAY - y, rr = Math.hypot(dx, dy);
   return dy > 0 && rr > FR0 && rr < FR1 && Math.abs(Math.atan2(dx, dy)) < FTH;
 }
-// Target organ position in the fan (where it sits when the probe is on target).
-const OTX = 0.74, OTY = -0.04, ORX = 0.2, ORY = 0.12;
+const OTX = 0.05, OTY = -0.0, ORX = 0.11, ORY = 0.065; // target organ in the fan
+const BAR_Y = -0.3, BAR_X0 = -0.3, BAR_X1 = 0.3; // tissue-match bar
 
-const NS = 640; // speckle
+const NS = 560; // speckle
 const SR = new Float32Array(NS), STH = new Float32Array(NS), SA = new Float32Array(NS), SS = new Float32Array(NS), SPH = new Float32Array(NS);
-const NRIM = 64; // organ wall
+const NRIM = 52; // organ wall
 const RPH = new Float32Array(NRIM), RJ = new Float32Array(NRIM);
-const NVES = 18; // small vessel
+const NVES = 14; // small vessel
 (() => {
   const r = rng(31);
   for (let i = 0; i < NS; i++) {
@@ -51,27 +112,6 @@ const NVES = 18; // small vessel
     SPH[i] = r() * 2 * Math.PI;
   }
   for (let i = 0; i < NRIM; i++) { RPH[i] = ((i + r() * 0.6) / NRIM) * 2 * Math.PI; RJ[i] = 1 + gauss(r) * 0.045; }
-})();
-
-// Webcams: fixed tiny frustums aimed at the target pose's tag cube.
-const CUBE_H = 0.37, CUBE_S = 0.048;
-const CAMS = [[-1.55, 0.78, 0.35], [-0.12, 0.84, 0.4]] as const;
-const CAM_GEO: number[][] = []; // per camera: apex + 4 base corners, flattened
-(() => {
-  const r0 = rad(XT);
-  const tx = XT, ty = TY + r0 * Math.cos(AT) + CUBE_H * Math.cos(AT), tz = r0 * Math.sin(AT) + CUBE_H * Math.sin(AT);
-  for (const c of CAMS) {
-    let dx = tx - c[0], dy = ty - c[1], dz = tz - c[2];
-    const n = Math.hypot(dx, dy, dz); dx /= n; dy /= n; dz /= n;
-    // u = d x up, v = u x d
-    let ux = -dz, uz = dx; const un = Math.hypot(ux, uz); ux /= un; uz /= un;
-    const vx = -uz * dy, vy = uz * dx - ux * dz, vz = ux * dy;
-    const L = 0.13, w = 0.06, h = 0.042, g: number[] = [c[0], c[1], c[2]];
-    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-      g.push(c[0] + dx * L + ux * w * a + vx * h * b, c[1] + dy * L + vy * h * b, c[2] + dz * L + uz * w * a + vz * h * b);
-    }
-    CAM_GEO.push(g);
-  }
 })();
 
 /** Tapered box between two XZ rectangles at heights y0 and y1 (local frame). */
@@ -86,25 +126,36 @@ function taper(f: Frame, y0: number, hx0: number, hz0: number, y1: number, hx1: 
 }
 
 function probe(f: Frame, g: number, lock: number, ghost: boolean) {
-  const al = ghost ? 0.45 * g : 0.9 * g, s = ghost ? 0.55 : 0;
-  taper(f, 0.004, 0.085, 0.032, 0.11, 0.06, 0.03, s, lock, al); // head
-  taper(f, 0.11, 0.04, 0.026, 0.29, 0.034, 0.024, s, lock, al * 0.85); // handle
+  const al = ghost ? 0.45 * g : 0.95 * g, s = ghost ? 0.55 : 0;
+  taper(f, 0.003, 0.05, 0.02, P_HEAD, 0.036, 0.019, s, lock, al); // curved-array head
+  taper(f, P_HEAD, 0.024, 0.017, P_HAND, 0.02, 0.015, s, lock, al * 0.85); // handle
   if (ghost) return;
-  f.seg(0, 0.29, 0, 0, CUBE_H - CUBE_S, 0, 0.4, 0, 0.7 * g); // stalk
+  f.seg(0, P_HAND, 0, 0, CUBE_H - CUBE_S, 0, 0.4, 0, 0.7 * g); // stalk
   f.box(0, CUBE_H, 0, CUBE_S, CUBE_S, CUBE_S, 0, lock * 0.6, 0.95 * g); // tag cube
   f.rect(0, CUBE_H, CUBE_S + 0.002, CUBE_S * 0.55, CUBE_S * 0.55, 0.3, 0, 0.75 * g); // tag pattern (front)
-  f.pt(0, CUBE_H, CUBE_S + 0.004, 0, lock, 0.9 * g, 1.9);
-  f.pt(0, 0, 0, 0, Math.max(0.5, lock), 0.85 * g, 2.2 + 2 * lock);
+  f.pt(0, CUBE_H, CUBE_S + 0.004, 0, lock, 0.9 * g, 1.8);
+  f.pt(0, 0, 0, 0, Math.max(0.5, lock), 0.85 * g, 2 + 1.8 * lock);
+}
+
+/** A simple four-legged table: top rectangle at height y, legs to the floor. */
+function table(f: Frame, x0: number, x1: number, z0: number, z1: number, y: number, y0: number, s: number, al: number) {
+  f.seg(x0, y, z0, x1, y, z0, s, 0, al); f.seg(x1, y, z0, x1, y, z1, s, 0, al);
+  f.seg(x1, y, z1, x0, y, z1, s, 0, al); f.seg(x0, y, z1, x0, y, z0, s, 0, al);
+  const ix = 0.03 * Math.sign(x1 - x0), iz = 0.03 * Math.sign(z1 - z0);
+  f.seg(x0 + ix, y, z0 + iz, x0 + ix, y0, z0 + iz, s, 0, al * 0.8);
+  f.seg(x1 - ix, y, z0 + iz, x1 - ix, y0, z0 + iz, s, 0, al * 0.8);
+  f.seg(x1 - ix, y, z1 - iz, x1 - ix, y0, z1 - iz, s, 0, al * 0.8);
+  f.seg(x0 + ix, y, z1 - iz, x0 + ix, y0, z1 - iz, s, 0, al * 0.8);
 }
 
 export const simulator: IconDef = {
   id: 'simulator',
-  title: 'A mock ultrasound probe with a tag cube glides over a torso while a B-mode fan fills with speckle; the target view locks when the probe reaches the target pose',
+  title: 'A stick-figure learner holds a mock ultrasound probe with a tag cube on a CPR torso while two webcams on tripods watch; on the monitor a B-mode fan fills with speckle and the target view locks when the probe reaches the target pose',
   period: PERIOD,
   still: 7.0,
-  maxPts: NS + NRIM + NVES + 120,
-  maxSegs: 520,
-  view: { eye: [0.22, 0.5, 1], target: [-0.2, 0.12, 0], fov: 30, halfW: 1.62, halfH: 0.88 },
+  maxPts: NS + NRIM + NVES + 140,
+  maxSegs: 760,
+  view: { eye: [0.35, 0.6, 1], target: [-0.1, -0.28, 0], fov: 30, halfW: 1.75, halfH: 1.0 },
   frame(t, f) {
     const g = envelope(t, 0, 0.6, T_FADE0, T_FADE1);
     const e = easeInOut(clamp01((t - T_MOVE0) / (T_LOCK - T_MOVE0)));
@@ -112,48 +163,130 @@ export const simulator: IconDef = {
     const since = t - T_LOCK;
     probeAt(e);
     const px = PP[0], pa = PP[1], rock = PP[2];
+    const furn = 0.42 * g; // furniture: secondary, quiet
 
-    // Torso wireframe: longitudinal lines and cross-section arcs.
+    // Examination bed: slab and legs.
+    f.box((BX0 + BX1) / 2, BY - BT / 2, 0, (BX1 - BX0) / 2, BT / 2, BZ, 1, 0, furn);
+    for (let k = 0; k < 4; k++) {
+      const x = k & 1 ? BX1 - 0.06 : BX0 + 0.06, z = k & 2 ? BZ - 0.05 : -BZ + 0.05;
+      f.seg(x, BY - BT, z, x, FY, z, 1, 0, furn * 0.8);
+    }
+
+    // Torso wireframe: longitudinal lines and cross-section arcs; neck and head.
+    const ta = 0.5 * g;
     for (let j = 0; j <= 6; j++) {
       const th = -TH0 + (2 * TH0 * j) / 6;
-      for (let k = 0; k < 12; k++) {
-        const x0 = lerp(TX0, TX1, k / 12), x1 = lerp(TX0, TX1, (k + 1) / 12);
+      for (let k = 0; k < 10; k++) {
+        const x0 = lerp(TX0, TX1, k / 10), x1 = lerp(TX0, TX1, (k + 1) / 10);
         const r0 = rad(x0), r1 = rad(x1);
-        f.seg(x0, TY + r0 * Math.cos(th), r0 * Math.sin(th), x1, TY + r1 * Math.cos(th), r1 * Math.sin(th), 1, 0, 0.5 * g);
+        f.seg(x0, TY + r0 * Math.cos(th), r0 * Math.sin(th), x1, TY + r1 * Math.cos(th), r1 * Math.sin(th), 0.7, 0, ta);
       }
     }
-    for (let i = 0; i <= 7; i++) {
-      const x = lerp(TX0, TX1, i / 7), r0 = rad(x), edge = i === 0 || i === 7;
-      for (let k = 0; k < 14; k++) {
-        const a0 = -TH0 + (2 * TH0 * k) / 14, a1 = -TH0 + (2 * TH0 * (k + 1)) / 14;
-        f.seg(x, TY + r0 * Math.cos(a0), r0 * Math.sin(a0), x, TY + r0 * Math.cos(a1), r0 * Math.sin(a1), edge ? 0.6 : 1, 0, (edge ? 0.6 : 0.42) * g);
+    for (let i = 0; i <= 6; i++) {
+      const x = lerp(TX0, TX1, i / 6), r0 = rad(x), edge = i === 0 || i === 6;
+      for (let k = 0; k < 12; k++) {
+        const a0 = -TH0 + (2 * TH0 * k) / 12, a1 = -TH0 + (2 * TH0 * (k + 1)) / 12;
+        f.seg(x, TY + r0 * Math.cos(a0), r0 * Math.sin(a0), x, TY + r0 * Math.cos(a1), r0 * Math.sin(a1), edge ? 0.4 : 0.7, 0, (edge ? 1.1 : 0.8) * ta);
       }
     }
+    f.seg(TX1, TY + 0.09, 0.05, HX - HR * 0.7, HY + 0.02, 0.04, 0.6, 0, ta);
+    f.seg(TX1, TY + 0.09, -0.05, HX - HR * 0.7, HY + 0.02, -0.04, 0.6, 0, ta);
+    f.pose(HX, HY, 0);
+    f.circle(0, 0, 0, HR, 18, 0.5, 0, 0.8 * ta);
+    f.pose(HX, HY, 0, Math.PI / 2);
+    f.circle(0, 0, 0, HR, 18, 0.7, 0, 0.5 * ta);
+    f.identity();
 
-    // Webcams (faint) and dotted sight lines to the tag cube.
-    const r0 = rad(px), cr = Math.cos(rock);
-    const bx = px, by = TY + r0 * Math.cos(pa), bz = r0 * Math.sin(pa);
-    const cx = bx - CUBE_H * Math.sin(rock), cy = by + CUBE_H * cr * Math.cos(pa), cz = bz + CUBE_H * cr * Math.sin(pa);
+    // World tag on its small table across the bed at the waist.
+    table(f, WX0, WX1, -WZ, WZ, WY, BY, 1, furn);
+    const tq = 0.085, cell = (2 * tq * 0.75) / 4;
+    f.pose((WX0 + WX1) / 2, WY + 0.002, 0, -Math.PI / 2);
+    f.rect(0, 0, 0, tq, tq, 0, 0, 0.75 * g);
+    for (let i = 0; i < 16; i++) {
+      if (!TAGC[i]) continue;
+      const cx = -tq * 0.75 + cell * ((i & 3) + 0.5), cy = -tq * 0.75 + cell * ((i >> 2) + 0.5);
+      f.rect(cx, cy, 0, cell * 0.42, cell * 0.42, 0.2, 0, 0.6 * g);
+    }
+    f.identity();
+
+    // Tripods with webcams; faint frustums.
     for (let c = 0; c < 2; c++) {
+      const C = CAMS[c];
+      f.seg(C[0], C[1] - 0.03, C[2], C[0], FY + 0.22, C[2], 1, 0, furn * 1.3);
+      for (let k = 0; k < 3; k++) {
+        const a = 0.6 + (k * 2 * Math.PI) / 3;
+        f.seg(C[0], FY + 0.22, C[2], C[0] + 0.17 * Math.cos(a), FY, C[2] + 0.17 * Math.sin(a), 1, 0, furn * 1.3);
+      }
+      f.box(C[0], C[1], C[2], 0.045, 0.022, 0.022, 0.2, 0, 0.8 * g);
       const G = CAM_GEO[c];
       for (let k = 0; k < 4; k++) {
         const i = 3 + 3 * k, j = 3 + 3 * ((k + 1) & 3);
-        f.seg(G[0], G[1], G[2], G[i], G[i + 1], G[i + 2], 0.5, 0, 0.4 * g);
-        f.seg(G[i], G[i + 1], G[i + 2], G[j], G[j + 1], G[j + 2], 0.5, 0, 0.4 * g);
-      }
-      for (let k = 1; k < 12; k++) {
-        const u = k / 12;
-        f.pt(lerp(G[0], cx, u), lerp(G[1], cy, u), lerp(G[2], cz, u), 0.6, 0, 0.28 * g * Math.sin(Math.PI * u), 1.1);
+        f.seg(G[0], G[1], G[2], G[i], G[i + 1], G[i + 2], 0.5, 0, 0.35 * g);
+        f.seg(G[i], G[i + 1], G[i + 2], G[j], G[j + 1], G[j + 2], 0.5, 0, 0.35 * g);
       }
     }
 
-    // Target pose ghost on the torso, then the probe itself.
+    // Probe pose on the torso; sight lines from both cameras to the tag cube and the world tag.
+    const r0 = rad(px);
+    const bx = px, by = TY + r0 * Math.cos(pa), bz = r0 * Math.sin(pa);
+    probePt(bx, by, bz, pa, rock, CUBE_H);
+    const cx = W[0], cy = W[1], cz = W[2];
+    const wx = (WX0 + WX1) / 2;
+    for (let c = 0; c < 2; c++) {
+      const C = CAMS[c];
+      for (let k = 1; k < 12; k++) {
+        const u = k / 12, bell = Math.sin(Math.PI * u);
+        f.pt(lerp(C[0], cx, u), lerp(C[1], cy, u), lerp(C[2], cz, u), 0.4, 0, 0.42 * g * bell, 1.2);
+        if (k & 1) f.pt(lerp(C[0], wx, u), lerp(C[1], WY, u), lerp(C[2], 0, u), 0.8, 0, 0.22 * g * bell, 1);
+      }
+    }
+
+    // Target pose ghost, then the probe itself.
     const rt = rad(XT);
     f.pose(XT, TY + rt * Math.cos(AT), rt * Math.sin(AT), AT, 0, 0);
     probe(f, g * (1 - 0.7 * lock), lock, true);
     f.pose(bx, by, bz, pa, 0, rock);
     probe(f, g, lock, false);
     f.identity();
+
+    // Stick-figure learner on the near side: leans in, holds the probe; glances at the monitor near the lock.
+    probePt(bx, by, bz, pa, rock, GRIP);
+    const gx = W[0], gy = W[1], gz = W[2];
+    const sway = 0.3 * (px - lerp(XS, XT, 0.5)), lean = 0.05 - 0.05 * (pa - AS);
+    const la = 0.95 * g;
+    const hipx = LX + sway * 0.25;
+    const nx = LX + sway, ny = SH_Y + 0.05, nz = LZ - 0.1 - lean; // neck (leaning toward the bed)
+    const look = smooth(T_LOCK - 1.6, T_LOCK - 0.2, t) * (1 - smooth(T_LOCK + 1.4, T_LOCK + 2.4, t));
+    const hx = nx + 0.01 + 0.03 * look, hy = ny + 0.085, hz = nz - 0.02;
+    f.pose(hx, hy, hz);
+    f.circle(0, 0, 0, 0.07, 20, 0, 0, la);
+    const gzx = 0.35 + 0.65 * look, gzz = -1 + 0.5 * look, gn = Math.hypot(gzx, gzz); // gaze: torso -> monitor
+    f.seg(0.07 * gzx / gn, -0.008, 0.07 * gzz / gn, 0.105 * gzx / gn, -0.01, 0.105 * gzz / gn, 0, 0, 0.7 * la); // nose
+    f.identity();
+    f.seg(nx, ny, nz, hipx, HIP_Y, LZ, 0, 0, la); // spine
+    const s1x = nx + SH_W, s2x = nx - SH_W, sy = SH_Y, sz = nz + 0.02;
+    f.seg(s1x, sy, sz, s2x, sy, sz, 0, 0, la); // shoulders
+    for (let k = -1; k <= 1; k += 2) { // legs, knees soft
+      const kx = hipx + 0.09 * k, fx = LX + 0.13 * k;
+      f.seg(hipx + 0.07 * k, HIP_Y, LZ, kx, (HIP_Y + FY) / 2, LZ - 0.03, 0, 0, la);
+      f.seg(kx, (HIP_Y + FY) / 2, LZ - 0.03, fx, FY, LZ + 0.02, 0, 0, la);
+      f.seg(fx, FY, LZ + 0.02, fx, FY, LZ - 0.08, 0, 0, 0.8 * la); // foot
+    }
+    f.seg(hipx + 0.07, HIP_Y, LZ, hipx - 0.07, HIP_Y, LZ, 0, 0, 0.8 * la);
+    elbow(s1x, sy, sz, gx + 0.015, gy, gz, 1); // probe hand
+    f.seg(s1x, sy, sz, E[0], E[1], E[2], 0, 0, la);
+    f.seg(E[0], E[1], E[2], gx + 0.015, gy, gz, 0, 0, la);
+    const rhx = LX - 0.2, rhy = BY + 0.01, rhz = BZ - 0.03; // other hand rests on the bed edge
+    elbow(s2x, sy, sz, rhx, rhy, rhz, -1);
+    f.seg(s2x, sy, sz, E[0], E[1], E[2], 0, 0, la);
+    f.seg(E[0], E[1], E[2], rhx, rhy, rhz, 0, 0, la);
+
+    // Side table and monitor at the head end.
+    table(f, MX - 0.22, MX + 0.22, MZ - 0.18, MZ + 0.18, MTY, FY, 1, furn);
+    f.pose(MX, MY, MZ, 0, MRY);
+    f.rect(0, 0, 0, MW, MH, 0.2, 0, 0.8 * g); // screen
+    f.seg(0, -MH, -0.01, 0, MTY - MY, -0.03, 1, 0, furn * 1.4); // stand
+    f.seg(-0.12, MTY - MY, -0.03, 0.12, MTY - MY, -0.03, 1, 0, furn * 1.4);
 
     // Fan outline.
     const fanA = 0.75 * g;
@@ -173,54 +306,59 @@ export const simulator: IconDef = {
     }
 
     // The imaged organ slides with the probe's offset from the target pose.
-    const ox = OTX + (px - XT) * 0.75 - rock * 0.4, oy = OTY + (pa - AT) * 0.4;
-    const phase = px * 9 + pa * 7 + rock * 5; // speckle decorrelates while the probe moves
+    const ox = OTX + (px - XT) * 0.6 - rock * 0.3, oy = OTY + (pa - AT) * 0.2;
+    const phase = px * 14 + pa * 7 + rock * 5; // speckle decorrelates while the probe moves
     for (let i = 0; i < NS; i++) {
       const th = STH[i], rr = SR[i];
       const rev = smooth(th - 0.12, th, sweep);
       if (rev <= 0) continue;
       const x = fanX(rr, th), y = fanY(rr, th);
       const q = ((x - ox) / ORX) ** 2 + ((y - oy) / ORY) ** 2;
-      const hypo = q < 0.8 ? 0.18 : 1; // the organ is darker inside
+      const hypo = q < 0.8 ? 0.15 : 1; // the organ is darker inside
       const shim = 0.62 + 0.38 * Math.sin(SPH[i] + phase * (1 + (i & 3)));
-      f.pt(x, y, 0, SS[i], 0, SA[i] * hypo * shim * rev * g, 1.4);
+      f.pt(x, y, 0, SS[i], 0, SA[i] * hypo * shim * rev * g, 1.25);
     }
     const imgA = g * smooth(T_FILL0 + 0.6, T_FILL1, t);
     for (let i = 0; i < NRIM; i++) { // bright organ wall
       const x = ox + ORX * RJ[i] * Math.cos(RPH[i]), y = oy + ORY * RJ[i] * Math.sin(RPH[i]);
       if (!inFan(x, y)) continue;
-      f.pt(x, y, 0, 0, 0.55 * lock, 0.85 * imgA, 1.7);
+      f.pt(x, y, 0, 0, 0.55 * lock, 0.85 * imgA, 1.5);
     }
     for (let i = 0; i < NVES; i++) { // a small vessel beside it
-      const a = (i / NVES) * 2 * Math.PI, x = ox - 0.3 + 0.05 * Math.cos(a), y = oy + 0.2 + 0.05 * Math.sin(a);
+      const a = (i / NVES) * 2 * Math.PI, x = ox - 0.16 + 0.028 * Math.cos(a), y = oy + 0.11 + 0.028 * Math.sin(a);
       if (!inFan(x, y)) continue;
-      f.pt(x, y, 0, 0.1, 0, 0.7 * imgA, 1.4);
+      f.pt(x, y, 0, 0.1, 0, 0.7 * imgA, 1.3);
     }
 
     // Target-view outline: dashed and quiet until the lock, then solid accent.
     const tA = g * smooth(T_FILL1 - 0.3, T_FILL1 + 0.3, t);
-    const n = 40, TRX = ORX + 0.05, TRY = ORY + 0.045;
+    const n = 32, TRX = ORX + 0.03, TRY = ORY + 0.025;
     for (let k = 0; k < n; k++) {
       if (k & 1 && lock < 0.5) continue;
       const a0 = (k / n) * 2 * Math.PI, a1 = ((k + 1) / n) * 2 * Math.PI;
       f.seg(OTX + TRX * Math.cos(a0), OTY + TRY * Math.sin(a0), 0, OTX + TRX * Math.cos(a1), OTY + TRY * Math.sin(a1), 0, 1 - lock, lock, (0.55 + 0.4 * lock) * tA);
     }
-    // Corner brackets close in on the lock.
-    const bk = 1 + 0.45 * (1 - easeInOut(lock)), hx = (TRX + 0.06) * bk, hy = (TRY + 0.06) * bk, L = 0.07;
+    const bk = 1 + 0.45 * (1 - easeInOut(lock)), hx2 = (TRX + 0.035) * bk, hy2 = (TRY + 0.035) * bk, L = 0.04;
     const bA = tA * (0.25 + 0.7 * lock);
     for (let c = 0; c < 4; c++) {
-      const sx = c & 1 ? 1 : -1, sy = c & 2 ? 1 : -1;
-      const X = OTX + sx * hx, Y = OTY + sy * hy;
+      const sx = c & 1 ? 1 : -1, sy2 = c & 2 ? 1 : -1;
+      const X = OTX + sx * hx2, Y = OTY + sy2 * hy2;
       f.seg(X, Y, 0, X - sx * L, Y, 0, 1 - lock, lock, bA);
-      f.seg(X, Y, 0, X, Y - sy * L, 0, 1 - lock, lock, bA);
+      f.seg(X, Y, 0, X, Y - sy2 * L, 0, 1 - lock, lock, bA);
     }
-    // Lock pulse.
-    if (since > 0 && since < 1.3) {
+    if (since > 0 && since < 1.3) { // lock pulse
       const k = since / 1.3, s = 1 + 0.6 * Math.sqrt(k);
-      for (let j = 0; j < 32; j++) {
-        const a0 = (j / 32) * 2 * Math.PI, a1 = ((j + 1) / 32) * 2 * Math.PI;
+      for (let j = 0; j < 24; j++) {
+        const a0 = (j / 24) * 2 * Math.PI, a1 = ((j + 1) / 24) * 2 * Math.PI;
         f.seg(OTX + TRX * s * Math.cos(a0), OTY + TRY * s * Math.sin(a0), 0, OTX + TRX * s * Math.cos(a1), OTY + TRY * s * Math.sin(a1), 0, 0, 1, (1 - k) * 0.8 * g);
       }
     }
+
+    // Tissue-match bar under the fan: rises as the probe closes in, accent once locked.
+    const match = 0.12 + 0.76 * smooth(0.15, 1, e) + 0.06 * lock;
+    f.seg(BAR_X0, BAR_Y, 0, BAR_X1, BAR_Y, 0, 1, 0, 0.6 * imgA);
+    f.seg(BAR_X0, BAR_Y + 0.008, 0, lerp(BAR_X0, BAR_X1, match), BAR_Y + 0.008, 0, 0, lock, 0.9 * imgA);
+    f.seg(BAR_X0, BAR_Y - 0.008, 0, lerp(BAR_X0, BAR_X1, match), BAR_Y - 0.008, 0, 0, lock, 0.9 * imgA);
+    f.identity();
   },
 };

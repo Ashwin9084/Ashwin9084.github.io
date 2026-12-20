@@ -12,7 +12,7 @@ export const statusLabel: Record<Status, string> = {
 
 /** Alt text for each project icon poster (describes what the loop shows). */
 export const iconAlt: Record<IconId, string> = {
-  simulator: 'A mock ultrasound probe glides over a torso while a live B-mode fan fills in beside it and locks onto the target view',
+  simulator: 'A stick-figure learner holds a mock ultrasound probe with a tag cube on a CPR torso, watched by two webcams on tripods; on the monitor a B-mode fan fills in and locks onto the target view',
   docking: 'A chaser spacecraft spirals down a glide slope inside an approach cone and docks softly with a tumbling target',
   surgtrack: 'A stick-figure surgeon with a head camera; an inset view shows tracking points and a box following the surgical field, losing it and finding it again',
   freehand: 'Fan-shaped 2D ultrasound frames stack into a 3D volume while a drifting path is pulled straight',
