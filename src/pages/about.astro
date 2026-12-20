@@ -5,7 +5,6 @@ import { education } from '../data/experience';
 import { url } from '../data/display';
 import { site } from '../data/site';
 import medal from '../assets/photos/medal-portrait.jpg';
-import portrait from '../assets/photos/about-ukulele.jpg';
 
 const edu = education[0];
 const insta = site.links.instagram;
@@ -21,9 +20,9 @@ const instaLive = /^https?:/.test(insta);
   </header>
 
   <div class="intro">
-  <figure class="portrait">
-    <Image src={portrait} widths={[320, 480, 640]} sizes="(min-width: 640px) 300px, min(100vw - 44px, 300px)" loading="eager"
-      alt="Ashwin smiling, sitting cross-legged on a bed and playing a ukulele" />
+  <figure class="medal">
+    <Image src={medal} widths={[420, 640, 840]} sizes="(min-width: 700px) 380px, min(100vw - 44px, 380px)" loading="eager" alt="Ashwin in a navy kurta and a red graduation stole, standing beside a tree on campus on the day of the medal" />
+    <figcaption>Gold Medal, Best Undergraduate Researcher, IISER Thiruvananthapuram, 2025</figcaption>
   </figure>
   <div class="bio prose">
     <p class="todo">[[TODO: bio in your words]]</p>
@@ -51,10 +50,6 @@ const instaLive = /^https?:/.test(insta);
   </div>
   </div>
 
-  <figure class="medal section">
-    <Image src={medal} widths={[420, 640, 840]} sizes="(min-width: 700px) 420px, min(100vw - 44px, 420px)" loading="lazy" alt="Ashwin in a navy kurta and a red graduation stole, standing beside a tree on campus on the day of the medal" />
-    <figcaption>Gold Medal, Best Undergraduate Researcher, IISER Thiruvananthapuram, 2025</figcaption>
-  </figure>
 
 </Base>
 
@@ -67,18 +62,13 @@ const instaLive = /^https?:/.test(insta);
   .cv-btn { font-size: 13.5px; padding: 9px 14px; cursor: default; }
   .cv-btn:hover { transform: none; }
   .intro { display: grid; gap: 22px; justify-items: center; }
-  .portrait { margin: 0 auto; width: min(100%, 300px); }
   .bio { max-width: 34em; }
   .insta { display: inline-flex; margin-left: 8px; vertical-align: middle; }
   .insta-chip { font-size: 13px; cursor: default; }
   .insta-chip:hover { transform: none; }
-  .portrait :global(img) {
-    display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover;
-    border-radius: 20px; border: 1px solid var(--line); background: var(--window);
-  }
 
   .medal figcaption { margin-top: 10px; font-size: 13px; color: var(--muted); text-align: center; }
-  .medal { margin-left: auto; margin-right: auto; max-width: 420px; }
+  .medal { margin: 0 auto; width: min(100%, 380px); }
   .medal :global(img) {
     display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover;
     border-radius: 20px; border: 1px solid var(--line); background: var(--window);

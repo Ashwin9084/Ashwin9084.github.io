@@ -11,7 +11,7 @@ const out = (f) => fileURLToPath(new URL(`../src/assets/photos/${f}`, import.met
 
 // [source, output, crop in auto-rotated pixels (4:5)]
 const jobs = [
-  ['133fa2f4-image.png', 'about-ukulele.jpg', { left: 0, top: 700, width: 1100, height: 1375 }],
+  // e.g. ['IMG_1234.jpg', 'art.jpg', { left: 0, top: 0, width: 1000, height: 1250 }],
 ];
 for (const [src, dst, crop] of jobs) {
   // rotate() applies EXIF orientation; no withMetadata(), so sharp writes no EXIF/GPS/XMP/ICC.
