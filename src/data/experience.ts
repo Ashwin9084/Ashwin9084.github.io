@@ -19,7 +19,7 @@ export const roles: Role[] = [
     team: 'Visual Intelligence Lab',
     role: 'Research Assistant',
     start: '[[TODO: dates]]', end: '[[TODO: dates]]', place: 'Khon Kaen, Thailand',
-    summary: 'Building machine-learning tools with hospitals for imaging and diagnosis, with Dr. Thanapong Intharah.',
+    summary: 'Medical image analysis with hospitals and Dr. Thanapong Intharah.',
     bullets: [
       'Built a real-time ultrasound simulator with millimetre-level probe tracking, for training sonographers, generating datasets and teaching machine-learning agents to find the best ultrasound views on their own.',
       'Reconstructed 3D ultrasound volumes from trackerless 2D sweeps, recovering how the probe moved from the images alone through speckle decorrelation and frame-to-frame changes.',
@@ -31,7 +31,7 @@ export const roles: Role[] = [
     team: 'Machine Learning Engineer',
     role: 'Machine Learning Engineer',
     start: 'Nov 2025', end: 'Mar 2026', place: 'Remote',
-    summary: 'Helped build monitoring software for private correctional facilities.',
+    summary: 'Built monitoring software for private correctional facilities.',
     bullets: [
       'Built a low-latency, real-time multimodal event-detection pipeline around a vision-language model deployed on AWS, generating hourly reports of activity for each monitored person.',
     ],
@@ -41,7 +41,7 @@ export const roles: Role[] = [
     team: 'Machine Learning Engineer',
     role: 'Machine Learning Engineer',
     start: 'Aug 2023', end: 'Feb 2025', place: 'Ohio, USA (remote)',
-    summary: 'Helped build patient-monitoring software for veterinary clinics.',
+    summary: 'Built patient-monitoring software for veterinary clinics.',
     bullets: [
       'Built 2D point tracking for animals that are often occluded, combining Kalman filtering with optical-flow models.',
       'Built an animal classifier that runs on the edge (NVIDIA Jetson and Raspberry Pi) in every veterinary hospital where the product is deployed.',
