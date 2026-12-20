@@ -295,7 +295,7 @@ let FRAMES: string[][] | null = null;
 function spriteFrames(): string[][] {
   if (!FRAMES) {
     FRAMES = [];
-    for (let i = 0; i < N_FRAMES; i++) FRAMES.push(framePaths(buildFrame(poseOf(i))));
+    for (let i = 0; i < N_FRAMES; i++) FRAMES.push(framePaths(buildFrame(poseOf(i, false, true)))); // side-on sit for the ledge
   }
   return FRAMES;
 }

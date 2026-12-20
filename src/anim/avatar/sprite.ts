@@ -13,7 +13,7 @@ export const SEAT = 29;
 
 /** Palette roles; index 0 is transparent. Colours work on both the day and night sky. */
 export const ROLES = [
-  'clear', 'outline', 'hair', 'hairHi', 'skin', 'skinSh', 'lens', 'mouth', 'tee', 'teeSh',
+  'clear', 'outline', 'hair', 'hairHi', 'skin', 'skinSh', 'lens', 'mouth', 'hoodie', 'hoodieSh', 'string',
   'ink', 'pants', 'pantsSh', 'shoe', 'sole', 'stool', 'stoolSh',
 ] as const;
 export type Role = (typeof ROLES)[number];
@@ -26,8 +26,9 @@ export const COLORS: Record<Role, string> = {
   skinSh: '#8e5c3e',
   lens: '#dbe6ea',
   mouth: '#6e3a2f',
-  tee: '#f4f0e7',
-  teeSh: '#d5cdbd',
+  hoodie: '#3f5b4c', // forest green: reads on the cream day sky and the navy night
+  hoodieSh: '#2c4236',
+  string: '#ece6d8',
   ink: '#3e4b66',
   pants: '#2b2e3b',
   pantsSh: '#41465a',
@@ -38,7 +39,7 @@ export const COLORS: Record<Role, string> = {
 };
 const I = Object.fromEntries(ROLES.map((r, i) => [r, i])) as Record<Role, number>;
 
-export interface Pose { look: 0 | 1; blink: boolean; legs: 0 | 1 | 2; hair: 0 | 1; sway: 0 | 1; stool?: boolean }
+export interface Pose { look: 0 | 1; blink: boolean; legs: 0 | 1 | 2; hair: 0 | 1; sway: 0 | 1; stool?: boolean; side?: boolean }
 
 type Grid = Uint8Array;
 const grid = (): Grid => new Uint8Array(SW * SH);
@@ -106,23 +107,96 @@ function head(g: Grid, p: Pose, dx: number, dy: number) {
 
 function body(g: Grid, p: Pose, dx: number) {
   const X = (x: number) => x + dx;
-  // neck
+  // neck, and the hood bunched down behind it
   rect(g, X(14), 16, X(18), 18, I.skinSh);
-  // tee: rounded shoulders down to the waist
-  ellipse(g, X(16), 21.5, 6.6, 3.6, I.tee, 19);
-  rect(g, X(10), 21, X(22), SEAT - 1, I.tee);
-  rect(g, X(11), SEAT - 2, X(21), SEAT - 1, I.teeSh);
-  rect(g, X(14), 19, X(18), 19, I.teeSh); // collar
-  // arms hang a pixel apart from the body (the outline pass draws the gap), hands on the ledge
-  rect(g, X(7), 20, X(8), 22, I.tee); // left sleeve
-  rect(g, X(7), 23, X(8), SEAT - 1, I.skin);
+  ellipse(g, X(16), 18.5, 5.4, 1.8, I.hoodieSh, 17);
+  // hoodie: rounded shoulders down to the waistband
+  ellipse(g, X(16), 21.5, 6.6, 3.6, I.hoodie, 19);
+  rect(g, X(10), 21, X(22), SEAT - 1, I.hoodie);
+  rect(g, X(14), 19, X(18), 19, I.skinSh); // neckline
+  rect(g, X(10), SEAT - 1, X(22), SEAT - 1, I.hoodieSh); // waistband
+  // drawstrings and the kangaroo pocket
+  rect(g, X(14), 20, X(14), 22, I.string); rect(g, X(18), 20, X(18), 22, I.string);
+  rect(g, X(12), 24, X(20), 24, I.hoodieSh);
+  px(g, X(11), 25, I.hoodieSh); px(g, X(21), 25, I.hoodieSh);
+  rect(g, X(12), 26, X(20), 26, I.hoodieSh);
+  // left arm: full sleeve with a cuff, hand on the seat
+  rect(g, X(7), 20, X(8), 26, I.hoodie);
+  rect(g, X(7), 27, X(8), 27, I.hoodieSh);
   rect(g, X(6), SEAT - 1, X(8), SEAT, I.skin);
-  rect(g, X(24), 20, X(25), 22, I.tee); // right sleeve
-  rect(g, X(24), 23, X(25), SEAT - 1, I.skin);
+  // right arm: sleeve pushed up, the tattoo on the forearm
+  rect(g, X(24), 20, X(25), 22, I.hoodie);
+  rect(g, X(24), 23, X(25), 23, I.hoodieSh);
+  rect(g, X(24), 24, X(25), SEAT - 1, I.skin);
   rect(g, X(24), SEAT - 1, X(26), SEAT, I.skin);
-  // tattoo sleeve on the right forearm
-  for (const [x, y] of [[24, 23], [25, 24], [24, 25], [25, 25], [24, 26], [25, 27], [24, 27]] as const) px(g, X(x), y, I.ink);
-  px(g, X(25), 22, I.ink); // peeks out under the sleeve
+  for (const [x, y] of [[24, 24], [25, 25], [24, 26], [25, 26], [24, 27]] as const) px(g, X(x), y, I.ink);
+}
+
+/** Side-on (3/4, facing left) sitting pose for the ledge: thighs on the ledge, knees over the edge. */
+function sideFigure(g: Grid, p: Pose) {
+  const dx = p.sway, hy = p.look ? -1 : 0;
+  const X = (x: number) => x + dx, Y = (y: number) => y + hy;
+  const sw = [0, 1, -1][p.legs];
+  const S = SEAT;
+  // far leg (behind, darker), swinging opposite
+  rect(g, 8, S + 1, 9, S + 7, I.pantsSh);
+  rect(g, 8 - sw, S + 7, 9 - sw, S + 8, I.pantsSh);
+  rect(g, 5 - sw, S + 9, 9 - sw, S + 9, I.sole);
+  rect(g, 5 - sw, S + 8, 7 - sw, S + 8, I.shoe);
+  // seat and thighs along the ledge, knee at the edge
+  rect(g, 6, S - 2, 19, S, I.pants);
+  rect(g, 6, S, 19, S, I.pantsSh);
+  rect(g, 15, S - 4, 20, S - 2, I.pants); // hips
+  // near shin dangling, swinging
+  rect(g, 5, S + 1, 7, S + 5, I.pants);
+  rect(g, 5 + sw, S + 6, 7 + sw, S + 8, I.pants);
+  rect(g, 7, S + 1, 7, S + 4, I.pantsSh);
+  rect(g, 2 + sw, S + 9, 7 + sw, S + 10, I.shoe);
+  rect(g, 2 + sw, S + 11, 7 + sw, S + 11, I.sole);
+  // torso in the hoodie, a slight lean back
+  ellipse(g, X(17), 19.5, 4.6, 2.6, I.hoodie, 17);
+  rect(g, X(13), 20, X(21), S - 3, I.hoodie);
+  rect(g, X(14), S - 3, X(21), S - 3, I.hoodieSh);
+  // hood bunched behind the neck
+  ellipse(g, X(20.5), Y(16.5), 2.6, 1.8, I.hoodieSh);
+  rect(g, X(16), Y(15), X(18), Y(17), I.skinSh); // neck
+  // drawstring and pocket edge
+  rect(g, X(14), 19, X(14), 22, I.string);
+  rect(g, X(13), 24, X(17), 24, I.hoodieSh);
+  // near arm: sleeve pushed up, tattooed forearm, hand resting on the thigh
+  rect(g, X(16), 19, X(18), 23, I.hoodie);
+  rect(g, X(15), 24, X(17), 24, I.hoodieSh);
+  line(g, X(15), 25, X(11), S - 3, I.skin, 2);
+  rect(g, X(9), S - 3, X(11), S - 2, I.skin);
+  px(g, X(15), 25, I.ink); px(g, X(14), 26, I.ink); px(g, X(13), 26, I.ink); px(g, X(12), 27, I.ink);
+  // head, 3/4 facing left
+  const H = (x: number) => X(x), V = (y: number) => Y(y);
+  ellipse(g, H(17.5), V(6.5), 7.6, 6, I.hair);
+  for (const [x, y] of [[12, 1], [15, 0], [16, 0], [20, 0], [24, 3], [25, 5]] as const) px(g, H(x), V(y), I.hair);
+  if (p.hair === 0) { px(g, H(24), V(1), I.hair); px(g, H(25), V(2), I.hair); }
+  else { px(g, H(25), V(1), I.hair); px(g, H(26), V(2), I.hair); px(g, H(26), V(3), I.hair); px(g, H(22), V(-1), I.hair); }
+  for (const [x, y] of [[14, 2], [15, 2], [18, 1], [19, 2], [22, 3]] as const) px(g, H(x), V(y), I.hairHi);
+  ellipse(g, H(14.5), V(10.3), 5.4, 5.2, I.skin, V(6));
+  rect(g, H(9), V(10), H(9), V(11), I.skin); // nose
+  rect(g, H(10), V(6), H(20), V(6), I.hair);
+  for (const x of [10, 11, 14, 15, 19, 20]) px(g, H(x), V(7), I.hair);
+  rect(g, H(20), V(6), H(23), V(11), I.hair); // back of the head
+  px(g, H(19), V(10), I.skin); px(g, H(19), V(11), I.skinSh); // ear
+  // beard along the jaw to the ear, moustache
+  ellipse(g, H(14.5), V(13.2), 4.8, 2.6, I.hair, V(13));
+  rect(g, H(17), V(11), H(19), V(13), I.hair);
+  rect(g, H(11), V(12), H(13), V(12), I.hair);
+  rect(g, H(11), V(13), H(12), V(13), I.mouth);
+  px(g, H(10), V(13), I.skin);
+  // round glasses (near lens), temple to the ear
+  const cx = 12, ey = 10;
+  rect(g, H(cx - 1), V(ey - 1), H(cx + 1), V(ey - 1), I.outline);
+  rect(g, H(cx - 1), V(ey + 1), H(cx + 1), V(ey + 1), I.outline);
+  px(g, H(cx - 2), V(ey), I.outline); px(g, H(cx + 2), V(ey), I.outline);
+  rect(g, H(cx - 1), V(ey), H(cx + 1), V(ey), I.lens);
+  rect(g, H(cx + 3), V(ey - 1), H(18), V(ey - 1), I.outline);
+  if (p.blink) rect(g, H(cx - 1), V(ey), H(cx + 1), V(ey), I.skinSh);
+  else px(g, H(cx - 1), V(ey - (p.look ? 1 : 0)), I.outline);
 }
 
 function legs(g: Grid, p: Pose) {
@@ -164,6 +238,7 @@ function outline(g: Grid) {
 
 export function buildFrame(p: Pose): Uint8Array {
   const g = grid();
+  if (p.side) { sideFigure(g, p); outline(g); return g; }
   if (p.stool) stool(g);
   legs(g, p);
   body(g, p, p.sway);
@@ -174,8 +249,9 @@ export function buildFrame(p: Pose): Uint8Array {
 
 /** All idle frames: index = look + 2*blink + 4*legs + 12*hair + 24*sway (48 frames). */
 export const N_FRAMES = 48;
-export function poseOf(i: number, stoolOn = false): Pose {
+export function poseOf(i: number, stoolOn = false, side = false): Pose {
   return {
+    side,
     look: (i & 1) as 0 | 1, blink: ((i >> 1) & 1) === 1, legs: (Math.floor(i / 4) % 3) as 0 | 1 | 2,
     hair: (Math.floor(i / 12) % 2) as 0 | 1, sway: (Math.floor(i / 24) % 2) as 0 | 1, stool: stoolOn,
   };

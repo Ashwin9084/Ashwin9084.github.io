@@ -44,7 +44,7 @@ export const BUILDING = { x0: 590, x1: 830, roof: 196, dx: 22, dy: -20 };
 export const DISH = { x: 608, y: 170 };
 /** Seated figure: hip, shoulder, head centre (facing left, legs over the edge). */
 /** Pixel avatar on the ledge: top-left corner and size of one sprite pixel (viewBox units). */
-export const FIG = { x: 527.4, y: 147.6, px: 1.6, hipX: 553, headX: 553, headY: 163.6 };
+export const FIG = { x: 504.4, y: 146, px: 1.6, hipX: 530, headX: 528.4, headY: 162 };
 
 /** The one cloud the craft passes behind (centre of its flat base, ellipse radii). */
 export const CLOUD = { cx: 394, base: 66, rx: 80, ry: 54 };
