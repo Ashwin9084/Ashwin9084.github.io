@@ -20,7 +20,7 @@ export const CAPTIONS: Record<ShapeId, string> = {
   probe: 'Ultrasound simulation',
   surgery: 'SurgTrack · tracking the surgical field',
   tiles: 'PRISM · pathology under resolution shift',
-  cheetah: 'Lab · RL from scratch',
+  cheetah: 'Side projects · RL from scratch',
 };
 
 export const MORPH = 3.5;

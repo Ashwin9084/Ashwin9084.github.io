@@ -2,37 +2,25 @@
 import Base from '../../layouts/Base.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
 import SlicesHeader from '../../components/SlicesHeader.astro';
-import LabList from '../../components/LabList.astro';
 import { projects } from '../../data/projects';
-import { labItems } from '../../data/lab';
-import { url } from '../../data/display';
 
 const featured = projects.filter((p) => p.featured).sort((a, b) => a.order - b.order);
 ---
 <Base
   title="Projects · Ashwin Nair"
-  description="Projects by Ashwin Nair: ultrasound simulation, orbital inspection and docking, SurgTrack, freehand, PRISM, ODG-CLIP and class discovery, plus RL experiments from scratch."
+  description="Projects by Ashwin Nair: ultrasound simulation, orbital inspection and docking, SurgTrack, freehand, PRISM, ODG-CLIP and class discovery."
   active="projects"
 >
   <SlicesHeader />
 
   <header class="page-head">
     <h1>All <em>projects</em></h1>
-    <p class="lede">The main work first, each with its own page; then the lab, where I rebuild learning methods from scratch.</p>
+    <p class="lede">The main work, each with its own page.</p>
   </header>
 
   <section aria-label="Main projects">
     <div class="pcard-grid">
       {featured.map((p) => <ProjectCard project={p} headingLevel="h2" />)}
     </div>
-  </section>
-
-  <section class="section" aria-labelledby="lab-h">
-    <div class="section-head">
-      <h2 id="lab-h">From the <em>lab</em></h2>
-      <a class="more" href={url('lab')}>Lab notebook</a>
-    </div>
-    <p class="section-note">I like implementing algorithms from scratch in NumPy. Here are some of the things I've written from scratch, and other projects along those lines.</p>
-    <LabList items={labItems} />
   </section>
 </Base>
