@@ -2,7 +2,7 @@
 // stateAt(t, s) writes every number the SVG needs into a preallocated RoofState;
 // hero.ts applies them as attributes. Coordinates are in a 1020 x 400 viewBox.
 //
-// Story: a small black cat in a red cap sits on a lookout platform on a hospital roof. A
+// Story: a small black cat sits on a lookout platform on a hospital roof. A
 // small dish follows a spacecraft crossing the sky on a gentle arc; a
 // tracker's corner brackets lock onto it. Once per pass the craft slips behind a
 // cloud: the brackets freeze, go dashed ("lost"), then re-acquire with a small

@@ -1,4 +1,4 @@
-// The rooftop cat: an original, soft and round "kawaii sticker" black cat in a cap,
+// The rooftop cat: an original, soft and round "kawaii sticker" black cat,
 // drawn as vector shapes (clean dark-brown outline, one shade, one highlight).
 // It sits facing the viewer on the ledge: big round head, large shiny eyes,
 // a tiny nose and "w" mouth, a round body and a fluffy tail curling up beside it.
@@ -93,13 +93,6 @@ export function catMarkup(): string {
 <path data-f="catHi" fill-opacity=".85" d="M-13 -55C-8 -57.8 -2 -58.4 3 -57.8C-2.6 -56.8 -8 -56 -13 -55Z"/>
 <path data-s="catStripe" stroke-width="2" d="M-4 -59L-3.2 -54.4M0 -59.4V-54.6M4 -59L3.2 -54.4"/>
 <path data-r="catRim" data-s="catRim" stroke-opacity=".5" stroke-width="1" display="none" d="M4 -58.6C11 -57.8 17.6 -53.6 20.2 -46"/>
-<g transform="rotate(-9 0 -60)">
-<path data-f="catCapSh" data-s="catCapLine" stroke-width="1" d="M3 -58.6C9 -59.4 15 -58.8 18.6 -57.2C17.8 -55.6 12 -55.4 5 -56.6Z"/>
-<path data-f="catCap" data-s="catCapLine" stroke-width="1.05" d="M-10.5 -57.4C-11 -64.6 -6 -69.6 0 -69.6C6 -69.6 11 -64.6 10.5 -57.4C4 -58.8 -4 -58.8 -10.5 -57.4Z"/>
-<path data-s="catCapSh" stroke-opacity=".7" stroke-width=".7" d="M0 -69.4V-58.6M-5.6 -67.4C-6.6 -64 -6.6 -61 -6 -58.4M5.6 -67.4C6.6 -64 6.6 -61 6 -58.4"/>
-<path data-f="catCapHi" fill-opacity=".75" d="M-8.4 -61C-8.6 -65 -5.6 -68 -2.4 -68.6C-5.2 -66.6 -7 -64 -8.4 -61Z"/>
-<circle data-f="catCapSh" data-s="catCapLine" stroke-width=".6" cy="-69.8" r="1.25"/>
-</g>
 <g data-r="catFace">
 <path data-s="catStripe" stroke-width="1.7" d="M-21.2 -43h3.2M-21 -39.6h2.8M21.2 -43h-3.2M21 -39.6h-2.8"/>
 <ellipse data-f="catCream" cx="0" cy="-32.6" rx="6.2" ry="3.9"/>

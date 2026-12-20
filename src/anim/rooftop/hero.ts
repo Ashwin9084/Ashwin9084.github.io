@@ -73,7 +73,7 @@ export const PALETTE: Record<Theme, Record<string, string>> = {
 };
 
 export const TITLE =
-  'Night shift on a hospital roof: a small black cat in a red cap sits on a lookout platform watching a dish track a satellite across the sky, above a meadow of flowers swaying in the wind';
+  'Night shift on a hospital roof: a small black cat sits on a lookout platform watching a dish track a satellite across the sky, above a meadow of flowers swaying in the wind';
 
 let seq = 0;
 const f1 = (n: number) => Math.round(n * 10) / 10;
