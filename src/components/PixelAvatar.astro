@@ -1,12 +1,17 @@
 ---
-// Pixel-art Ashwin on a little stool (the same sprite that sits on the hero's
-// ledge). Static inline SVG, crisp at any integer scale.
+// Chibi pixel Ashwin on a little stool. Inline SVG (front frame, crisp at any scale);
+// with a fine pointer and motion allowed, he looks toward the cursor and blinks now and then.
 import { spriteSvg } from '../anim/avatar/sprite';
 interface Props { size?: number; label?: string }
-const { size = 44, label } = Astro.props;
+const { size = 60, label } = Astro.props;
 const svg = spriteSvg({ title: label, cls: 'pixel-avatar-svg' });
 ---
-<span class="pixel-avatar" style={`--h:${size}px`} set:html={svg} />
+<span class="pixel-avatar" data-avatar style={`--h:${size}px`} set:html={svg} />
+
+<script>
+  import { initAvatarLook } from '../scripts/avatar-look';
+  document.querySelectorAll<HTMLElement>('[data-avatar]').forEach((el) => initAvatarLook(el));
+</script>
 
 <style>
   .pixel-avatar { display: inline-block; line-height: 0; }

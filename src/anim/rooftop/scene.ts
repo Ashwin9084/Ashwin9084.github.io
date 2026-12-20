@@ -113,6 +113,10 @@ export const N_TREES = TREES.length;
 
 /** Drifting low clouds (behind the building, below the craft's arc). */
 export const DRIFT = [
+  // high, slow and big (above the craft's arc; parallax against the low ones)
+  { x0: 230, y: -34, w: 170, h: 34, v: 1.6 },
+  { x0: 760, y: -46, w: 130, h: 26, v: 1.2 },
+  // low, faster, near the horizon (below the arc)
   { x0: 120, y: 214, w: 120, h: 22, v: 4.2 },
   { x0: 560, y: 236, w: 90, h: 17, v: 5.6 },
   { x0: 920, y: 200, w: 70, h: 14, v: 3.4 },
@@ -138,6 +142,8 @@ export const MAX_STARS = 46;
 export const MOON_Y = 18;
 export const MAX_LEAVES = 7;
 export const N_BIRDS = 2;
+/** Fireflies over the meadow at night. */
+export const MAX_FLIES = 16;
 export const counts = (d: Detail) => (d === 'lite' ? { stars: 22, leaves: 3 } : { stars: MAX_STARS, leaves: MAX_LEAVES });
 
 export const STARS = (() => {
@@ -201,6 +207,7 @@ export interface RoofState {
   bat: number; // 1 while the cat bats at the leaf drifting past its paw
   curtain: number; // -1..1
   flicker: number; // 0..1, one window's light
+  flies: Float64Array; // per firefly: x, y, glow 0..1
 }
 
 export function createState(): RoofState {
@@ -208,7 +215,7 @@ export function createState(): RoofState {
     phase: 'idle', craftX: 0, craftY: 0, craftA: 0, craftRot: 0, trail: 0, trailA: 0,
     brX: 0, brY: 0, brS: 1, brA: 0, brDashed: false, pulseR: 0, pulseA: 0,
     dish: A_START, beamLen: 0, beamA: 0, look: -2, cloudX: 0, cloudY: 0,
-    wind: 0, skew: new Float64Array(N_TREES), rock: new Float64Array(N_TREES), drift: new Float64Array(DRIFT.length),
+    wind: 0, skew: new Float64Array(N_TREES), rock: new Float64Array(N_TREES), drift: new Float64Array(DRIFT.length), flies: new Float64Array(MAX_FLIES * 3),
     leaves: new Float64Array(MAX_LEAVES * 4), birds: new Float64Array(N_BIRDS * 4),
     stars: new Float64Array(MAX_STARS), bat: 0, curtain: 0, flicker: 1,
   };
@@ -308,6 +315,14 @@ export function stateAt(time: number, s: RoofState): RoofState {
   s.curtain = Math.sin((TAU * time) / 3.4) * (0.35 + 0.65 * s.wind) + 0.25 * Math.sin((TAU * time) / 1.3);
   const fq = frac(time / 53) * 53;
   s.flicker = 1 - envelope(fq, 21, 21.4, 37, 37.6);
+  // fireflies: slow wandering loops just above the meadow, each glowing on its own rhythm
+  for (let i = 0; i < MAX_FLIES; i++) {
+    const o = 3 * i, a = i * 2.39996, sp = 0.6 + (i % 5) * 0.13;
+    s.flies[o] = (((i + 0.5) / MAX_FLIES) * W + 38 * Math.sin(time * 0.11 * sp + a) + 18 * Math.sin(time * 0.37 * sp + 2 * a) + W) % W;
+    s.flies[o + 1] = 312 + 26 * Math.sin(time * 0.17 * sp + 3 * a) + 9 * Math.sin(time * 0.53 + a);
+    const g = Math.sin(time * (0.9 + 0.25 * (i % 3)) + a);
+    s.flies[o + 2] = g > 0 ? g * g : 0;
+  }
   return s;
 }
 

@@ -4,20 +4,24 @@
 // jsdom (reduced motion) and serialises it, so poster and live hero match.
 import type { AnimHandle, MountFn } from '../runtime';
 import {
-  ARC, BUILDING, CLOUD, DISH, DRIFT, CAT, H, MOON_Y, N_BIRDS, STARS, STILL, TOP, TREES, W, WINDOWS,
+  ARC, BUILDING, CLOUD, DISH, DRIFT, CAT, H, MAX_FLIES, MOON_Y, N_BIRDS, STARS, STILL, TOP, TREES, W, WINDOWS,
   counts, createState, stateAt, type Detail, type RoofState, type Tree,
 } from './scene.ts';
 import { rng } from '../icons/kit.ts';
 import { BANDS, buildMeadow, canvasPen, drawMeadow, svgPen, type MeadowStyle, type Pen } from './meadow.ts';
-import { CAT_COLORS, CAT_ROLES, catFrameIndex, catFrames, catPose, catPoseOf, type CatPose } from './cat.ts';
+import { CAT_COLORS, CAT_ROLES, N_CAT_FRAMES, catFrameIndex, catFrames, catPose, catPoseOf, type CatPose } from './cat.ts';
+
+/** Fired on document when someone pets the cat (see src/scripts/cat-purr.ts). */
+export const PURR_EVENT = 'hero:purr';
+const wall = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 export const needsWebgl = false;
 
 type Theme = 'light' | 'dark';
 
 const BASE = {
-  light: { line: '#2B3FA0', sec: '#B8B0A0', accent: '#E0674B', bg: '#ECE6D8', warm: '#E8A55A' },
-  dark: { line: '#7FE3D0', sec: '#2A3550', accent: '#F2B66D', bg: '#111826', warm: '#F2B66D' },
+  light: { accent: '#E0674B', bg: '#ECE6D8' },
+  dark: { accent: '#F2B66D', bg: '#111826' },
 } as const;
 
 function hex(c: string): [number, number, number] {
@@ -30,47 +34,41 @@ export function mix(a: string, b: string, k: number): string {
   return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join('');
 }
 
-/** Every colour in the hero, per theme, by role. Built from the site tokens. */
-export const PALETTE: Record<Theme, Record<string, string>> = (() => {
-  const out = {} as Record<Theme, Record<string, string>>;
-  for (const th of ['light', 'dark'] as Theme[]) {
-    const p = BASE[th], night = th === 'dark';
-    out[th] = {
-      line: p.line, sec: p.sec, accent: p.accent, bg: p.bg,
-      skyTop: night ? mix(p.bg, '#05070c', 0.35) : p.bg,
-      skyLow: night ? mix(p.bg, p.sec, 0.55) : mix(p.bg, '#F3E3C4', 0.55),
-      soft: night ? mix(p.sec, p.line, 0.28) : mix(p.sec, p.line, 0.12), // distant / secondary ink
-      hill: night ? mix(p.bg, p.sec, 0.42) : mix(p.bg, p.sec, 0.28),
-      cloud: night ? mix(p.bg, p.sec, 0.32) : mix(p.bg, '#FFFFFF', 0.45),
-      // meadow stems: day cobalt / warm grey washes; night teal and dark blue
-      farS: night ? mix(p.sec, p.line, 0.35) : mix(p.sec, p.line, 0.22),
-      midS: night ? mix(p.line, p.sec, 0.55) : mix(p.line, p.bg, 0.5),
-      nearS: night ? mix(p.line, p.bg, 0.3) : mix(p.line, p.bg, 0.28),
-      bloom: p.accent,
-      bloom2: night ? mix(p.line, p.bg, 0.15) : mix(p.bg, p.line, 0.55),
-      groundA: night ? mix(p.bg, p.sec, 0.3) : mix(p.bg, p.sec, 0.25),
-      groundB: night ? mix(p.bg, '#05070c', 0.25) : mix(mix(p.bg, p.sec, 0.34), p.line, 0.04),
-      treeS: night ? mix(p.sec, p.line, 0.35) : mix(p.sec, p.line, 0.3),
-      leafy: night ? mix(p.bg, p.line, 0.3) : mix(p.bg, p.line, 0.32),
-      // hospital sign: white cross on cobalt / teal (never red on white)
-      signPlate: night ? mix(p.line, p.bg, 0.35) : p.line,
-      signCross: night ? '#F2FFFC' : '#FFFFFF',
-      signGlow: p.line,
-      panel: night ? mix(p.bg, p.line, 0.35) : mix(p.bg, p.line, 0.25),
-      face: night ? mix(p.bg, p.sec, 0.35) : mix(p.bg, '#FFFFFF', 0.35),
-      side: night ? mix(p.bg, p.sec, 0.7) : mix(p.bg, p.sec, 0.35),
-      roof: night ? mix(p.bg, p.sec, 0.5) : mix(p.bg, p.sec, 0.18),
-      win: night ? mix(p.bg, '#05070c', 0.3) : mix(p.bg, p.line, 0.1),
-      lit: night ? mix(p.bg, p.warm, 0.78) : mix(p.bg, p.line, 0.1),
-      curtain: night ? mix(p.bg, p.warm, 0.3) : mix(p.bg, p.sec, 0.55),
-      sun: mix(p.bg, '#F6C98A', 0.6),
-      moon: mix(p.bg, p.line, 0.16),
-      craft: night ? '#FFF4DC' : p.line,
-      halo: night ? p.line : p.bg,
-    };
-  }
-  return out;
-})();
+/**
+ * Every colour in the hero, per theme, by role: a painterly-flat palette. Day is a
+ * golden-hour sky over green hills; night is indigo to violet with warm windows.
+ * The tracker keeps the site accent (coral by day, amber by night).
+ */
+export const PALETTE: Record<Theme, Record<string, string>> = {
+  light: {
+    accent: BASE.light.accent, bg: BASE.light.bg,
+    skyTop: '#2a5db0', skyMid: '#4f86cf', skyPale: '#a6c4e8', skyLow: '#f6d0ad', skyHorizon: '#fbe0bd',
+    sun: '#fff3c9', sunGlow: '#ffc773', moon: '#fff3c9', moonGlow: '#ffc773', star: '#ffffff', milky: '#ffffff',
+    cloud: '#fff4e8', cloudSh: '#b8c0e4', cloudHi: '#ffffff', cloudS: '#b9bfdc',
+    hillFar: '#a6c2ad', hillNear: '#79a86a', city: '#b9b3d2', citySh: '#a29cc0',
+    groundA: '#8cba63', groundB: '#4d8b45',
+    trunk: '#7a5236', crown: '#4f8f4a', crownHi: '#86bd62', crownS: '#356b36',
+    line: '#6e4a3c', soft: '#a88570', face: '#f7ead6', side: '#e3b38c', roof: '#d6936c', rail: '#a88570',
+    glassTop: '#7fb0e6', glassLow: '#e6f0fa', litTop: '#7fb0e6', litLow: '#e6f0fa', glint: '#ffffff',
+    curtain: '#f4a08a', signPlate: '#2d62b8', signCross: '#ffffff', signGlow: '#2d62b8', beat: '#e2412f',
+    dish: '#eef0f3', dishS: '#4a5670', craft: '#34405e', craftFill: '#e9b949', panel: '#3d6bc4',
+    halo: '#ffffff', beam: '#ffffff', trail: '#ffffff', bird: '#3a3552', leaf: '#6aa84f', helipad: '#f6e9d8', firefly: '#fff6b0',
+  },
+  dark: {
+    accent: BASE.dark.accent, bg: BASE.dark.bg,
+    skyTop: '#100b35', skyMid: '#22195a', skyPale: '#3b2873', skyLow: '#5a3a82', skyHorizon: '#8a4d87',
+    sun: '#f7f2d8', sunGlow: '#b9b0ff', moon: '#f7f2d8', moonGlow: '#b9b0ff', star: '#fff8e8', milky: '#d2c4ff',
+    cloud: '#3d3577', cloudSh: '#241e52', cloudHi: '#7a70bd', cloudS: '#5a52a0',
+    hillFar: '#2f2c60', hillNear: '#1f3a48', city: '#3b3570', citySh: '#2e2960',
+    groundA: '#1f4b3d', groundB: '#0e2a24',
+    trunk: '#2b2236', crown: '#1f4642', crownHi: '#2f645a', crownS: '#122f2c',
+    line: '#1a1530', soft: '#6e64a0', face: '#5b5378', side: '#443c64', roof: '#4c4372', rail: '#7a70ae',
+    glassTop: '#28306a', glassLow: '#46518e', litTop: '#ffd57a', litLow: '#ffad4a', glint: '#b9b0ff',
+    curtain: '#ff9f6b', signPlate: '#2f8a8f', signCross: '#ffffff', signGlow: '#5fe0d0', beat: '#ff8a7a',
+    dish: '#c9c4e6', dishS: '#1a1530', craft: '#fff4dc', craftFill: '#ffe08a', panel: '#6d8ee8',
+    halo: '#fff4dc', beam: '#c9c2ff', trail: '#e9e2ff', bird: '#1a1530', leaf: '#7fd0a0', helipad: '#6a6290', firefly: '#fff6b0',
+  },
+};
 
 export const TITLE =
   'Night shift on a hospital roof: a small tabby cat sits on a lookout platform watching a dish track a satellite across the sky, above a meadow of flowers swaying in the wind';
@@ -126,8 +124,17 @@ function treeMarkup(): string {
   let s = '';
   TREES.forEach((tr, i) => {
     const { trunk, crown } = treePaths(tr);
-    s += `<g data-tree="${i}" transform="translate(${tr.x} ${tr.y})" data-s="treeS" stroke-width=".9">`;
-    s += `<path stroke-width="1.2" d="${trunk}"/><path data-crown="${i}" data-f="leafy" fill-opacity=".28" d="${crown}"/></g>`;
+    // painterly crown: a shaded mass, a lit mass nudged up-left, a few sunlit dabs
+    const hi = rng(tr.seed + 7);
+    let dabs = '';
+    for (let k = 0; k < 3; k++) {
+      dabs += scallop(f1((-0.18 + 0.16 * k) * tr.w), f1(-(0.78 + 0.06 * (k % 2)) * tr.h), f1(tr.w * 0.1), f1(tr.h * 0.06), 5, hi);
+    }
+    s += `<g data-tree="${i}" transform="translate(${tr.x} ${tr.y})">`;
+    s += `<path data-s="trunk" stroke-width="1.6" d="${trunk}"/>`;
+    s += `<g data-crown="${i}"><path data-f="crownS" d="${crown}"/>`;
+    s += `<path data-f="crown" transform="translate(-2 ${f1(-0.098 * tr.h - 3)}) scale(.86)" d="${crown}"/>`;
+    s += `<path data-f="crownHi" fill-opacity=".85" d="${dabs}"/></g></g>`;
   });
   return s;
 }
@@ -145,83 +152,112 @@ function helipad(): string {
   for (let i = 0; i <= 36; i++) d += `${i ? 'L' : 'M'}${map((i / 36) * Math.PI * 2)}`;
   const hp = (u: number, v: number) => { const [x, y] = roofPt(cx + u, cv + v); return `${f1(x)} ${f1(y)}`; };
   const hd = `M${hp(-9, -0.2)}L${hp(-9, 0.2)}M${hp(9, -0.2)}L${hp(9, 0.2)}M${hp(-9, 0)}L${hp(9, 0)}`;
-  return `<path data-s="soft" stroke-width="1" d="${d}"/><path data-s="soft" stroke-width="1.6" d="${hd}"/>`;
+  return `<path data-s="helipad" stroke-width="1.4" d="${d}"/><path data-s="helipad" stroke-width="2" d="${hd}"/>`;
 }
 
-function building(): string {
+function building(uid: string): string {
   const { x0, x1, roof, dx, dy } = BUILDING;
   const b = H + 10;
   let s = '';
-  s += `<path data-f="side" data-s="line" stroke-width="1.2" d="M${x1} ${roof}L${x1 + dx} ${roof + dy}V${b}H${x1}Z"/>`;
-  s += `<path data-f="face" data-s="line" stroke-width="1.3" d="M${x0} ${roof}H${x1}V${b}H${x0}Z"/>`;
-  // floor lines on the side face
-  s += `<path data-s="soft" stroke-width=".8" d="M${x1} 230l${dx} ${dy}M${x1} 260l${dx} ${dy}M${x1} 290l${dx} ${dy}"/>`;
-  s += `<path data-f="roof" data-s="line" stroke-width="1.2" d="M${x0} ${roof}H${x1}L${x1 + dx} ${roof + dy}H${x0 + dx}Z"/>`;
-  s += `<path data-s="line" stroke-width="2" d="M${x0 - 1} ${roof}H${x1 + 1}"/>`;
+  s += `<path data-f="side" data-s="line" stroke-width="1" d="M${x1} ${roof}L${x1 + dx} ${roof + dy}V${b}H${x1}Z"/>`;
+  s += `<path data-f="face" data-s="line" stroke-width="1" d="M${x0} ${roof}H${x1}V${b}H${x0}Z"/>`;
+  // late light: warm wash down the facade, a soft cast shadow under the parapet
+  s += `<path fill="url(#${uid}-facade)" d="M${x0} ${roof}H${x1}V${b}H${x0}Z"/>`;
+  s += `<path data-f="side" fill-opacity=".55" d="M${x0 + 1} ${roof + 1}H${x1 - 1}V${roof + 6}H${x0 + 1}Z"/>`;
+  // floor bands on both faces
+  s += `<path data-s="soft" stroke-width=".8" stroke-opacity=".6" d="M${x1} 230l${dx} ${dy}M${x1} 260l${dx} ${dy}M${x1} 290l${dx} ${dy}M${x0} 290H${x1}"/>`;
+  s += `<path data-f="roof" data-s="line" stroke-width="1" d="M${x0} ${roof}H${x1}L${x1 + dx} ${roof + dy}H${x0 + dx}Z"/>`;
+  s += `<path data-s="line" stroke-width="1.8" d="M${x0 - 1} ${roof}H${x1 + 1}"/>`;
   s += helipad();
-  // windows (mullions of the closed ones share one path)
-  let mull = '';
+  // windows: glass reflecting the sky (lit ones glow warm at night)
+  let mull = '', glint = '';
   for (const w of WINDOWS) {
-    const role = w.lit ? 'lit' : 'win';
+    const fill = w.lit ? `url(#${uid}-lit)` : `url(#${uid}-glass)`;
     const extra = w.flicker ? ' data-flicker' : '';
-    s += `<rect data-f="${role}" data-s="line" stroke-width=".8" stroke-opacity=".75" x="${w.x}" y="${w.y}" width="16" height="14" rx="1"${extra}/>`;
+    s += `<rect fill="${fill}" data-s="line" stroke-width=".8" stroke-opacity=".55" x="${w.x}" y="${w.y}" width="16" height="14" rx="1.5"${extra}/>`;
     if (w.open) {
-      s += `<path data-r="curtain" data-f="curtain" data-s="line" stroke-width=".7" stroke-opacity=".6"/>`;
-      s += `<path data-s="line" stroke-width=".7" stroke-opacity=".7" d="M${w.x + 1} ${w.y + 0.5}H${w.x + 15}"/>`;
+      s += `<path data-r="curtain" data-f="curtain" fill-opacity=".9"/>`;
+      s += `<path data-s="line" stroke-width=".7" stroke-opacity=".6" d="M${w.x + 1} ${w.y + 0.5}H${w.x + 15}"/>`;
     } else {
       mull += `M${w.x + 8} ${w.y}V${w.y + 14}`;
+      glint += `M${w.x + 3} ${w.y + 11}L${w.x + 7} ${w.y + 3}M${w.x + 11} ${w.y + 11}L${w.x + 13.5} ${w.y + 6}`;
     }
   }
-  s += `<path data-s="line" stroke-width=".6" stroke-opacity=".45" d="${mull}"/>`;
-  // hospital sign: a bold white cross on a rounded cobalt / teal plate, a heartbeat under it
-  s += `<rect data-f="signPlate" data-s="line" stroke-width="1" x="793" y="205" width="30" height="30" rx="7"/>`;
+  s += `<path data-s="line" stroke-width=".7" stroke-opacity=".45" d="${mull}"/>`;
+  s += `<path data-s="glint" stroke-width="1.1" stroke-opacity=".55" d="${glint}"/>`;
+  // hospital sign: a bold white cross on a rounded plate, a heartbeat under it
+  s += `<rect data-f="signPlate" data-s="line" stroke-width=".8" x="793" y="205" width="30" height="30" rx="7"/>`;
   s += `<path data-r="plus" data-f="signCross" d="M804.5 210h7v6.5h6.5v7h-6.5v6.5h-7v-6.5h-6.5v-7h6.5z"/>`;
-  s += `<path data-s="signPlate" stroke-width="1.3" d="M790 245h9l3 -6 4 11 3.5 -9 2.5 4h12"/>`;
+  s += `<path data-s="beat" stroke-width="1.4" d="M790 245h9l3 -6 4 11 3.5 -9 2.5 4h12"/>`;
   // back and side railing
   const [bx0, by0] = roofPt(x0, 1), [bx1, by1] = roofPt(x1, 1);
   let posts = '';
   for (let x = bx0 + 6; x < bx1; x += 24) posts += `M${f1(x)} ${by0}v-10`;
-  s += `<path data-s="soft" stroke-width="1" d="M${bx0} ${by0 - 10}H${bx1}L${x1} ${roof - 10}${posts}M${bx1} ${by1}v-10M${x1 + 11} ${roof + dy / 2}v-10"/>`;
+  s += `<path data-s="rail" stroke-width="1.1" d="M${bx0} ${by0 - 10}H${bx1}L${x1} ${roof - 10}${posts}M${bx1} ${by1}v-10M${x1 + 11} ${roof + dy / 2}v-10"/>`;
   // water tank on legs
   s += `<path data-s="line" stroke-width="1.1" d="M790 178V156M816 178V156M790 172L816 160M816 172L790 160"/>`;
-  s += `<path data-f="face" data-s="line" stroke-width="1.2" d="M782 157V134L803 123L824 134V157Z"/>`;
+  s += `<path data-f="face" data-s="line" stroke-width="1" d="M782 157V134L803 123L824 134V157Z"/>`;
+  s += `<path data-f="side" fill-opacity=".7" d="M803 134H824V157H803Z"/>`;
   s += `<path data-s="soft" stroke-width=".9" d="M782 134H824M782 146H824"/>`;
   // dish mount
-  s += `<path data-s="line" stroke-width="1.4" d="M${DISH.x} 193V${DISH.y + 2}M${DISH.x - 6} 194H${DISH.x + 6}M${DISH.x - 4} 194L${DISH.x} 186L${DISH.x + 4} 194"/>`;
+  s += `<path data-s="dishS" stroke-width="1.4" d="M${DISH.x} 193V${DISH.y + 2}M${DISH.x - 6} 194H${DISH.x + 6}M${DISH.x - 4} 194L${DISH.x} 186L${DISH.x + 4} 194"/>`;
   return s;
 }
 
 function platformAndCat(): string {
   let s = '';
   // lookout platform cantilevered off the roof edge
-  s += `<path data-s="soft" stroke-width="1.1" d="M520 194V176M520 176H590M588 194V176"/>`;
-  s += `<path data-f="roof" data-s="line" stroke-width="1.2" d="M514 194H590V200H514Z"/>`;
+  s += `<path data-s="rail" stroke-width="1.2" d="M520 194V176M520 176H590M588 194V176"/>`;
+  s += `<path data-f="roof" data-s="line" stroke-width="1" d="M514 194H590V200H514Z"/>`;
   s += `<path data-s="line" stroke-width="1" stroke-opacity=".7" d="M526 200L590 232M560 200L590 216"/>`;
   // the pixel cat sits on the ledge, facing the sky (one path per palette colour)
   s += `<g data-r="cat" transform="translate(${CAT.x} ${CAT.y}) scale(${CAT.px})" shape-rendering="crispEdges">`;
   CAT_ROLES.forEach((r, i) => { if (i) s += `<path data-cp="${i}" fill="${CAT_COLORS[r]}"/>`; });
   s += `</g>`;
   // dish (local frame: opens towards +x)
-  s += `<g data-r="dish"><path data-f="roof" data-s="line" stroke-width="1.5" d="M3 -14Q-11 0 3 14Z"/>`;
-  s += `<path data-s="line" stroke-width=".9" d="M3 -14L14 0L3 14M-4 0H14"/><circle data-f="accent" cx="14.5" cy="0" r="1.7"/><circle data-f="line" r="1.8"/></g>`;
+  s += `<g data-r="dish"><path data-f="dish" data-s="dishS" stroke-width="1.3" d="M3 -14Q-11 0 3 14Z"/>`;
+  s += `<path data-s="dishS" stroke-width=".9" d="M3 -14L14 0L3 14M-4 0H14"/><circle data-f="accent" cx="14.5" cy="0" r="1.7"/><circle data-f="dishS" r="1.8"/></g>`;
   return s;
 }
 
+/** A soft, shaded cumulus: shadowed underside, lit body nudged up, a bright crown. */
+let UID = '';
+function puff(cx: number, cy: number, w: number, h: number, seed: number): string {
+  const r = rng(seed);
+  const body = scallop(cx, cy, w / 2, h, 6, r, true);
+  const lit = scallop(cx - w * 0.05, cy - h * 0.12, w * 0.42, h * 0.84, 6, r, true);
+  // the shaded mass sits a touch right and low; the lit mass carries a top-to-base gradient
+  return `<path data-f="cloudSh" fill-opacity=".7" transform="translate(${f1(w * 0.025)} ${f1(h * 0.06)})" d="${body}"/>` +
+    `<path fill="url(#${UID}-cloud)" d="${lit}"/>`;
+}
+
 function markup(uid: string, nStars: number, nLeaves: number): string {
+  UID = uid;
   let stars = '';
   for (let i = 0; i < nStars; i++) {
-    stars += `<circle data-star data-f="line" cx="${f1(STARS[5 * i])}" cy="${f1(STARS[5 * i + 1])}" r="${f2(STARS[5 * i + 2])}"/>`;
+    stars += `<circle data-star data-f="star" cx="${f1(STARS[5 * i])}" cy="${f1(STARS[5 * i + 1])}" r="${f2(STARS[5 * i + 2])}"/>`;
+  }
+  // a static field of faint stars (one path of dots) and a band of milky way dust
+  const rs = rng(0x57a5);
+  let dust = '', band = '';
+  for (let i = 0; i < (nStars > 30 ? 140 : 70); i++) {
+    const x = rs() * W, y = TOP + rs() * 300;
+    dust += `M${f1(x)} ${f1(y)}h0`;
+  }
+  for (let i = 0; i < (nStars > 30 ? 120 : 60); i++) {
+    const u = rs(), v = (rs() + rs() + rs() - 1.5) * 26;
+    band += `M${f1(60 + u * 900)} ${f1(-70 + u * 260 + v)}h0`;
   }
   let leaves = '';
-  for (let i = 0; i < nLeaves; i++) leaves += `<path data-leaf data-f="line" fill-opacity=".75" d="M-3.6 0Q0 -2.4 3.6 0Q0 2.4 -3.6 0Z"/>`;
+  for (let i = 0; i < nLeaves; i++) leaves += `<path data-leaf data-f="leaf" fill-opacity=".9" d="M-3.6 0Q0 -2.4 3.6 0Q0 2.4 -3.6 0Z"/>`;
   let birds = '';
-  for (let i = 0; i < N_BIRDS; i++) birds += `<path data-bird data-s="line" stroke-width="1.3" d="M-7 -1Q-3.5 -4 0 0Q3.5 -4 7 -1"/>`;
-  const r = rng(0xc10d);
+  for (let i = 0; i < N_BIRDS; i++) birds += `<path data-bird data-s="bird" stroke-width="1.3" d="M-7 -1Q-3.5 -4 0 0Q3.5 -4 7 -1"/>`;
+  let flies = '';
+  for (let i = 0; i < (nStars > 30 ? MAX_FLIES : 8); i++) {
+    flies += `<g data-fly><circle fill="url(#${uid}-fly)" r="9"/><circle data-f="firefly" r="1.6"/></g>`;
+  }
   let drift = '';
-  DRIFT.forEach((d, i) => {
-    drift += `<path data-drift="${i}" data-f="cloud" data-s="soft" stroke-width="1" d="${scallop(0, d.y, d.w / 2, d.h, 5, r, true)}"/>`;
-  });
-  const occl = scallop(CLOUD.cx, CLOUD.base, CLOUD.rx + 4, CLOUD.ry + 3, 7, rng(0xc1), true);
+  DRIFT.forEach((d, i) => { drift += `<g data-drift="${i}">${puff(0, d.y, d.w, d.h, 0xc10d + i)}</g>`; });
   const arcPath = (() => {
     let d = '';
     for (let i = 0; i <= 60; i++) {
@@ -234,48 +270,63 @@ function markup(uid: string, nStars: number, nLeaves: number): string {
   const brackets =
     `M${-Q} ${-Q + L}V${-Q}H${-Q + L}M${Q - L} ${-Q}H${Q}V${-Q + L}` +
     `M${Q} ${Q - L}V${Q}H${Q - L}M${-Q + L} ${Q}H${-Q}V${Q - L}`;
+  const hz = (y: number) => f2((y - TOP) / (H - TOP));
 
   return `<svg viewBox="0 ${TOP} ${W} ${H - TOP}" preserveAspectRatio="xMidYMid slice" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <defs>
-<linearGradient id="${uid}-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" data-sc="skyTop"/><stop offset=".72" data-sc="skyLow"/></linearGradient>
-<linearGradient id="${uid}-beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" data-sc="line" stop-opacity=".22"/><stop offset="1" data-sc="line" stop-opacity="0"/></linearGradient>
+<linearGradient id="${uid}-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" data-sc="skyTop"/><stop offset="${hz(60)}" data-sc="skyMid"/><stop offset="${hz(170)}" data-sc="skyPale"/><stop offset="${hz(240)}" data-sc="skyLow"/><stop offset="${hz(300)}" data-sc="skyHorizon"/></linearGradient>
+<linearGradient id="${uid}-haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" data-sc="skyHorizon" stop-opacity="0"/><stop offset="1" data-sc="skyHorizon" stop-opacity=".7"/></linearGradient>
+<linearGradient id="${uid}-beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" data-sc="beam" stop-opacity=".3"/><stop offset="1" data-sc="beam" stop-opacity="0"/></linearGradient>
 <radialGradient id="${uid}-halo"><stop offset="0" data-sc="halo" stop-opacity=".55"/><stop offset="1" data-sc="halo" stop-opacity="0"/></radialGradient>
-<radialGradient id="${uid}-sign"><stop offset="0" data-sc="signGlow" stop-opacity=".4"/><stop offset="1" data-sc="signGlow" stop-opacity="0"/></radialGradient>
+<radialGradient id="${uid}-sun"><stop offset="0" data-sc="sunGlow" stop-opacity=".75"/><stop offset=".35" data-sc="sunGlow" stop-opacity=".28"/><stop offset="1" data-sc="sunGlow" stop-opacity="0"/></radialGradient>
+<radialGradient id="${uid}-sign"><stop offset="0" data-sc="signGlow" stop-opacity=".45"/><stop offset="1" data-sc="signGlow" stop-opacity="0"/></radialGradient>
+<radialGradient id="${uid}-fly"><stop offset="0" data-sc="firefly" stop-opacity=".9"/><stop offset="1" data-sc="firefly" stop-opacity="0"/></radialGradient>
+<radialGradient id="${uid}-milky" cx=".5" cy=".5" r=".5"><stop offset="0" data-sc="milky" stop-opacity=".3"/><stop offset="1" data-sc="milky" stop-opacity="0"/></radialGradient>
+<linearGradient id="${uid}-cloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" data-sc="cloudHi"/><stop offset=".55" data-sc="cloud"/><stop offset="1" data-sc="cloudSh"/></linearGradient>
 <linearGradient id="${uid}-ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" data-sc="groundA"/><stop offset="1" data-sc="groundB"/></linearGradient>
-<radialGradient id="${uid}-warm"><stop offset="0" data-sc="lit" stop-opacity=".5"/><stop offset="1" data-sc="lit" stop-opacity="0"/></radialGradient>
+<linearGradient id="${uid}-glass" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" data-sc="glassTop"/><stop offset="1" data-sc="glassLow"/></linearGradient>
+<linearGradient id="${uid}-lit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" data-sc="litTop"/><stop offset="1" data-sc="litLow"/></linearGradient>
+<linearGradient id="${uid}-facade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" data-sc="sunGlow" stop-opacity=".18"/><stop offset="1" data-sc="side" stop-opacity=".35"/></linearGradient>
+<radialGradient id="${uid}-warm"><stop offset="0" data-sc="litLow" stop-opacity=".55"/><stop offset="1" data-sc="litLow" stop-opacity="0"/></radialGradient>
 <clipPath id="${uid}-trail"><rect data-r="trailClip" x="0" y="${TOP}" width="0" height="${H - TOP}"/></clipPath>
 </defs>
 <rect y="${TOP}" width="${W}" height="${H - TOP}" fill="url(#${uid}-sky)"/>
-<g data-only="night"><g data-r="stars">${stars}</g>
-<path data-f="moon" data-s="line" stroke-width="1.2" d="M914 ${MOON_Y - 14}A17 17 0 1 0 920 ${MOON_Y + 16}A13 13 0 1 1 914 ${MOON_Y - 14}Z"/></g>
-<g data-only="day"><circle data-f="sun" data-s="soft" stroke-width="1" cx="905" cy="${MOON_Y}" r="15"/>
-<circle data-s="soft" stroke-width=".8" stroke-opacity=".5" stroke-dasharray="1 5" cx="905" cy="${MOON_Y}" r="23"/></g>
+<g data-only="night"><ellipse fill="url(#${uid}-milky)" cx="500" cy="40" rx="560" ry="70" transform="rotate(16 500 40)"/>
+<path data-s="milky" stroke-opacity=".5" stroke-width="1" d="${band}"/>
+<path data-s="star" stroke-opacity=".45" stroke-width=".9" d="${dust}"/>
+<g data-r="stars">${stars}</g>
+<circle fill="url(#${uid}-sun)" cx="912" cy="${MOON_Y}" r="70" opacity=".6"/>
+<path data-f="moon" d="M914 ${MOON_Y - 14}A17 17 0 1 0 920 ${MOON_Y + 16}A13 13 0 1 1 914 ${MOON_Y - 14}Z"/></g>
+<g data-only="day"><circle fill="url(#${uid}-sun)" cx="905" cy="${MOON_Y}" r="110"/>
+<circle data-f="sun" cx="905" cy="${MOON_Y}" r="17"/></g>
 ${drift}
-<path data-f="hill" data-s="soft" stroke-width="1" d="M-10 300C90 270 190 276 280 282S470 262 560 276L600 280V320H-10Z"/>
-<path data-f="hill" data-s="soft" stroke-width=".9" d="M150 284V268H166V262H178V284M200 284V258H214V284M236 284V270H262V284M392 280V256H402V250H410V280M430 280V266H452V280"/>
+<path data-f="hillFar" d="M-10 292C70 270 150 262 240 274S420 252 520 266S700 258 800 270S960 262 1030 272V320H-10Z"/>
+<path data-f="city" d="M150 284V268H166V262H178V284ZM200 284V258H214V284ZM236 284V270H262V284ZM392 280V256H402V250H410V280ZM430 280V266H452V280ZM880 278V262H894V278ZM910 278V254H922V278Z"/>
+<path fill="url(#${uid}-haze)" d="M-10 240H1030V300H-10Z"/>
+<path data-f="hillNear" d="M-10 304C90 286 190 290 280 296S470 280 560 290L600 294V320H-10Z"/>
 ${treeMarkup()}
-<g data-r="trailG" clip-path="url(#${uid}-trail)"><path data-s="line" stroke-opacity=".5" stroke-width="1.6" stroke-dasharray="0.1 7" d="${arcPath}"/></g>
+<g data-r="trailG" clip-path="url(#${uid}-trail)"><path data-s="trail" stroke-opacity=".8" stroke-width="1.8" stroke-dasharray="0.1 7" d="${arcPath}"/></g>
 <g data-only="night"><path data-r="beam" fill="url(#${uid}-beam)"/></g>
 <g data-r="craft">
-<circle data-only="night" fill="url(#${uid}-halo)" r="24"/>
+<circle fill="url(#${uid}-halo)" r="24"/>
 <g data-r="craftBody">
 <path data-f="panel" data-s="craft" stroke-width=".9" d="M-17 -4.5h10v9h-10zM7 -4.5h10v9h-10z"/>
 <path data-s="craft" stroke-width=".55" d="M-13.7 -4.5v9M-10.3 -4.5v9M10.3 -4.5v9M13.7 -4.5v9M-17 0h10M7 0h10"/>
 <path data-s="craft" stroke-width="1" d="M-7 0h3M4 0h3M0 -4v-3.6M-2.4 -8.4q2.4 1.8 4.8 0"/>
-<rect data-f="craft" data-s="craft" stroke-width=".8" x="-4" y="-4" width="8" height="8" rx="1"/>
+<rect data-f="craftFill" data-s="craft" stroke-width=".8" x="-4" y="-4" width="8" height="8" rx="1"/>
 </g>
 </g>
-<g data-r="cloud"><path data-f="cloud" data-s="soft" stroke-width="1.1" d="${occl}"/>
-<path data-s="soft" stroke-width=".9" d="M${CLOUD.cx - 34} ${CLOUD.base - 12}q14 -10 30 -4M${CLOUD.cx + 8} ${CLOUD.base - 26}q12 -8 26 -1"/></g>
+<g data-r="cloud">${puff(CLOUD.cx, CLOUD.base, (CLOUD.rx + 4) * 2, CLOUD.ry + 3, 0xc1)}</g>
 <g data-only="day">${birds}</g>
-<g data-only="night"><ellipse fill="url(#${uid}-warm)" cx="676" cy="249" rx="26" ry="18"/><ellipse fill="url(#${uid}-sign)" cx="808" cy="222" rx="34" ry="30"/></g>
-${building()}
+<g data-only="night"><ellipse fill="url(#${uid}-warm)" cx="676" cy="249" rx="30" ry="20"/><ellipse fill="url(#${uid}-sign)" cx="808" cy="222" rx="38" ry="34"/></g>
+${building(uid)}
 ${platformAndCat()}
-<g data-r="brackets"><path data-r="brPath" data-s="accent" stroke-width="1.6" d="${brackets}"/></g>
-<circle data-r="pulse" data-s="accent" stroke-width="1.4" r="10"/>
-<path fill="url(#${uid}-ground)" data-s="soft" stroke-width=".8" stroke-opacity=".6" d="M-10 318C120 311 250 321 400 315S700 319 860 313S1000 317 1030 315V${H + 10}H-10Z"/>
-<path fill="url(#${uid}-ground)" fill-opacity=".55" d="M-10 372C140 364 300 374 470 368S800 372 1030 366V${H + 10}H-10Z"/>
+<g data-r="brackets"><path data-r="brPath" data-s="accent" stroke-width="1.8" d="${brackets}"/></g>
+<circle data-r="pulse" data-s="accent" stroke-width="1.5" r="10"/>
+<path fill="url(#${uid}-ground)" d="M-10 318C120 311 250 321 400 315S700 319 860 313S1000 317 1030 315V${H + 10}H-10Z"/>
+<path data-f="groundB" fill-opacity=".45" d="M-10 372C140 364 300 374 470 368S800 372 1030 366V${H + 10}H-10Z"/>
 <g data-r="meadowSvg"></g>
+<g data-only="night">${flies}</g>
 <g>${leaves}</g>
 </svg>`;
 }
@@ -286,25 +337,26 @@ export interface MountOpts {
   meadow?: 'canvas' | 'svg';
 }
 
-/** Meadow colours per theme: back bands hazy (mixed toward the ground), front bands full ink. */
+/** Meadow colours per theme: hazy blue-green stems at the back, deep green at the front; wildflowers. */
 export const MEADOW_STYLE: Record<Theme, MeadowStyle> = (() => {
   const out = {} as Record<Theme, MeadowStyle>;
   for (const th of ['light', 'dark'] as Theme[]) {
-    const p = BASE[th], night = th === 'dark';
-    const haze = night ? mix(p.bg, p.sec, 0.75) : mix(p.bg, p.sec, 0.55);
-    const ink = night ? mix(p.line, p.bg, 0.15) : mix(p.line, p.bg, 0.3);
+    const night = th === 'dark';
+    const haze = night ? '#3a4f6e' : '#a9c7a0';
+    const ink = night ? '#123a30' : '#2f6b34';
     const stem: string[] = [], stemA: number[] = [], headA: number[] = [], ring: string[] = [];
     for (let b = 0; b < BANDS; b++) {
       const k = b / (BANDS - 1);
-      stem.push(mix(haze, ink, 0.25 + 0.75 * k));
-      stemA.push(night ? 0.4 + 0.35 * k : 0.5 + 0.35 * k);
-      headA.push(night ? 0.25 + 0.4 * k : 0.4 + 0.6 * k);
-      ring.push(night ? mix(p.bg, '#05070c', 0.4) : mix(ink, p.bg, 0.15));
+      stem.push(mix(haze, ink, Math.pow(k, 0.8)));
+      stemA.push(night ? 0.55 + 0.4 * k : 0.6 + 0.4 * k);
+      headA.push(night ? 0.3 + 0.4 * k : 0.55 + 0.45 * k);
+      ring.push(ink);
     }
+    // poppy, daisy, lavender, marigold
     const head = night
-      ? [mix(p.accent, p.bg, 0.3), mix('#EAF6F3', p.bg, 0.35), mix(p.line, p.bg, 0.35), mix(p.accent, '#FFFFFF', 0.35)]
-      : [mix(p.accent, p.bg, 0.12), '#FFFDF8', mix(p.bg, p.line, 0.5), '#E8B85C'];
-    out[th] = { stem, stemA, head, headA, ring, center: night ? mix(p.bg, p.sec, 0.5) : '#9a6a32' };
+      ? ['#c2577a', '#d8d2f2', '#8f80d8', '#d9a24e']
+      : ['#e2412f', '#fffdf6', '#9b7fd1', '#f2a531'];
+    out[th] = { stem, stemA, head, headA, ring, center: night ? '#b88a3a' : '#e0a21c' };
   }
   return out;
 })();
@@ -348,6 +400,7 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
     const drifts = Array.from(root.querySelectorAll('[data-drift]'));
     const leaves = Array.from(root.querySelectorAll('[data-leaf]'));
     const birds = Array.from(root.querySelectorAll('[data-bird]'));
+    const flies = Array.from(root.querySelectorAll('[data-fly]'));
     const stars = Array.from(root.querySelectorAll('[data-star]'));
     const flick = root.querySelector('[data-flicker]');
     const strokeEls = Array.from(root.querySelectorAll('[data-s]'));
@@ -357,6 +410,20 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
     const nightEls = Array.from(root.querySelectorAll('[data-only="night"]'));
     const win = WINDOWS.find((w) => w.open)!;
     let dashed: boolean | null = null;
+    let purrUntil = -1;
+    let purrTimer: ReturnType<typeof setTimeout> | null = null;
+    const onPurr = (ev: Event) => {
+      const ms = Number((ev as CustomEvent<{ ms?: number }>).detail?.ms) || 1500;
+      purrUntil = wall() + ms;
+      if (!running) {
+        // no frame loop (paused / still): show the purr frame now and put the idle one back after
+        apply(stateAt(clock, st));
+        if (purrTimer) clearTimeout(purrTimer);
+        purrTimer = setTimeout(() => { purrTimer = null; if (!disposed && !running) apply(stateAt(clock, st)); }, ms + 20);
+      }
+    };
+    const doc = host.ownerDocument;
+    doc.addEventListener(PURR_EVENT, onPurr);
 
     const set = (e: Element, a: string, v: string | number) => e.setAttribute(a, String(v));
 
@@ -436,6 +503,11 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
         set(E.beam, 'opacity', f2(s.beamA));
         for (let i = 0; i < stars.length; i++) set(stars[i], 'opacity', f2(s.stars[i]));
         if (flick) set(flick, 'fill-opacity', f2(0.25 + 0.75 * s.flicker));
+        for (let i = 0; i < flies.length; i++) {
+          const o = 3 * i;
+          set(flies[i], 'transform', `translate(${f1(s.flies[o])} ${f1(s.flies[o + 1])})`);
+          set(flies[i], 'opacity', f2(0.15 + 0.85 * s.flies[o + 2]));
+        }
       } else {
         for (let i = 0; i < birds.length; i++) {
           const o = 4 * i;
@@ -443,7 +515,9 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
           set(birds[i], 'opacity', f2(s.birds[o + 3]));
         }
       }
-      const fi = catFrameIndex(catPose(clock, s.look, s.bat === 1, pose));
+      const fi = wall() < purrUntil
+        ? N_CAT_FRAMES + (Math.floor(wall() / 380) % 2) // purring: squint, tail tip flicking
+        : catFrameIndex(catPose(clock, s.look, s.bat === 1, pose));
       if (fi !== frameNow) {
         frameNow = fi;
         for (let i = 0; i < catPaths.length; i++) set(catPaths[i], 'd', frames[fi][catRole[i]]);
@@ -506,6 +580,8 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
         running = false;
         cancel();
         ro?.disconnect();
+        doc.removeEventListener(PURR_EVENT, onPurr);
+        if (purrTimer) clearTimeout(purrTimer);
         canvas?.remove();
         root.remove();
       },

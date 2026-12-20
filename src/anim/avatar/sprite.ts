@@ -1,138 +1,205 @@
-// Pixel-art Ashwin on a little stool: the still avatar beside "Hi, I'm Ashwin".
-// Pure data (no DOM): built once, deterministically, on a SW x SH grid of
-// palette indices with a 1-px dark outline (see ../pixel/grid.ts).
-import { gridPaths, gridSvg, pixelGrid, type PixelGrid } from '../pixel/grid.ts';
+// Chibi pixel Ashwin on a little stool: the avatar beside "Hi, I'm Ashwin".
+// Big head (about 45 % of the height), big eyes behind thin round-square glasses,
+// curly hair, a trimmed beard, a green hoodie, jeans and white sneakers.
+// Pure data (no DOM): every frame is built once, deterministically, on a SW x SH
+// grid of palette indices with a 1-px dark outline (see ../pixel/grid.ts).
+//
+// Frames = pose (front, look left, look right, look up) x blink. The page swaps
+// frames to follow the cursor (see PixelAvatar.astro); `poseFor` picks the pose.
+import { gridPaths, pixelGrid, type PixelGrid } from '../pixel/grid.ts';
 
-export const SW = 32;
-export const SH = 44;
+export const SW = 30;
+export const SH = 40;
 /** Row of the seat (top of the stool) in sprite pixels. */
-export const SEAT = 29;
+export const SEAT = 30;
 
 /** Palette roles; index 0 is transparent. */
 export const ROLES = [
-  'clear', 'outline', 'hair', 'hairHi', 'skin', 'skinSh', 'lens', 'mouth', 'hoodie', 'hoodieSh', 'string',
-  'ink', 'pants', 'pantsSh', 'shoe', 'sole', 'stool', 'stoolSh',
+  'clear', 'outline', 'hair', 'hairHi', 'skin', 'skinSh', 'blush', 'eye', 'glint', 'lens', 'frame', 'mouth',
+  'hoodie', 'hoodieSh', 'string', 'pants', 'pantsSh', 'shoe', 'sole', 'stool', 'stoolSh',
 ] as const;
 export type Role = (typeof ROLES)[number];
 export const COLORS: Record<Role, string> = {
   clear: 'none',
-  outline: '#231b27',
-  hair: '#2a2127',
-  hairHi: '#4b3d46',
-  skin: '#b27a54',
-  skinSh: '#8e5c3e',
-  lens: '#dbe6ea',
-  mouth: '#6e3a2f',
-  hoodie: '#3f5b4c', // forest green: reads on the cream page and in dark mode
-  hoodieSh: '#2c4236',
-  string: '#ece6d8',
-  ink: '#3e4b66',
-  pants: '#2b2e3b',
-  pantsSh: '#41465a',
-  shoe: '#efebe2',
-  sole: '#9b958a',
-  stool: '#b98a55',
-  stoolSh: '#8c6438',
+  outline: '#2a1f24',
+  hair: '#2b1f1d',
+  hairHi: '#4d3731',
+  skin: '#e7b58f', // light-medium warm
+  skinSh: '#cf9673',
+  blush: '#ee9f86',
+  eye: '#3b2418',
+  glint: '#ffffff',
+  lens: '#fcefe4',
+  frame: '#6b4434', // warm tortoiseshell, so the frames don't swallow the eyes
+  mouth: '#9a4a3c',
+  hoodie: '#3f8358', // forest green, a touch brighter so it reads small
+  hoodieSh: '#2d6342',
+  string: '#f3efe6',
+  pants: '#3e5d8c',
+  pantsSh: '#2d4670',
+  shoe: '#f7f5ef',
+  sole: '#b7b0a4',
+  stool: '#c58e55',
+  stoolSh: '#97663a',
 };
 const I = Object.fromEntries(ROLES.map((r, i) => [r, i])) as Record<Role, number>;
 
-function head(p: PixelGrid) {
-  const X = (x: number) => x, Y = (y: number) => y + 2;
-  // hair volume (messy, fuller on top)
-  p.ellipse(X(16), Y(6.6), 7.6, 5.7, I.hair);
-  for (const [x, y] of [[10, 1], [13, 0], [14, 0], [18, 0], [19, 0], [22, 1], [8, 4], [24, 5], [23, 1], [24, 2]] as const) p.px(X(x), Y(y), I.hair);
-  for (const [x, y] of [[12, 2], [13, 2], [16, 1], [17, 2], [20, 3]] as const) p.px(X(x), Y(y), I.hairHi);
-  // face
-  p.ellipse(X(16), Y(10.6), 6, 5.2, I.skin, Y(6));
-  p.rect(X(10), Y(7), X(22), Y(8), I.skin);
-  // fringe falling over the forehead, sideburns, ears
-  p.rect(X(10), Y(6), X(22), Y(6), I.hair);
-  for (const x of [10, 11, 12, 15, 16, 20, 21, 22]) p.px(X(x), Y(7), I.hair);
-  p.px(X(9), Y(9), I.hair); p.px(X(23), Y(9), I.hair);
-  p.px(X(9), Y(10), I.skin); p.px(X(23), Y(10), I.skin); p.px(X(9), Y(11), I.skinSh); p.px(X(23), Y(11), I.skinSh);
-  // beard along the jaw and chin, moustache, cheeks left bare
-  p.ellipse(X(16), Y(13), 6.2, 3.6, I.hair, Y(13));
-  p.rect(X(10), Y(11), X(10), Y(13), I.hair); p.rect(X(22), Y(11), X(22), Y(13), I.hair);
-  p.px(X(11), Y(12), I.hair); p.px(X(21), Y(12), I.hair);
-  p.rect(X(14), Y(13), X(18), Y(13), I.hair);
-  // smile
-  p.rect(X(15), Y(14), X(17), Y(14), I.mouth);
-  p.px(X(14), Y(14), I.skinSh); p.px(X(18), Y(14), I.skinSh);
-  // round glasses: frames in the outline colour, lenses light, eyes dark
-  const ey = 10;
-  for (const cx of [13, 19]) {
-    p.rect(X(cx - 1), Y(ey - 1), X(cx + 1), Y(ey - 1), I.outline);
-    p.rect(X(cx - 1), Y(ey + 1), X(cx + 1), Y(ey + 1), I.outline);
-    p.px(X(cx - 2), Y(ey), I.outline); p.px(X(cx + 2), Y(ey), I.outline);
-    p.rect(X(cx - 1), Y(ey), X(cx + 1), Y(ey), I.lens);
-    p.px(X(cx), Y(ey), I.outline);
+export const POSES = ['front', 'left', 'right', 'up'] as const;
+export type Pose = (typeof POSES)[number];
+export const N_FRAMES = POSES.length * 2;
+export const frameIndex = (pose: Pose, blink: boolean) => POSES.indexOf(pose) * 2 + (blink ? 1 : 0);
+
+/**
+ * Which way to look, from the cursor offset (dx, dy) in CSS px relative to the
+ * avatar's eyes (+x right, +y down). Close by: front. Above: up. Otherwise the
+ * side the cursor is on, unless it is nearly straight below.
+ */
+export function poseFor(dx: number, dy: number, dead = 28): Pose {
+  if (dx * dx + dy * dy < dead * dead) return 'front';
+  const ax = Math.abs(dx);
+  if (dy < 0 && -dy > ax * 0.9) return 'up';
+  if (dy > 0 && ax < dy * 0.4) return 'front';
+  return dx < 0 ? 'left' : 'right';
+}
+
+const CX = 15; // head centre column
+
+function head(p: PixelGrid, pose: Pose, blink: boolean) {
+  const fx = pose === 'left' ? -1 : pose === 'right' ? 1 : 0; // face features follow the turn
+  const fy = pose === 'up' ? -1 : 0;
+  const X = (x: number) => CX + x + fx, Y = (y: number) => y + fy;
+  // hair mass behind the face, then curls round the crown
+  p.ellipse(CX - fx * 0.4, 7.6, 9.6, 6.6, I.hair);
+  for (const [x, y, r] of [[-8, 4.2, 2], [-5.5, 1.8, 2.2], [-1.5, 0.9, 2.3], [2.5, 0.9, 2.3], [6.2, 2, 2.2], [8.6, 4.8, 1.8]] as const) {
+    p.ellipse(CX + x - fx * 0.4, y, r, r * 0.85, I.hair);
   }
-  p.px(X(16), Y(ey), I.outline); // bridge
+  for (const [x, y] of [[-6, 1], [-5, 1], [-2, 0], [-1, 0], [2, 0], [3, 0], [6, 1], [7, 2], [-3, 3], [-2, 3], [4, 3], [5, 3]] as const) {
+    p.px(CX + x - (fx > 0 ? 1 : 0), y, I.hairHi);
+  }
+  // ears (the far one tucks away when the head turns)
+  if (fx >= 0) { p.rect(X(-9), Y(11), X(-9), Y(13), I.skin); p.px(X(-9), Y(13), I.skinSh); }
+  if (fx <= 0) { p.rect(X(9), Y(11), X(9), Y(13), I.skin); p.px(X(9), Y(13), I.skinSh); }
+  // face: a broad soft oval
+  p.ellipse(CX + fx * 0.6, Y(12.2), 8, 6.3, I.skin, Y(6));
+  // fringe: a few curls falling onto the forehead
+  for (const x of [-7, -6, -5, -2, -1, 0, 3, 4, 6, 7]) p.px(X(x), Y(6), I.hair);
+  for (const x of [-6, -1, 4]) p.px(X(x), Y(7), I.hair);
+  p.px(X(-1), Y(6), I.hairHi); p.px(X(4), Y(6), I.hairHi);
+  // sideburns into a neat, short beard along the jaw; short moustache
+  for (const s of [-1, 1]) {
+    p.rect(X(s * 8), Y(8), X(s * 8), Y(14), I.hair);
+    p.px(X(s * 7), Y(15), I.hair); p.px(X(s * 7), Y(16), I.hair);
+    p.px(X(s * 6), Y(17), I.hair); p.px(X(s * 5), Y(17), I.hair);
+  }
+  p.rect(X(-4), Y(18), X(4), Y(18), I.hair);
+  p.rect(X(-2), Y(17), X(2), Y(17), I.hair); // chin
+  p.rect(X(-2), Y(15), X(2), Y(15), I.hair); // moustache
+  // smile, corners up
+  p.rect(X(-1), Y(16), X(1), Y(16), I.mouth);
+  p.px(X(-2), Y(16), I.skinSh); p.px(X(2), Y(16), I.skinSh);
+  // nose
+  p.px(X(fx), Y(14), I.skinSh);
+  // blush
+  p.px(X(-5), Y(15), I.blush); p.px(X(5), Y(15), I.blush);
+  // brows
+  for (const s of [-1, 1]) {
+    const c = s * 4;
+    p.px(X(c - 1), Y(pose === 'up' ? 7 : 8), I.hair); p.rect(X(c), Y(7), X(c + 1), Y(7), I.hair);
+    if (s > 0) { p.px(X(c - 1), Y(7), I.hair); p.px(X(c + 1), Y(pose === 'up' ? 7 : 8), I.hair); }
+  }
+  // glasses: thin dark frames, faintly tinted lenses, and big eyes behind them
+  for (const s of [-1, 1]) {
+    const x0 = X(s * 4 - 2), x1 = x0 + 3; // lens interior 4 x 4
+    p.rect(x0, Y(10), x1, Y(13), I.lens);
+    p.rect(x0, Y(9), x1, Y(9), I.frame); p.rect(x0, Y(14), x1, Y(14), I.frame);
+    p.rect(x0 - 1, Y(10), x0 - 1, Y(13), I.frame); p.rect(x1 + 1, Y(10), x1 + 1, Y(13), I.frame);
+    // eye: a tall 2 x 3 iris with a glint, set toward where he looks
+    const ix = pose === 'left' ? x0 : pose === 'right' ? x0 + 2 : x0 + 1;
+    const top = pose === 'up' ? Y(10) : Y(11);
+    if (blink) {
+      p.rect(x0, Y(12), x1, Y(12), I.eye);
+      p.px(x0, Y(11), I.eye); p.px(x1, Y(11), I.eye);
+    } else {
+      p.rect(ix, top, ix + 1, top + 2, I.eye);
+      p.px(ix, top, I.glint);
+    }
+  }
+  p.rect(X(-1), Y(10), X(1), Y(10), I.frame); // bridge
 }
 
 function body(p: PixelGrid) {
-  // neck, and the hood bunched down behind it
-  p.rect(14, 16, 18, 18, I.skinSh);
-  p.ellipse(16, 18.5, 5.4, 1.8, I.hoodieSh, 17);
+  // neck and the hood bunched round it
+  p.rect(CX - 2, 19, CX + 2, 20, I.skinSh);
+  p.ellipse(CX, 20.5, 6, 1.6, I.hoodieSh);
   // hoodie: rounded shoulders down to the waistband
-  p.ellipse(16, 21.5, 6.6, 3.6, I.hoodie, 19);
-  p.rect(10, 21, 22, SEAT - 1, I.hoodie);
-  p.rect(14, 19, 18, 19, I.skinSh); // neckline
-  p.rect(10, SEAT - 1, 22, SEAT - 1, I.hoodieSh); // waistband
-  // drawstrings and the kangaroo pocket
-  p.rect(14, 20, 14, 22, I.string); p.rect(18, 20, 18, 22, I.string);
-  p.rect(12, 24, 20, 24, I.hoodieSh);
-  p.px(11, 25, I.hoodieSh); p.px(21, 25, I.hoodieSh);
-  p.rect(12, 26, 20, 26, I.hoodieSh);
-  // left arm: full sleeve with a cuff, hand on the seat
-  p.rect(7, 20, 8, 26, I.hoodie);
-  p.rect(7, 27, 8, 27, I.hoodieSh);
-  p.rect(6, SEAT - 1, 8, SEAT, I.skin);
-  // right arm: sleeve pushed up, the tattoo on the forearm
-  p.rect(24, 20, 25, 22, I.hoodie);
-  p.rect(24, 23, 25, 23, I.hoodieSh);
-  p.rect(24, 24, 25, SEAT - 1, I.skin);
-  p.rect(24, SEAT - 1, 26, SEAT, I.skin);
-  for (const [x, y] of [[24, 24], [25, 25], [24, 26], [25, 26], [24, 27]] as const) p.px(x, y, I.ink);
+  p.ellipse(CX, 23.5, 7.4, 3.6, I.hoodie, 21);
+  p.rect(CX - 7, 23, CX + 7, SEAT - 1, I.hoodie);
+  p.rect(CX - 1, 21, CX + 1, 21, I.skinSh); // neckline
+  p.rect(CX - 7, SEAT - 1, CX + 7, SEAT - 1, I.hoodieSh); // waistband
+  // drawstrings, kangaroo pocket
+  p.rect(CX - 2, 22, CX - 2, 24, I.string); p.rect(CX + 2, 22, CX + 2, 24, I.string);
+  p.rect(CX - 4, 26, CX + 4, 26, I.hoodieSh);
+  p.rect(CX - 4, 27, CX - 4, 28, I.hoodieSh); p.rect(CX + 4, 27, CX + 4, 28, I.hoodieSh);
+  // arms: sleeves down the sides, hands resting on the knees
+  for (const s of [-1, 1]) {
+    const x = CX + s * 8;
+    p.rect(Math.min(x, x + s), 22, Math.max(x, x + s), 28, I.hoodie);
+    p.rect(Math.min(x, x + s), 28, Math.max(x, x + s), 28, I.hoodieSh);
+    p.rect(Math.min(x, x + s), 29, Math.max(x, x + s), 30, I.skin);
+  }
+  p.px(CX - 7, 24, I.hoodieSh); p.px(CX + 7, 24, I.hoodieSh); // armpit creases
 }
 
 function legs(p: PixelGrid) {
-  // thighs come towards us over the stool, knees a touch wider; shins with a gap; sneakers
-  p.rect(10, SEAT, 22, SEAT + 2, I.pants);
-  p.rect(10, SEAT + 2, 15, SEAT + 2, I.pantsSh);
-  p.rect(17, SEAT + 2, 22, SEAT + 2, I.pantsSh);
-  p.rect(11, SEAT + 3, 14, SEAT + 9, I.pants);
-  p.rect(18, SEAT + 3, 21, SEAT + 9, I.pants);
-  p.rect(13, SEAT + 3, 13, SEAT + 6, I.pantsSh);
-  p.rect(20, SEAT + 3, 20, SEAT + 6, I.pantsSh);
-  p.rect(10, SEAT + 10, 15, SEAT + 11, I.shoe);
-  p.rect(10, SEAT + 12, 15, SEAT + 12, I.sole);
-  p.rect(17, SEAT + 10, 22, SEAT + 11, I.shoe);
-  p.rect(17, SEAT + 12, 22, SEAT + 12, I.sole);
+  // thighs coming towards us over the seat, shins with a gap, white sneakers
+  p.rect(CX - 6, SEAT, CX + 6, SEAT + 1, I.pants);
+  p.rect(CX - 5, SEAT + 2, CX - 1, SEAT + 6, I.pants);
+  p.rect(CX + 1, SEAT + 2, CX + 5, SEAT + 6, I.pants);
+  p.rect(CX - 2, SEAT + 2, CX - 2, SEAT + 5, I.pantsSh);
+  p.rect(CX + 4, SEAT + 2, CX + 4, SEAT + 5, I.pantsSh);
+  p.rect(CX - 6, SEAT + 7, CX - 1, SEAT + 7, I.shoe);
+  p.rect(CX + 1, SEAT + 7, CX + 6, SEAT + 7, I.shoe);
+  p.rect(CX - 6, SEAT + 8, CX - 1, SEAT + 8, I.sole);
+  p.rect(CX + 1, SEAT + 8, CX + 6, SEAT + 8, I.sole);
 }
 
 function stool(p: PixelGrid) {
-  p.rect(6, SEAT + 1, 26, SEAT + 2, I.stool);
-  p.rect(6, SEAT + 2, 26, SEAT + 2, I.stoolSh);
-  p.rect(8, SEAT + 3, 9, SH - 1, I.stool);
-  p.rect(23, SEAT + 3, 24, SH - 1, I.stool);
-  p.rect(10, SEAT + 9, 22, SEAT + 9, I.stoolSh);
+  p.rect(CX - 10, SEAT + 1, CX + 10, SEAT + 2, I.stool);
+  p.rect(CX - 10, SEAT + 2, CX + 10, SEAT + 2, I.stoolSh);
+  p.rect(CX - 9, SEAT + 3, CX - 8, SH - 1, I.stool);
+  p.rect(CX + 8, SEAT + 3, CX + 9, SH - 1, I.stool);
+  p.rect(CX - 7, SEAT + 6, CX + 7, SEAT + 6, I.stoolSh);
 }
 
-/** The avatar grid (palette indices, SW x SH). */
-export function buildAvatar(): Uint8Array {
+/** One frame (palette indices, SW x SH). */
+export function buildAvatar(pose: Pose = 'front', blink = false): Uint8Array {
   const p = pixelGrid(SW, SH);
   stool(p);
   legs(p);
   body(p);
-  head(p);
+  head(p, pose, blink);
   p.outline(I.outline);
   return p.g;
 }
 
-export const avatarPaths = () => gridPaths(buildAvatar(), SW, SH, ROLES.length);
+let FRAMES: string[][] | null = null;
+/** Every frame as one run-length path per palette index (built once, on first use). */
+export function avatarFrames(): string[][] {
+  if (!FRAMES) {
+    FRAMES = [];
+    for (const pose of POSES) for (const b of [false, true]) FRAMES.push(gridPaths(buildAvatar(pose, b), SW, SH, ROLES.length));
+  }
+  return FRAMES;
+}
 
-/** The avatar as standalone SVG markup (for PixelAvatar.astro). */
+export const avatarPaths = () => avatarFrames()[0];
+
+/**
+ * The front frame as inline SVG markup. Every colour gets a path (empty ones too,
+ * tagged data-ap) so the page can swap frames by rewriting `d` only.
+ */
 export function spriteSvg(opts: { title?: string; cls?: string } = {}): string {
-  return gridSvg(avatarPaths(), ROLES.map((r) => COLORS[r]), SW, SH, opts);
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SW} ${SH}" shape-rendering="crispEdges"${opts.cls ? ` class="${opts.cls}"` : ''}${opts.title ? ` role="img" aria-label="${opts.title}"` : ' aria-hidden="true"'}>`;
+  avatarPaths().forEach((d, i) => { if (i) s += `<path data-ap="${i}" fill="${COLORS[ROLES[i]]}" d="${d}"/>`; });
+  return s + '</svg>';
 }

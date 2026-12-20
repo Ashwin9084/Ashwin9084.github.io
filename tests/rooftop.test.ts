@@ -137,10 +137,10 @@ describe('rooftop scene (pure)', () => {
     expect(readFileSync(resolve(process.cwd(), 'src/anim/rooftop/scene.ts'), 'utf8')).not.toMatch(/document\.|window\./);
   });
 
-  it('posters exist and are at most 80 KB', () => {
+  it('posters exist and are at most 100 KB (colour layers, night dust and fireflies)', () => {
     for (const t of ['light', 'dark']) {
       const p = resolve(process.cwd(), `public/posters/rooftop-${t}.svg`);
-      expect(statSync(p).size).toBeLessThanOrEqual(80 * 1024);
+      expect(statSync(p).size).toBeLessThanOrEqual(100 * 1024);
       expect(readFileSync(p, 'utf8')).toMatch(/^<svg xmlns/);
     }
   });
@@ -174,7 +174,7 @@ describe('rooftop mount (jsdom)', () => {
     const svgs = host.querySelectorAll('svg');
     expect(svgs.length).toBe(1);
     expect(svgs[0].getAttribute('viewBox')).toBe('0 -86 1020 486');
-    expect(host.querySelectorAll('*').length).toBeLessThanOrEqual(400);
+    expect(host.querySelectorAll('*').length).toBeLessThanOrEqual(440);
     expect(host.querySelectorAll('[data-star]').length).toBe(MAX_STARS);
     expect(host.querySelectorAll('[data-leaf]').length).toBe(MAX_LEAVES);
     expect(rafQueue.size).toBe(1);
@@ -243,18 +243,18 @@ describe('rooftop mount (jsdom)', () => {
     const br = host.querySelector('[data-r="brPath"]')!;
     const night = host.querySelector('[data-only="night"]')!;
     const day = host.querySelector('[data-only="day"]')!;
-    expect(hair.getAttribute('stroke')?.toLowerCase()).toBe('#2b3fa0');
+    expect(hair.getAttribute('stroke')?.toLowerCase()).toBe('#4a5670');
     expect(br.getAttribute('stroke')?.toLowerCase()).toBe('#e0674b');
     expect(night.getAttribute('display')).toBe('none');
     h.setTheme('dark');
     expect(host.querySelector('svg')).toBe(svg);
     expect(host.querySelectorAll('*').length).toBe(count);
-    expect(hair.getAttribute('stroke')?.toLowerCase()).toBe('#7fe3d0');
+    expect(hair.getAttribute('stroke')?.toLowerCase()).toBe('#1a1530');
     expect(br.getAttribute('stroke')?.toLowerCase()).toBe('#f2b66d');
     expect(night.getAttribute('display')).toBe('inline');
     expect(day.getAttribute('display')).toBe('none');
     h.setTheme('light');
-    expect(hair.getAttribute('stroke')?.toLowerCase()).toBe('#2b3fa0');
+    expect(hair.getAttribute('stroke')?.toLowerCase()).toBe('#4a5670');
     h.dispose();
   });
 

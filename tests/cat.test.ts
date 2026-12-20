@@ -1,7 +1,7 @@
 // The rooftop cat sprite: pure data, deterministic, valid palette indices, a lively but calm idle.
 import { describe, it, expect } from 'vitest';
 import {
-  CAT_COLORS, CAT_ROLES, CH, CW, GROUND, N_CAT_FRAMES, buildCat, catFrameIndex, catFrames, catPose, catPoseOf, type CatPose,
+  CAT_COLORS, CAT_ROLES, CH, CW, GROUND, N_CAT_FRAMES, N_PURR_FRAMES, buildCat, buildPurr, catFrameIndex, catFrames, catPose, catPoseOf, type CatPose,
 } from '../src/anim/rooftop/cat';
 import { CAT, LEAF_T, PERIOD, createState, stateAt } from '../src/anim/rooftop/scene';
 
@@ -22,7 +22,7 @@ describe('rooftop cat sprite', () => {
   it('is deterministic, and the frame table is built once', () => {
     for (const i of [0, 17, 64, 119]) expect(Array.from(buildCat(catPoseOf(i)))).toEqual(Array.from(buildCat(catPoseOf(i))));
     expect(catFrames()).toBe(catFrames());
-    expect(catFrames().length).toBe(N_CAT_FRAMES);
+    expect(catFrames().length).toBe(N_CAT_FRAMES + N_PURR_FRAMES);
   });
 
   it('frame index round-trips; tail, head, blink, ear and bat variants all change the picture', () => {
@@ -77,5 +77,18 @@ describe('rooftop cat sprite', () => {
     }
     expect(spans.length).toBe(3);
     for (const t0 of spans) expect(Math.abs((t0 % PERIOD) - LEAF_T)).toBeLessThan(1.5);
+  });
+
+  it('purr frames: squinting, tail curled forward, distinct from every idle frame', () => {
+    const idle = new Set<string>();
+    for (let i = 0; i < N_CAT_FRAMES; i++) idle.add(buildCat(catPoseOf(i)).join());
+    for (let k = 0; k < N_PURR_FRAMES; k++) {
+      const g = buildPurr(k);
+      expect(g.length).toBe(CW * CH);
+      for (const v of g) expect(v).toBeLessThan(CAT_ROLES.length);
+      expect(idle.has(g.join())).toBe(false);
+      expect(Array.from(g)).toEqual(Array.from(buildPurr(k)));
+    }
+    expect(buildPurr(0).join()).not.toBe(buildPurr(1).join());
   });
 });

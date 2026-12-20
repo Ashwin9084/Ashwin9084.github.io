@@ -28,6 +28,9 @@ const C = Object.fromEntries(CAT_ROLES.map((r, i) => [r, i])) as Record<CatRole,
 
 export interface CatPose { tail: number; head: 0 | 1 | 2; blink: boolean; ear: boolean; bat: boolean }
 
+/** Two extra frames after the idle table: purring (eyes squeezed shut, tail curled round the paws). */
+export const N_PURR_FRAMES = 2;
+
 export const N_CAT_FRAMES = 5 * 3 * 2 * 2 * 2;
 export const catFrameIndex = (p: CatPose) =>
   p.tail + 5 * p.head + 15 * (p.blink ? 1 : 0) + 30 * (p.ear ? 1 : 0) + 60 * (p.bat ? 1 : 0);
@@ -96,6 +99,24 @@ function head(p: PixelGrid, pose: CatPose) {
   else { p.px(X(6), Y(7), C.eye); p.px(X(6), Y(8), C.eye); }
 }
 
+/** Purring: content squint, a little blush, the tail wrapped forward round the paws (k = tip up/down). */
+export function buildPurr(k: number): Uint8Array {
+  const p = pixelGrid(CW, CH);
+  body(p, false);
+  head(p, { tail: 0, head: 0, blink: true, ear: false, bat: false });
+  // replace the blink line with a happy squint (an upturned arc), add a blush
+  p.rect(6, 8, 7, 8, C.fur);
+  p.px(5, 8, C.eye); p.px(6, 7, C.eye); p.px(7, 8, C.eye);
+  p.px(8, 9, C.pink);
+  // tail: from the haunch down to the ledge and forward along the front of the paws
+  for (let x = 19; x >= 6; x--) p.px(x, GROUND, (x - 6) % 3 === 0 ? C.stripe : C.fur);
+  p.rect(18, 20, 19, 21, C.fur);
+  p.px(5, GROUND - (k ? 1 : 0), C.stripe);
+  p.px(4, GROUND - 1 - (k ? 1 : 0), C.stripe);
+  p.outline(C.outline);
+  return p.g;
+}
+
 export function buildCat(pose: CatPose): Uint8Array {
   const p = pixelGrid(CW, CH);
   tail(p, pose.tail);
@@ -112,11 +133,12 @@ export function buildCat(pose: CatPose): Uint8Array {
 }
 
 let FRAMES: string[][] | null = null;
-/** Every frame as one run-length path per palette index (built once, on first use). */
+/** Every frame (idle table, then the purr frames) as one run-length path per palette index (built once). */
 export function catFrames(): string[][] {
   if (!FRAMES) {
     FRAMES = [];
     for (let i = 0; i < N_CAT_FRAMES; i++) FRAMES.push(gridPaths(buildCat(catPoseOf(i)), CW, CH, CAT_ROLES.length));
+    for (let k = 0; k < N_PURR_FRAMES; k++) FRAMES.push(gridPaths(buildPurr(k), CW, CH, CAT_ROLES.length));
   }
   return FRAMES;
 }
