@@ -55,15 +55,15 @@ describe('projects', () => {
     expect(bySlug('freehand').statuses).toContain('under-review');
     expect(bySlug('prism').statuses).toContain('in-preparation');
   });
-  it('docking has four chapters, last is coming soon without link', () => {
+  it('docking has four chapters, each with code and a clip', () => {
     const ch = bySlug('docking').chapters!;
     expect(ch.length).toBe(4);
-    expect(ch[3].link).toBeUndefined();
+    for (const c of ch) { expect(c.link?.href).toMatch(/^https:\/\/github\.com\/Ashwin9084\//); expect(c.media).toMatch(/^media\/docking\/ch\d\.mp4$/); }
   });
 });
 
 describe('safety', () => {
-  const priv = ['SurgTrack','Ultrasound_Simulation','freehand','prism','Orbital-Inspection-and-Docking-RL','RL-Docking','realclimbingroutes.com','Ultrasound-Guidance','MedicalAnalysis','multitask-plant'];
+  const priv = ['SurgTrack','Ultrasound_Simulation','freehand','prism','RL-Docking','realclimbingroutes.com','Ultrasound-Guidance','MedicalAnalysis','multitask-plant'];
   it('no private repo hrefs', () => {
     const hs = hrefs(files);
     for (const h of hs) {

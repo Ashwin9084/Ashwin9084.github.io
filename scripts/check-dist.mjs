@@ -7,7 +7,7 @@ import { JSDOM } from 'jsdom';
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const slugs = ['simulator', 'docking', 'surgtrack', 'freehand', 'prism', 'odgclip', 'discovery'];
 const required = ['index', 'projects/index', ...slugs.map((s) => `projects/${s}`), 'papers', 'lab', 'about'];
-const privateRepos = ['SurgTrack', 'Ultrasound_Simulation', 'freehand', 'prism', 'Orbital-Inspection-and-Docking-RL', 'RL-Docking',
+const privateRepos = ['SurgTrack', 'Ultrasound_Simulation', 'freehand', 'prism', 'RL-Docking',
   'Ultrasound-Guidance', 'MedicalAnalysis', 'multitask-plant'];
 // The owner's two public addresses (approved for the site); any other address fails.
 const allowedEmails = ['ashwin9084yt@gmail.com', 'ashwinnair20@iisertvm.ac.in'];

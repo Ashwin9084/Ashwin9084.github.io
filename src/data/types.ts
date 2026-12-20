@@ -1,7 +1,8 @@
 export type Status = 'published' | 'under-review' | 'in-preparation' | 'live-demo' | 'open-source' | 'open-tool' | 'coming-soon';
 export type IconId = 'simulator' | 'docking' | 'surgtrack' | 'freehand' | 'prism' | 'odgclip' | 'discovery';
 export interface Link { label: string; href: string }
-export interface Chapter { title: string; body: string; link?: Link }
+/** `media`: a looping, muted clip under public/ (path without the base), `mediaAlt` describes it. */
+export interface Chapter { title: string; body: string; link?: Link; media?: string; mediaAlt?: string }
 /**
  * A featured project, written as a showcase (no figures): what it is (`summary`), why it
  * matters (`why`), what it makes possible (`enables`) and how it works (`how`).
