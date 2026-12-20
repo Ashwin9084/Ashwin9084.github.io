@@ -14,7 +14,7 @@ export const SEAT = 29;
 
 /** Palette roles; index 0 is transparent. Colours work on both the day and night sky. */
 export const ROLES = [
-  'clear', 'outline', 'hair', 'hairHi', 'skin', 'skinSh', 'lens', 'mouth', 'hoodie', 'hoodieSh', 'string', 'uke', 'ukeDk', 'neck',
+  'clear', 'outline', 'hair', 'hairHi', 'skin', 'skinSh', 'lens', 'mouth', 'hoodie', 'hoodieSh', 'string', 'uke', 'ukeDk',
   'ink', 'pants', 'pantsSh', 'shoe', 'sole', 'stool', 'stoolSh',
 ] as const;
 export type Role = (typeof ROLES)[number];
@@ -32,7 +32,6 @@ export const COLORS: Record<Role, string> = {
   string: '#ece6d8',
   uke: '#c4783a',
   ukeDk: '#7a3f1a',
-  neck: '#5a321a',
   ink: '#3e4b66',
   pants: '#2b2e3b',
   pantsSh: '#41465a',
@@ -175,8 +174,8 @@ function sideFigure(g: Grid, p: Pose) {
   ellipse(g, X(11), S - 5, 2, 1.6, I.uke);
   px(g, X(13), S - 4, I.ukeDk); px(g, X(12), S - 4, I.ukeDk);
   rect(g, X(13), S - 2, X(16), S - 2, I.ukeDk);
-  line(g, X(9), S - 6, X(4), S - 10, I.neck, 1);
-  line(g, X(9), S - 7, X(5), S - 10, I.neck, 1);
+  line(g, X(9), S - 6, X(4), S - 10, I.ukeDk, 1);
+  line(g, X(9), S - 7, X(5), S - 10, I.ukeDk, 1);
   rect(g, X(2), S - 12, X(4), S - 11, I.ukeDk);
   rect(g, X(6), S - 10, X(7), S - 9, I.skin);
   // near forearm (tattooed) down to the strumming hand over the sound hole

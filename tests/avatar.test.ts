@@ -61,4 +61,13 @@ describe('pixel avatar sprite', () => {
     for (const r of ROLES.slice(1)) expect(COLORS[r]).toMatch(/^#[0-9a-f]{6}$/i);
     expect(ROLES.length).toBeLessThanOrEqual(20);
   });
+
+  it('the ledge sprite holds a ukulele and strums it; the stool avatar has none', () => {
+    const uke = ROLES.indexOf('uke');
+    const has = (g: Uint8Array) => Array.from(g).includes(uke);
+    expect(has(buildFrame(poseOf(0, false, true)))).toBe(true);
+    expect(Array.from(buildFrame(poseOf(48, false, true)))).not.toEqual(Array.from(buildFrame(poseOf(0, false, true))));
+    expect(has(buildFrame(poseOf(0, true)))).toBe(false);
+    expect(spriteSvg()).not.toContain(COLORS.uke);
+  });
 });
