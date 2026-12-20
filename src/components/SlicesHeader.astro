@@ -3,12 +3,12 @@ import AnimSlot from './AnimSlot.astro';
 import { ORDER, CAPTIONS, SHAPE_TO_PROJECT } from '../anim/slices/timeline';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
-<section class="hero" data-hero aria-label="Featured work">
+<section class="hero" data-hero aria-label="Project scenes">
   <div class="hero-window">
     <AnimSlot
-      id="hero"
-      poster={`${base}posters/hero-light.svg`}
-      posterDark={`${base}posters/hero-dark.svg`}
+      id="slices"
+      poster={`${base}posters/slices-light.svg`}
+      posterDark={`${base}posters/slices-dark.svg`}
       alt="A freehand stack of ultrasound slices forming a 3D volume, with a vessel running through it"
       ratio="2.55 / 1"
       eager
@@ -30,14 +30,14 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 </section>
 
 <script>
-  import '../anim/hero-register';
+  import '../anim/slices-register';
   import { bindHeroUi } from '../anim/slices/heroUi';
 
   for (const root of document.querySelectorAll<HTMLElement>('[data-hero]')) bindHeroUi(root);
 </script>
 
 <style>
-  .hero { margin: 0; }
+  .hero { margin: 0 0 8px; }
   .hero-window {
     position: relative;
     border-radius: 18px;

@@ -523,7 +523,7 @@ export function choreo(id: ShapeId, h: number): SideState {
   return s;
 }
 
-// ---------- vector outlines (used by scripts/make-hero-posters.ts) ----------
+// ---------- vector outlines (used by scripts/make-slices-posters.ts) ----------
 
 /** The slices stack as 3D polylines in view space, ordered far -> near. */
 export function slicesOutlines(arcSteps = 28) {

@@ -71,13 +71,16 @@ for (const file of files) {
     if (/^\s*TODO_/i.test(a.getAttribute('href') ?? '')) fail(name, `placeholder href "${a.getAttribute('href')}"`);
   }
 
-  // 3c. the home page and projects index show all 7 animated project icons (home also has the hero)
-  if (name === 'index.html' || name === 'projects/index.html') {
+  // 3c. the home page and projects index show all 7 animated project icons; besides them,
+  // home has the rooftop hero and the projects index has the Slices header
+  const headerFor = { 'index.html': 'hero', 'projects/index.html': 'slices' };
+  if (name in headerFor) {
     const ids = [...doc.querySelectorAll('[data-anim]')].map((e) => e.getAttribute('data-anim'));
     const proj = ids.filter((id) => slugs.includes(id));
     if (proj.length !== 7 || new Set(proj).size !== 7) fail(name, `want 7 distinct project [data-anim] slots, got ${proj.length} (${proj.join(', ')})`);
-    if (name === 'index.html' && !ids.includes('hero')) fail(name, 'hero [data-anim] slot missing');
-    const extra = ids.filter((id) => !slugs.includes(id) && id !== 'hero');
+    const header = headerFor[name];
+    if (ids.filter((id) => id === header).length !== 1) fail(name, `want one "${header}" [data-anim] slot`);
+    const extra = ids.filter((id) => !slugs.includes(id) && id !== header);
     if (extra.length) fail(name, `unexpected [data-anim] ids: ${extra.join(', ')}`);
   }
   if (name === 'index.html' || name === 'about/index.html') contactHtml += html;

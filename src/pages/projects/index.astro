@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
+import SlicesHeader from '../../components/SlicesHeader.astro';
 import LabCard from '../../components/LabCard.astro';
 import { projects } from '../../data/projects';
 import { labItems } from '../../data/lab';
@@ -13,6 +14,8 @@ const featured = projects.filter((p) => p.featured).sort((a, b) => a.order - b.o
   description="Projects by Ashwin Nair: an ultrasound scanning simulator, spacecraft docking with RL, SurgTrack, freehand, PRISM, ODG-CLIP and class discovery, plus RL experiments from scratch."
   active="projects"
 >
+  <SlicesHeader />
+
   <header class="page-head">
     <h1>All <em>projects</em></h1>
     <p class="lede">The main work first, each with its own page; then the lab, where I rebuild RL methods from scratch to understand them.</p>

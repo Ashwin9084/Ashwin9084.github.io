@@ -1,6 +1,6 @@
-// Builds public/posters/hero-{light,dark}.svg: a vector still of the Slices
+// Builds public/posters/slices-{light,dark}.svg: a vector still of the Slices
 // stack, projected with the same camera as the WebGL hero so the poster -> live
-// crossfade lines up. Run: node scripts/make-hero-posters.ts
+// crossfade lines up. Run: node scripts/make-slices-posters.ts
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { slicesOutlines } from '../src/anim/slices/shapes.ts';
 
@@ -44,6 +44,6 @@ function svg(theme: 'light' | 'dark') {
 mkdirSync(new URL('../public/posters/', import.meta.url), { recursive: true });
 for (const t of ['light', 'dark'] as const) {
   const s = svg(t);
-  writeFileSync(new URL(`../public/posters/hero-${t}.svg`, import.meta.url), s);
-  console.log(`hero-${t}.svg ${(s.length / 1024).toFixed(1)} KB`);
+  writeFileSync(new URL(`../public/posters/slices-${t}.svg`, import.meta.url), s);
+  console.log(`slices-${t}.svg ${(s.length / 1024).toFixed(1)} KB`);
 }

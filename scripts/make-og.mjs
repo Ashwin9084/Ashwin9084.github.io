@@ -1,7 +1,7 @@
 // Builds public/og.png (1200x630): the light hero poster on the cream page colour, with the name set in Instrument Serif.
 import sharp from 'sharp';
 import { readFileSync } from 'node:fs';
-const poster = readFileSync(new URL('../public/posters/hero-light.svg', import.meta.url));
+const poster = readFileSync(new URL('../public/posters/slices-light.svg', import.meta.url));
 const pw = 1020, ph = 400;
 const img = await sharp(poster, { density: 144 }).resize(pw, ph).png().toBuffer();
 const font = readFileSync(new URL('../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff', import.meta.url)).toString('base64');
