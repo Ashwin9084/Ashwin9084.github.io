@@ -9,7 +9,6 @@ import { papers } from '../data/papers';
 import { roles } from '../data/experience';
 import { site } from '../data/site';
 import { url } from '../data/display';
-import PixelAvatar from '../components/PixelAvatar.astro';
 
 const featured = projects.filter((p) => p.featured).sort((a, b) => a.order - b.order);
 const selected = papers.filter((p) => p.status === 'published').slice(0, 3);
@@ -29,9 +28,8 @@ const chips = [
   <Hero />
 
   <section class="intro" aria-label="Introduction">
-    <h1 class="intro-line">
-      Hi, I'm <b>Ashwin</b>{' '}<span class="avatar"><PixelAvatar size={60} /></span>{' '}and I teach machines to take on <em class="serif">careful, delicate work</em>: scanning patients, reading slides, docking spacecraft.
-    </h1>
+    <h1 class="intro-name">Hi, I'm <em class="serif">Ashwin</em>.</h1>
+    <p class="intro-sub">I teach machines to see.</p>
     <div class="reach">
       <span class="reach-label">Reach out</span>
       {chips.map((c) => {
@@ -79,18 +77,15 @@ const chips = [
 </Base>
 
 <style>
-  .intro { text-align: center; margin-top: 34px; }
-  .intro-line {
-    font-size: clamp(18px, 4.6vw, 21px); font-weight: 400; letter-spacing: -0.01em; line-height: 1.6;
-    color: var(--muted); max-width: 34em; margin: 0 auto; text-wrap: balance;
+  .intro { text-align: center; margin-top: 40px; }
+  .intro-name {
+    margin: 0; font-size: clamp(36px, 8vw, 52px); font-weight: 500; line-height: 1.05;
+    letter-spacing: -0.035em; color: var(--text);
   }
-  .intro-line b { color: var(--text); font-weight: 600; }
-  .intro-line em { color: var(--text); font-size: 1.22em; line-height: 1; }
-  .intro-line :global(.avatar) {
-    display: inline-block; vertical-align: -20px; margin: -6px 2px 0;
-    transition: transform .3s cubic-bezier(.3,.7,.2,1);
+  .intro-name em { font-size: 1.12em; font-weight: 400; letter-spacing: -0.01em; }
+  .intro-sub {
+    margin: 12px 0 0; font-size: clamp(17px, 4.2vw, 20px); letter-spacing: -0.01em; color: var(--muted);
   }
-  .intro-line :global(.avatar):hover { transform: translateY(-3px) rotate(-4deg); }
   .reach { display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 18px; }
   .reach-label { font-size: 13.5px; color: var(--muted); margin-right: 4px; }
   .chip {
@@ -114,5 +109,4 @@ const chips = [
   }
   @keyframes now-pulse { 50% { box-shadow: 0 0 0 7px rgba(63, 178, 127, 0); } }
   .xp-list { border-top: 1px solid var(--line); }
-  @media (prefers-reduced-motion: reduce) { .intro-line :global(.avatar):hover { transform: none; } }
 </style>

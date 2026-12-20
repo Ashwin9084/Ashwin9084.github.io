@@ -20,10 +20,6 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     <span class="purr-bubble" aria-hidden="true">purrr~</span>
     <span class="sr-only" role="status" data-purr-status></span>
   </div>
-  <p class="hero-caption">
-    <span class="cap-day">Day shift: watching things that move, carefully.</span>
-    <span class="cap-night">Night shift: tracking things that move, carefully.</span>
-  </p>
 </section>
 
 <script>
@@ -82,11 +78,4 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   @media (prefers-reduced-motion: reduce) {
     .purr-bubble.is-on { animation: none; }
   }
-  .hero-caption {
-    margin: 10px 0 0; min-height: 28px; display: flex; align-items: center;
-    font-size: 13px; letter-spacing: .01em; color: var(--muted);
-  }
-  .cap-night { display: none; }
-  :global(:root[data-theme='dark']) .cap-day { display: none; }
-  :global(:root[data-theme='dark']) .cap-night { display: inline; }
 </style>
