@@ -2,7 +2,9 @@
 // step into a simple "ghost" silhouette, the generated proxy for the unknown
 // class. It turns accent and settles apart from three tidy known-class clusters,
 // a faint boundary ring separating known from unknown; hold; it dissolves back to
-// noise and the loop repeats.
+// noise and the loop repeats. Once clean it is a little cartoon ghost: pupils and a
+// small smile appear, it bobs softly, its scalloped hem ripples, and it blinks once
+// during the hold.
 
 import { type Frame, type IconDef, clamp01, easeInOut, envelope, gauss, lerp, rng, smooth } from './kit.ts';
 
@@ -19,14 +21,18 @@ const GS = 0.78; // ghost scale
 const HEAD_Y = 0.1, HR = 0.3, BOT = -0.36;
 const bottom = (x: number) => BOT + 0.05 * Math.cos((3 * Math.PI * x) / HR);
 const EYES = [[-0.1, 0.13], [0.1, 0.13]] as const, ER = 0.05;
+const MOUTH_Y = 0.035, MOUTH_W = 0.055, MOUTH_D = 0.022; // small smile under the eyes
+const T_BLINK = 7.95, BLINK_HALF = 0.12; // one blink in the hold (the poster frame, 7.4, has eyes open)
 function insideGhost(x: number, y: number) {
   for (const e of EYES) if (Math.hypot(x - e[0], y - e[1]) < ER + 0.02) return false;
+  if (Math.abs(x) < MOUTH_W + 0.03 && Math.abs(y - (MOUTH_Y - MOUTH_D / 2)) < 0.04) return false;
   if (y > HEAD_Y) return Math.hypot(x, y - HEAD_Y) < HR;
   return Math.abs(x) < HR && y > bottom(x);
 }
 
 const r = rng(47);
 const TX: number[] = [], TY: number[] = [], TZ: number[] = [], TOUT: number[] = [];
+const TEYE: number[] = []; // which eye a point outlines (-1: none)
 (() => {
   // Outline: sample uniformly along the perimeter polyline.
   const poly: number[][] = [];
@@ -40,24 +46,29 @@ const TX: number[] = [], TY: number[] = [], TZ: number[] = [], TOUT: number[] = 
     const d = ((i + 0.5 * r()) / NOUT) * total;
     let k = 1; while (cum[k] < d) k++;
     const u = (d - cum[k - 1]) / (cum[k] - cum[k - 1]);
-    TX.push(lerp(poly[k - 1][0], poly[k][0], u)); TY.push(lerp(poly[k - 1][1], poly[k][1], u)); TZ.push(gauss(r) * 0.01); TOUT.push(1);
+    TX.push(lerp(poly[k - 1][0], poly[k][0], u)); TY.push(lerp(poly[k - 1][1], poly[k][1], u)); TZ.push(gauss(r) * 0.01); TOUT.push(1); TEYE.push(-1);
   }
-  for (const e of EYES) for (let k = 0; k < 9; k++) {
-    const a = (k / 9) * 2 * Math.PI; TX.push(e[0] + ER * Math.cos(a)); TY.push(e[1] + ER * Math.sin(a)); TZ.push(0); TOUT.push(1);
-  }
+  EYES.forEach((e, ei) => {
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 9) * 2 * Math.PI; TX.push(e[0] + ER * Math.cos(a)); TY.push(e[1] + ER * Math.sin(a)); TZ.push(0); TOUT.push(1); TEYE.push(ei);
+    }
+  });
   let n = 0;
   while (n < 72) { // interior fill
     const x = (r() * 2 - 1) * HR, y = BOT - 0.05 + r() * (HEAD_Y + HR - BOT + 0.05);
     if (!insideGhost(x, y)) continue;
-    TX.push(x); TY.push(y); TZ.push(gauss(r) * 0.04); TOUT.push(0); n++;
+    TX.push(x); TY.push(y); TZ.push(gauss(r) * 0.04); TOUT.push(0); TEYE.push(-1); n++;
   }
 })();
 const G = TX.length;
+// Hem weight per point: 0 on the head, rising to 1 at the scalloped skirt.
+const HEM = new Float32Array(G);
+for (let i = 0; i < G; i++) { const h = clamp01((HEAD_Y - TY[i]) / (HEAD_Y - BOT)); HEM[i] = h * h; }
 // Noise start (relative to the centre) and per-step jitter.
-const NX = new Float32Array(G), NY = new Float32Array(G), NZ = new Float32Array(G), PH = new Float32Array(G);
+const NX = new Float32Array(G), NY = new Float32Array(G), NZ = new Float32Array(G);
 const J = new Float32Array((STEPS + 1) * G * 3);
 for (let i = 0; i < G; i++) {
-  NX[i] = gauss(r) * 0.42; NY[i] = gauss(r) * 0.32; NZ[i] = gauss(r) * 0.25; PH[i] = r() * 2 * Math.PI;
+  NX[i] = gauss(r) * 0.42; NY[i] = gauss(r) * 0.32; NZ[i] = gauss(r) * 0.25;
 }
 for (let k = 0; k < J.length; k++) J[k] = gauss(r);
 
@@ -89,7 +100,7 @@ function ring(f: Frame, cx: number, cy: number, rr: number, n: number, sweep: nu
 
 export const odgclip: IconDef = {
   id: 'odgclip',
-  title: 'Noise points denoise step by step into a ghost silhouette marked as the unknown class, which settles apart from three known-class clusters behind a boundary ring',
+  title: 'Noise points denoise step by step into a little cartoon ghost marked as the unknown class, which settles apart from three known-class clusters behind a boundary ring and bobs gently',
   period: PERIOD,
   still: 7.4,
   maxPts: G + 3 * NK + 40,
@@ -125,7 +136,14 @@ export const odgclip: IconDef = {
     const clean = clamp01(sd / STEPS);
     const dis = easeInOut(clamp01((t - T_DIS0) / (T_DIS1 - T_DIS0)));
     const mark = smooth(T_D1 - 0.5, T_D1 + 0.5, t);
-    const bob = 0.012 * smooth(T_SET1 - 0.5, T_SET1 + 0.5, t);
+    // Cartoon life once the ghost is clean: soft bob, rippling hem, a blink in the hold.
+    const live = smooth(T_D1 - 0.4, T_D1 + 0.5, t) * (1 - dis);
+    const tc = t - T_D1;
+    const bob = live * 0.032 * Math.sin(2.5 * tc);
+    const hemA = live * 0.026, hemPh = 3.4 * tc, hemSway = live * 0.012 * Math.sin(2.2 * tc);
+    let bk = clamp01(1 - Math.abs(t - T_BLINK) / BLINK_HALF);
+    bk = bk * bk * (3 - 2 * bk);
+    const squash = 1 - 0.9 * bk;
     for (let i = 0; i < G; i++) {
       let x: number, y: number, z: number;
       if (sd >= STEPS) { x = cx + GS * TX[i]; y = cy + GS * TY[i]; z = GS * TZ[i]; }
@@ -133,7 +151,14 @@ export const odgclip: IconDef = {
         level(i, k0, cx, cy); x = Q[0]; y = Q[1]; z = Q[2];
         if (w > 0) { level(i, k1, cx, cy); x = lerp(x, Q[0], w); y = lerp(y, Q[1], w); z = lerp(z, Q[2], w); }
       }
-      y += bob * Math.sin(t * 2.1 + PH[i] * 0.3);
+      const e = TEYE[i];
+      if (e >= 0 && bk > 0) y -= GS * (TY[i] - EYES[e][1]) * (1 - squash) * clean; // blink: the eye ring flattens to a line
+      const hw = HEM[i];
+      if (hw > 0) {
+        y += hw * hemA * Math.sin((3 * Math.PI * TX[i]) / HR - hemPh);
+        x += hw * hemSway;
+      }
+      y += bob;
       if (dis > 0) { // diffuse back out around where it stands
         x = lerp(x, cx + NX[i] * 1.15, dis); y = lerp(y, cy + NY[i] * 1.15, dis); z = lerp(z, NZ[i], dis);
       }
@@ -142,11 +167,27 @@ export const odgclip: IconDef = {
       f.pt(x, y, z, 0.55 * (1 - clean), mark * (1 - 0.5 * dis), al, 1.35 + 0.5 * out);
     }
 
+    // Face: pupils and a small smile, only while the ghost is clean.
+    const face = g * smooth(T_D1, T_D1 + 0.6, t) * (1 - smooth(T_DIS0 - 0.2, T_DIS0 + 0.4, t));
+    if (face > 0.01) {
+      for (let k = 0; k < 2; k++) {
+        f.pt(cx + GS * EYES[k][0], cy + GS * EYES[k][1] + bob, 0.01, 0, 0, 0.95 * face * (1 - 0.6 * bk), 3.1 * (1 - 0.65 * bk));
+      }
+      for (let k = 0; k < 4; k++) {
+        const u0 = k / 2 - 1, u1 = (k + 1) / 2 - 1;
+        f.seg(
+          cx + GS * MOUTH_W * u0, cy + GS * (MOUTH_Y - MOUTH_D * (1 - u0 * u0)) + bob, 0.01,
+          cx + GS * MOUTH_W * u1, cy + GS * (MOUTH_Y - MOUTH_D * (1 - u1 * u1)) + bob, 0.01,
+          0, 0, 0.9 * face,
+        );
+      }
+    }
+
     // Unknown halo while it holds apart.
     const halo = g * smooth(T_SET1 - 0.6, T_SET1 + 0.4, t) * (1 - smooth(T_DIS0 - 0.3, T_DIS0 + 0.6, t));
     if (halo > 0.01) {
       const p = 0.5 + 0.5 * Math.sin((t - T_SET1) * 2.4);
-      ring(f, cx, cy - 0.02, 0.36 + 0.02 * p, 40, 1, false, 0, 1, (0.35 + 0.2 * p) * halo);
+      ring(f, cx, cy - 0.02 + 0.5 * bob, 0.36 + 0.02 * p, 40, 1, false, 0, 1, (0.35 + 0.2 * p) * halo);
     }
 
     // Diffusion step ticks under the ghost.
