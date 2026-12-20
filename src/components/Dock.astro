@@ -18,7 +18,7 @@ const items = [
     </a>
   ))}
   <span class="sep" aria-hidden="true"></span>
-  <button type="button" id="theme-toggle" aria-label="Toggle theme">
+  <button type="button" id="theme-toggle" aria-label="Dark mode" aria-pressed="false">
     <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 0110 4a8 8 0 1010 10z" /></svg>
     <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" /></svg>
     <span class="tip">Theme</span>
@@ -61,6 +61,8 @@ const items = [
 </style>
 
 <script>
+  import { applyTheme, type Theme } from '../scripts/theme';
+
   const dock = document.getElementById('dock') as HTMLElement;
   const pill = document.getElementById('pill') as HTMLElement;
   const links = [...dock.querySelectorAll<HTMLElement>('a[data-k]')];
@@ -68,7 +70,7 @@ const items = [
   let current: HTMLElement = activeLink;
   let curLeft = -1;
 
-  function place(el: HTMLElement) {
+  function place(el: HTMLElement, animate = true) {
     const d = dock.getBoundingClientRect();
     const r = el.getBoundingClientRect();
     const left = r.left - d.left;
@@ -77,7 +79,7 @@ const items = [
     const movingRight = left > curLeft;
     const fast = '0.38s cubic-bezier(.3,.7,.2,1)';
     const slow = '0.5s cubic-bezier(.3,.7,.2,1)';
-    pill.style.transition = curLeft < 0 ? 'none' : `left ${movingRight ? slow : fast}, right ${movingRight ? fast : slow}, opacity .2s`;
+    pill.style.transition = curLeft < 0 || !animate ? 'none' : `left ${movingRight ? slow : fast}, right ${movingRight ? fast : slow}, opacity .2s`;
     pill.style.left = `${left - 1}px`;
     pill.style.right = `${right - 1}px`;
     pill.classList.add('ready');
@@ -85,14 +87,21 @@ const items = [
     current = el;
   }
 
-  const go = () => place(activeLink);
-  go();
-  requestAnimationFrame(() => { pill.style.transition = ''; });
-  document.fonts?.ready.then(go);
-  window.addEventListener('resize', go);
+  // Re-place without animating (first paint, font swap, resize): the pill just snaps.
+  const snap = () => place(current, false);
+  place(activeLink, false);
+  document.fonts?.ready.then(snap);
+  window.addEventListener('resize', snap);
   links.forEach((l) => l.addEventListener('mouseenter', () => place(l)));
   links.forEach((l) => l.addEventListener('focus', () => place(l)));
-  dock.addEventListener('mouseleave', () => place(activeLink));
+  dock.addEventListener('mouseleave', () => {
+    const f = document.activeElement as HTMLElement | null;
+    place(f && links.includes(f) ? f : activeLink);
+  });
+  // Keyboard focus leaving the dock returns the pill to the current page.
+  dock.addEventListener('focusout', (e) => {
+    if (!dock.contains(e.relatedTarget as Node | null)) place(activeLink);
+  });
 
   // magnetic hover (±4px toward cursor), skipped for reduced motion
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -108,12 +117,22 @@ const items = [
     });
   }
 
-  // theme toggle
-  import('../scripts/theme').then(({ applyTheme }) => {
-    document.getElementById('theme-toggle')!.addEventListener('click', () => {
-      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-      try { localStorage.setItem('theme', next); } catch {}
-      applyTheme(next);
-    });
+  // theme toggle: aria-pressed = dark mode on
+  const toggle = document.getElementById('theme-toggle') as HTMLButtonElement;
+  const isDark = () => document.documentElement.dataset.theme === 'dark';
+  const sync = () => toggle.setAttribute('aria-pressed', String(isDark()));
+  const set = (t: Theme) => { applyTheme(t); sync(); };
+  sync();
+  toggle.addEventListener('click', () => {
+    const next: Theme = isDark() ? 'light' : 'dark';
+    try { localStorage.setItem('theme', next); } catch {}
+    set(next);
+  });
+  // Follow the OS colour scheme while the visitor has not picked one here.
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  scheme.addEventListener?.('change', (e) => {
+    let stored: string | null = null;
+    try { stored = localStorage.getItem('theme'); } catch {}
+    if (stored !== 'light' && stored !== 'dark') set(e.matches ? 'dark' : 'light');
   });
 </script>

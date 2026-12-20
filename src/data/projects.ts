@@ -13,7 +13,7 @@ export const projects: Project[] = [
       'On-screen guidance leads the learner to a target view, and each session can be saved as a dataset.',
     ],
     results: [
-      { value: '334 of 335', label: 'target views of 10 patients reproduced after mapping CT → torso → CT (median 97% of imaged tissue identical)', source: 'Simulator paper abstract' },
+      { value: '334 of 335', label: 'target views of 10 patients reproduced (median 97% of imaged tissue identical)', source: 'Simulator paper abstract' },
       { value: '6.7 mm', label: 'mean probe-face position error; orientation within 2° on average', source: 'Simulator paper abstract' },
       { value: '0.15 → 0.02 mm', label: 'still-probe jitter after IMU processing', source: 'Simulator paper abstract' },
     ],

@@ -78,9 +78,12 @@ const dates = dateRange(r.start, r.end);
         const h = from ?? body.offsetHeight;
         anim = body.animate(
           [{ height: `${h}px`, opacity: 1 }, { height: '0px', opacity: 0 }],
-          { duration: 240, easing: 'cubic-bezier(.4,0,.6,1)' },
+          { duration: 240, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' },
         );
-        anim.onfinish = () => { d.open = false; closing = false; anim = null; };
+        // fill: 'forwards' holds the collapsed frame until the panel is closed (no one-frame flash);
+        // the animation is cancelled in the same task so it does not pin the height afterwards.
+        const a = anim;
+        a.onfinish = () => { d.open = false; a.cancel(); closing = false; anim = null; };
       } else {
         closing = false;
         d.open = true;

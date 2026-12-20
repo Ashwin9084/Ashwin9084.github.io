@@ -31,10 +31,11 @@ const rel = (p) => relative(dist, p).split(sep).join('/');
 // A route like `papers` may be built as papers/index.html or papers.html; `projects/index` as projects/index.html.
 const candidates = (route) => [join(dist, `${route}.html`), join(dist, route, 'index.html')];
 
-// 1. required pages exist (dist/dev/** is not required, but is still scanned below)
+// 1. required pages exist; the dev-only icons page must not ship
 for (const r of required) {
   if (!candidates(r).some(existsSync)) fail(r, 'page missing');
 }
+if (existsSync(join(dist, 'dev'))) fail('dev', 'dist/dev/ exists (dev-only pages must not be built for production)');
 
 const files = walk(dist);
 if (files.length === 0) fail('dist', 'no HTML files (run astro build first)');
@@ -43,7 +44,6 @@ for (const file of files) {
   const name = rel(file);
   const html = readFileSync(file, 'utf8');
   const doc = new JSDOM(html).window.document;
-  const isDev = name.startsWith('dev/');
 
   // 2. every [data-anim] has a sibling poster <img> with non-empty alt
   for (const el of doc.querySelectorAll('[data-anim]')) {
@@ -85,13 +85,13 @@ for (const file of files) {
   // 4. banned strings
   for (const b of banned) if (html.includes(b)) fail(name, `banned text "${b}"`);
 
-  // 5. one <h1>, a meta description, lang="en" (dev pages too, except the lang rule is universal)
+  // 5. one <h1>, a meta description, lang="en", og:title
   const h1 = doc.querySelectorAll('h1').length;
   if (h1 !== 1) fail(name, `${h1} <h1> elements (want 1)`);
   const desc = doc.querySelector('meta[name="description"]')?.getAttribute('content') ?? '';
   if (!desc.trim()) fail(name, 'missing <meta name="description">');
   if (doc.documentElement.getAttribute('lang') !== 'en') fail(name, 'missing lang="en"');
-  if (!isDev && !doc.querySelector('meta[property="og:title"]')) fail(name, 'missing og:title');
+  if (!doc.querySelector('meta[property="og:title"]')) fail(name, 'missing og:title');
 }
 
 // 6. both public emails are reachable from Home or About

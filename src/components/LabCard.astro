@@ -18,6 +18,7 @@ const mediaLabel = item.media && /\.gif$/i.test(item.media) ? 'Watch the run' : 
   <div class="lab-links">
     <a class="mini-link" href={item.link.href} rel="noopener">{item.link.label} on GitHub</a>
     {mediaHref && <a class="mini-link" href={mediaHref} rel="noopener">{mediaLabel}</a>}
+    {item.moreLinks?.map((l) => <a class="mini-link" href={l.href} rel="noopener">{l.label}</a>)}
   </div>
   {item.credit && <p class="lab-credit">Credit: {item.credit}</p>}
 </article>

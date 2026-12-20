@@ -1,6 +1,11 @@
 ---
-// Unlinked, noindex dev page: every implemented project icon at card size
+// Unlinked, noindex dev page (/dev/icons/): every implemented project icon at card size
 // (320x200) and project-page size (720x400). Toggle the theme from the dock.
+// Only exists under `astro dev`: getStaticPaths returns nothing in a production build,
+// so dist/dev/ is never written.
+export function getStaticPaths() {
+  return import.meta.env.DEV ? [{ params: { page: 'icons' } }] : [];
+}
 import Base from '../../layouts/Base.astro';
 import AnimSlot from '../../components/AnimSlot.astro';
 import { ICONS } from '../../anim/registry';

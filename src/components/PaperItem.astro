@@ -63,7 +63,7 @@ const venueLine = [p.venue, p.year && !p.venue.includes(String(p.year)) ? String
 </style>
 
 <script>
-  async function copyText(text: string): Promise<boolean> {
+  async function copyText(text: string, returnFocus?: HTMLElement): Promise<boolean> {
     try {
       if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return true; }
     } catch { /* fall through to the textarea fallback */ }
@@ -73,9 +73,11 @@ const venueLine = [p.venue, p.year && !p.venue.includes(String(p.year)) ? String
     ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
     document.body.appendChild(ta);
     ta.select();
+    ta.setSelectionRange(0, text.length); // iOS ignores select() on a readonly textarea
     let ok = false;
     try { ok = document.execCommand('copy'); } catch { ok = false; }
     ta.remove();
+    returnFocus?.focus({ preventScroll: true });
     return ok;
   }
 
@@ -84,7 +86,7 @@ const venueLine = [p.venue, p.year && !p.venue.includes(String(p.year)) ? String
     let timer = 0;
     btn.addEventListener('click', async () => {
       const src = document.getElementById(btn.dataset.copyBib!);
-      const ok = await copyText(src?.textContent ?? '');
+      const ok = await copyText(src?.textContent ?? '', btn);
       label.textContent = ok ? 'Copied' : 'Copy failed';
       btn.classList.toggle('is-done', ok);
       clearTimeout(timer);

@@ -4,7 +4,7 @@
 
 import {
   AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DynamicDrawUsage, Matrix3, NormalBlending, OneFactor,
-  OneMinusSrcAlphaFactor, PerspectiveCamera, Points, Scene, ShaderMaterial, SrcAlphaFactor, Vector3,
+  PerspectiveCamera, Points, Scene, ShaderMaterial, SrcAlphaFactor, Vector3,
   Vector4, WebGLRenderer,
 } from 'three';
 import type { AnimHandle, MountFn } from '../runtime';
@@ -213,7 +213,7 @@ export const mount: MountFn = (host, opts) => {
       mat.blending = CustomBlending; mat.blendEquation = AddEquation;
       mat.blendSrc = SrcAlphaFactor; mat.blendDst = OneFactor; mat.blendSrcAlpha = OneFactor; mat.blendDstAlpha = OneFactor;
     } else {
-      mat.blending = NormalBlending; mat.blendDst = OneMinusSrcAlphaFactor;
+      mat.blending = NormalBlending;
     }
     mat.needsUpdate = true;
   }
@@ -286,7 +286,7 @@ export const mount: MountFn = (host, opts) => {
     const dist = halfH / TAN;
     camera.aspect = aspect; camera.position.set(0, 0, dist); camera.updateProjectionMatrix();
     u.uDist.value = dist; u.uPixel.value = dpr * (h / 270); // sizes are tuned for a ~270px tall window
-    if (!running) render();
+    if (!running && !broken) render();
   };
   const render = () => renderer.render(scene, camera);
 
@@ -297,10 +297,10 @@ export const mount: MountFn = (host, opts) => {
     tilt.ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
   };
   const onLeave = () => { tilt.tx = 0; tilt.ty = 0; };
-  const onClick = () => { if (holding && !jump) window.location.assign(SHAPE_TO_PROJECT[current]); };
+  const onClick = () => { if (!broken && holding && !jump) window.location.assign(SHAPE_TO_PROJECT[current]); };
   const onJump = (e: Event) => {
     const id = (e as CustomEvent).detail as ShapeId;
-    if (!ORDER.includes(id)) return;
+    if (broken || !ORDER.includes(id)) return;
     if (!jump && holding && current === id) return;
     snapshot();
     loadTo(id);
@@ -309,8 +309,24 @@ export const mount: MountFn = (host, opts) => {
     if (!running) { step(0); render(); }
   };
 
+  let cursor = '';
+  const setCursor = (c: string) => { if (c !== cursor) { cursor = c; host.style.cursor = c; } };
+
+  // A frame threw or the GPU dropped the context: stop for good and let the poster show again.
+  let broken = false;
+  const fail = (why: unknown) => {
+    if (broken) return;
+    broken = true;
+    pause();
+    host.classList.remove('is-live');
+    root.dispatchEvent(new CustomEvent('hero:offline'));
+    console.warn('[anim] hero stopped', why);
+  };
+  const onContextLost = (e: Event) => { e.preventDefault(); fail('webgl context lost'); };
+
   const loop = (now: number) => {
-    raf = requestAnimationFrame(loop);
+    raf = 0;
+    if (!running) return;
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     step(dt);
@@ -319,13 +335,23 @@ export const mount: MountFn = (host, opts) => {
     tilt.y += (tilt.tx * MAX_TILT - tilt.y) * k;
     points.rotation.set(tilt.x, tilt.y + 0.045 * Math.sin(elapsed * 0.09), 0);
     points.scale.setScalar(1 + 0.006 * Math.sin(elapsed * 0.8));
-    host.style.cursor = holding && !jump ? 'pointer' : '';
+    setCursor(holding && !jump ? 'pointer' : '');
     render();
+  };
+  const tick = (now: number) => {
+    try {
+      loop(now);
+    } catch (e) {
+      fail(e);
+      return;
+    }
+    if (running) raf = requestAnimationFrame(tick);
   };
 
   let ro: ResizeObserver | undefined;
   try {
     canvas.setAttribute('aria-hidden', 'true');
+    canvas.addEventListener('webglcontextlost', onContextLost);
     host.appendChild(canvas);
     ro = new ResizeObserver(onResize);
     ro.observe(host);
@@ -338,27 +364,29 @@ export const mount: MountFn = (host, opts) => {
     root.addEventListener('hero:jump', onJump);
   } catch (e) {
     ro?.disconnect();
+    canvas.removeEventListener('webglcontextlost', onContextLost);
     geo.dispose(); mat.dispose(); renderer.dispose(); renderer.forceContextLoss();
     canvas.remove();
     root.dispatchEvent(new CustomEvent('hero:offline'));
     throw e;
   }
 
-  const resume = () => {
-    if (running || opts.reducedMotion) return;
+  function resume() {
+    if (running || broken || opts.reducedMotion) return;
     running = true;
     last = performance.now();
-    raf = requestAnimationFrame(loop);
-  };
-  const pause = () => {
+    raf = requestAnimationFrame(tick);
+  }
+  function pause() {
     running = false;
     cancelAnimationFrame(raf);
-    host.style.cursor = '';
-  };
+    raf = 0;
+    setCursor('');
+  }
   resume();
 
   const handle: AnimHandle = {
-    setTheme(next) { setTheme(next); if (!running) render(); },
+    setTheme(next) { setTheme(next); if (!running && !broken) render(); },
     pause,
     resume,
     dispose() {
@@ -368,6 +396,7 @@ export const mount: MountFn = (host, opts) => {
       document.documentElement.removeEventListener('pointerleave', onLeave);
       host.removeEventListener('click', onClick);
       root.removeEventListener('hero:jump', onJump);
+      canvas.removeEventListener('webglcontextlost', onContextLost);
       geo.dispose(); mat.dispose();
       renderer.dispose(); renderer.forceContextLoss();
       canvas.remove();

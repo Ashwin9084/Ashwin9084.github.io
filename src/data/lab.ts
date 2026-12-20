@@ -50,6 +50,7 @@ export const labItems: LabItem[] = [
       { value: '8.3', label: 'regret of GP-UCB (tried 13 of 100 points), vs UCB1 270.2 and random 342.9 (one seed)', source: 'gp-ucb-from-scratch README' },
     ],
     link: { label: 'Code', href: 'https://github.com/Ashwin9084/bandits-from-scratch' },
+    moreLinks: [{ label: 'GP-UCB code on GitHub', href: 'https://github.com/Ashwin9084/gp-ucb-from-scratch' }],
     media: 'results.png',
   },
 ];

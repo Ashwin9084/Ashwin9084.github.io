@@ -5,7 +5,7 @@
 
 import {
   AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DynamicDrawUsage, LineSegments, NormalBlending,
-  OneFactor, OneMinusSrcAlphaFactor, PerspectiveCamera, Points, Scene, ShaderMaterial, SrcAlphaFactor, Vector3,
+  OneFactor, PerspectiveCamera, Points, Scene, ShaderMaterial, SrcAlphaFactor, Vector3,
   WebGLRenderer,
 } from 'three';
 import type { AnimHandle, MountFn } from '../runtime';
@@ -100,7 +100,7 @@ export function mountIcon(def: IconDef): MountFn {
           m.blending = CustomBlending; m.blendEquation = AddEquation;
           m.blendSrc = SrcAlphaFactor; m.blendDst = OneFactor; m.blendSrcAlpha = OneFactor; m.blendDstAlpha = OneFactor;
         } else {
-          m.blending = NormalBlending; m.blendDst = OneMinusSrcAlphaFactor;
+          m.blending = NormalBlending;
         }
         m.needsUpdate = true;
       }
@@ -126,7 +126,18 @@ export function mountIcon(def: IconDef): MountFn {
       throw e;
     }
     const canvas = renderer.domElement;
-    let running = false, raf = 0, last = 0, disposed = false;
+    let running = false, raf = 0, last = 0, disposed = false, broken = false;
+
+    // Something went wrong (a scene threw, or the GPU dropped the context): stop for
+    // good and let the poster show again.
+    const fail = (why: unknown) => {
+      if (broken) return;
+      broken = true;
+      pause();
+      host.classList.remove('is-live');
+      console.warn('[anim] icon stopped', def.id, why);
+    };
+    const onContextLost = (e: Event) => { e.preventDefault(); fail('webgl context lost'); };
 
     const onResize = () => {
       const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
@@ -141,48 +152,58 @@ export function mountIcon(def: IconDef): MountFn {
       camera.updateProjectionMatrix();
       pU.uDist.value = cam.dist;
       pU.uPixel.value = dpr * Math.min(1.8, Math.max(0.85, h / 200)); // sizes are tuned for a 200 px tall card
-      if (!running) draw();
+      if (!running && !broken) draw();
     };
 
     const loop = (now: number) => {
-      raf = requestAnimationFrame(loop);
+      raf = 0;
+      if (!running) return;
       const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
       last = now;
       t = (t + dt) % def.period;
-      draw();
+      try {
+        draw();
+      } catch (e) {
+        fail(e);
+        return;
+      }
+      raf = requestAnimationFrame(loop);
     };
 
     let ro: ResizeObserver | undefined;
     try {
       canvas.setAttribute('aria-hidden', 'true');
+      canvas.addEventListener('webglcontextlost', onContextLost);
       host.appendChild(canvas);
       ro = new ResizeObserver(onResize);
       ro.observe(host);
       onResize();
     } catch (e) {
       ro?.disconnect();
+      canvas.removeEventListener('webglcontextlost', onContextLost);
       pGeo.dispose(); sGeo.dispose(); pMat.dispose(); sMat.dispose();
       renderer.dispose(); renderer.forceContextLoss();
       canvas.remove();
       throw e;
     }
 
-    const resume = () => {
-      if (running || disposed || opts.reducedMotion) return;
+    function resume() {
+      if (running || disposed || broken || opts.reducedMotion) return;
       running = true;
       last = performance.now();
       raf = requestAnimationFrame(loop);
-    };
-    const pause = () => {
+    }
+    function pause() {
       running = false;
       cancelAnimationFrame(raf);
-    };
+      raf = 0;
+    }
     // Start at `still`, the frame the poster shows, so the poster -> live crossfade
     // does not pop; reduced motion keeps that frame.
     resume();
 
     const handle: AnimHandle = {
-      setTheme(next) { if (disposed) return; setTheme(next); if (!running) draw(); },
+      setTheme(next) { if (disposed || broken) return; setTheme(next); if (!running) draw(); },
       pause,
       resume,
       dispose() {
@@ -190,6 +211,7 @@ export function mountIcon(def: IconDef): MountFn {
         disposed = true;
         pause();
         ro?.disconnect();
+        canvas.removeEventListener('webglcontextlost', onContextLost);
         pGeo.dispose(); sGeo.dispose(); pMat.dispose(); sMat.dispose();
         renderer.dispose(); renderer.forceContextLoss();
         canvas.remove();

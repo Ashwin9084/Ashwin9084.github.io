@@ -117,3 +117,42 @@ describe.each(ICON_SCENES.map((d) => [d.id, d] as const))('mountIcon(%s)', (_id,
     h.dispose();
   });
 });
+
+describe('mountIcon failure paths', () => {
+  let host: HTMLElement;
+  beforeEach(() => {
+    R.throwOnCreate = false; R.instances = [];
+    rafQueue = new Map(); nextId = 1;
+    vi.stubGlobal('requestAnimationFrame', vi.fn((cb: FrameRequestCallback) => { const id = nextId++; rafQueue.set(id, cb); return id; }));
+    vi.stubGlobal('cancelAnimationFrame', vi.fn((id: number) => { rafQueue.delete(id); }));
+    vi.stubGlobal('ResizeObserver', FakeRO);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    document.body.innerHTML = '<div class="host is-live" style="width:320px;height:200px"></div>';
+    host = document.querySelector('.host') as HTMLElement;
+  });
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+  it('a scene that throws mid-loop stops the loop and hands back to the poster', () => {
+    const base = ICON_SCENES[0];
+    let boom = false;
+    const def = { ...base, frame: (t: number, f: any) => { if (boom) throw new Error('scene bug'); base.frame(t, f); } };
+    const h = mountIcon(def)(host, { theme: 'light', reducedMotion: false });
+    boom = true;
+    expect(() => flushFrame(16)).not.toThrow();
+    expect(rafQueue.size).toBe(0);
+    expect(host.classList.contains('is-live')).toBe(false);
+    h.resume(); // stays stopped
+    expect(rafQueue.size).toBe(0);
+    h.dispose();
+  });
+
+  it('webglcontextlost is prevented, stops the loop and shows the poster', () => {
+    const h = mountIcon(ICON_SCENES[0])(host, { theme: 'light', reducedMotion: false });
+    const ev = new Event('webglcontextlost', { cancelable: true });
+    host.querySelector('canvas')!.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(true);
+    expect(rafQueue.size).toBe(0);
+    expect(host.classList.contains('is-live')).toBe(false);
+    h.dispose();
+  });
+});

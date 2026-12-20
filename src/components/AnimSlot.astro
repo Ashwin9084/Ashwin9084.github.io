@@ -1,9 +1,12 @@
 ---
-interface Props { id: string; poster: string; posterDark?: string; alt: string; ratio?: string; href?: string; eager?: boolean }
-const { id, poster, posterDark, alt, ratio = '16 / 10', href, eager = false } = Astro.props;
+// duplicateLink: the slot repeats a link that is already on the page next to it (e.g. a card
+// title), so it is taken out of the tab order and the accessibility tree.
+interface Props { id: string; poster: string; posterDark?: string; alt: string; ratio?: string; href?: string; eager?: boolean; duplicateLink?: boolean }
+const { id, poster, posterDark, alt, ratio = '16 / 10', href, eager = false, duplicateLink = false } = Astro.props;
 const Tag = href ? 'a' : 'div';
+const dup = href && duplicateLink ? { tabindex: '-1', 'aria-hidden': 'true' } : {};
 ---
-<Tag class="anim-slot" style={`aspect-ratio:${ratio}`} href={href}>
+<Tag class="anim-slot" style={`aspect-ratio:${ratio}`} href={href} {...dup}>
   <img class="anim-poster" src={poster} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />
   {posterDark && <img class="anim-poster anim-poster-dark" src={posterDark} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />}
   <div class="anim-host" data-anim={id} aria-hidden="true"></div>

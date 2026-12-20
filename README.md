@@ -1,0 +1,87 @@
+# Ashwin Nair: portfolio site
+
+Source for **https://ashwin9084.github.io**, a static portfolio: projects (each with a small
+animated icon), papers with copyable BibTeX, a lab of from-scratch learning projects, and an
+About page. Built with [Astro](https://astro.build); the animations use three.js and load
+lazily, with a still poster image shown first (and kept for reduced motion, narrow screens or no
+WebGL).
+
+## Run it locally
+
+Needs Node 22.12 or newer.
+
+```sh
+npm i            # install
+npm run dev      # dev server at http://localhost:4321 (also serves /dev/icons/, an icon test page)
+npm test         # unit tests (vitest)
+npm run check    # production build + checks on dist/ (pages exist, posters have alt text,
+                 # no private repo links or unexpected contact details, no dev pages)
+```
+
+## Editing content
+
+All text lives in typed data files; pages are built from them.
+
+| What | File |
+| --- | --- |
+| Name, tagline, public emails, profile links (Scholar, LinkedIn) | `src/data/site.ts` |
+| Projects (text, results, links, credits, chapters) | `src/data/projects.ts` |
+| Papers (authors, venue, BibTeX) | `src/data/papers.ts` |
+| Lab cards | `src/data/lab.ts` |
+| Experience timeline | `src/data/experience.ts` |
+| Bio, photos, interests | `src/pages/about.astro` |
+
+Only link **public** repositories. `npm run check` fails the build if a known private repo URL
+appears anywhere in the output.
+
+## Placeholders still to fill
+
+Unfinished items show on the site as visible `[[TODO: ...]]` markers (or `TODO_...` values,
+which render as plain text, not links). List them with:
+
+```sh
+grep -rn "TODO" src
+```
+
+These include the Scholar and LinkedIn URLs (`src/data/site.ts`), the CV PDF, the About bio,
+some dates and a collaborator list.
+
+### Adding your photos
+
+The interest tiles on About (climbing, swimming, Muay Thai, art, tattoos) use drawings from
+`public/placeholder/<name>.svg`. To use real photos, put the images in `src/assets/photos/`
+(for example `climbing.jpg`), import them at the top of `src/pages/about.astro` and render
+them with Astro's `<Image>` in place of the placeholder `<img>`, as the medal photo on the
+same page does; then delete the "Photos are on their way" note. Original full-size photos
+are kept in `photo-sources/`; `node scripts/make-photos.mjs` crops them into
+`src/assets/photos/` (the avatar and the medal portrait).
+
+### Animation posters
+
+If you change an icon or the hero animation, regenerate its posters:
+
+```sh
+node scripts/make-icon-posters.ts [id ...]   # WebGL project icons
+node scripts/make-surgtrack-posters.ts       # SurgTrack stick-figure icon
+node scripts/make-hero-posters.ts            # hero
+```
+
+(These run TypeScript directly, which needs Node 22.18+; on older 22.x add `--experimental-strip-types`.)
+
+## Deploying
+
+`.github/workflows/deploy.yml` runs on every push to `main` (or by hand from the Actions tab):
+it installs, runs the unit tests and `npm run check`, and only if both pass publishes `dist/`
+to GitHub Pages.
+
+One-time setup (by the owner):
+
+1. Create a public GitHub repository named **`Ashwin9084.github.io`**.
+2. Push this folder to it on branch `main`:
+   ```sh
+   git remote add origin https://github.com/Ashwin9084/Ashwin9084.github.io.git
+   git push -u origin main
+   ```
+3. In the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
+The first workflow run then publishes the site at https://ashwin9084.github.io.
