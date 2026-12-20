@@ -9,5 +9,5 @@ export interface Project {
   icon?: IconId; chapters?: Chapter[];
 }
 export interface Paper { title: string; authors: string[]; venue: string; year?: number; status: Status; links: Link[]; bibtex?: string; note?: string; project?: string }
-export interface Role { org: string; role: string; start: string; end: string; place: string; summary: string; bullets: string[] }
+export interface Role { org: string; team: string; role: string; start: string; end: string; place: string; summary: string; bullets: string[] }
 export interface LabItem { title: string; hook: string; results: Result[]; link: Link; moreLinks?: Link[]; media?: string; credit?: string }

@@ -80,7 +80,7 @@ describe('safety', () => {
   });
   it('contact placeholders', () => {
     expect(site.emails).toEqual(['ashwin9084yt@gmail.com', 'ashwinnair20@iisertvm.ac.in']);
-    expect(site.now).toBe('Reinforcement learning for spacecraft docking');
+    expect(site.now).toBe('Tracking and reinforcement learning');
   });
 });
 

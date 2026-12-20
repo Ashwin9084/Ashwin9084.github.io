@@ -21,7 +21,7 @@ const chips = [
 ];
 ---
 <Base
-  title="Ashwin Nair · I teach machines to see"
+  title="Ashwin Nair"
   description="Ashwin Nair teaches machines to see: tracking and 3D reconstruction across ultrasound, surgical video, pathology slides and spacecraft docking."
   active="home"
 >
@@ -44,12 +44,12 @@ const chips = [
         );
       })}
     </div>
-    <p class="now"><i aria-hidden="true"></i>Currently: {site.now.charAt(0).toLowerCase() + site.now.slice(1)}</p>
+    <p class="now"><i aria-hidden="true"></i>Currently working on {site.now.charAt(0).toLowerCase() + site.now.slice(1)}</p>
   </section>
 
   <section class="section" aria-labelledby="xp-h">
     <h2 id="xp-h">Where I've <em>worked</em></h2>
-    <p class="section-note">Labs and teams, most recent first. Open a row for what I did there.</p>
+    <p class="section-note">Labs and teams. Open a row for what I did there.</p>
     <div class="xp-list">
       {roles.map((r) => <ExperienceRow role={r} />)}
     </div>

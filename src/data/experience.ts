@@ -1,64 +1,82 @@
 import type { Role } from './types';
 
+// `team` is the line under the name in "Where I've worked" (a lab, group or title).
+// Dates and places are only shown on the About timeline.
 export const roles: Role[] = [
   {
     org: 'Harvard Medical School',
+    team: 'Online Research Intern',
     role: 'Online Research Intern',
     start: 'Winter 2025', end: 'Present', place: 'Remote',
-    summary: "Working with Dr. Gabriel Brat on tracking the surgical field in head-camera video.",
-    bullets: ['Built SurgTrack, a local Gradio app that follows a surgical field through hours of head-camera footage and runs on hospital machines.'],
+    summary: 'Following the surgical field through head-camera video, with Dr. Gabriel Brat.',
+    bullets: [
+      'Built SurgTrack, a tracker that keeps the surgical field in view across hours of head-camera footage.',
+      "It runs locally on the hospital's own machines.",
+    ],
   },
   {
-    org: 'Visual Intelligence Lab, Khon Kaen University',
+    org: 'Khon Kaen University',
+    team: 'Visual Intelligence Lab',
     role: 'Research Assistant',
     start: '[[TODO: dates]]', end: '[[TODO: dates]]', place: 'Khon Kaen, Thailand',
-    summary: 'Tracked-probe ultrasound simulator, with Dr. Thanapong Intharah.',
-    bullets: ['Built a live ultrasound trainer from a 3D-printed probe, two webcams and a CPR torso.'],
+    summary: 'A low-cost ultrasound trainer, with Dr. Thanapong Intharah.',
+    bullets: [
+      'Turned a 3D-printed probe, two webcams and a CPR torso into a live ultrasound simulator.',
+      'Mean probe-position error of 6.7 mm; 334 of 335 target views reproduced.',
+    ],
   },
   {
     org: 'Rahm Sensor Development',
-    role: 'Machine Learning Engineer (contract)',
+    team: 'Machine Learning Engineer',
+    role: 'Machine Learning Engineer',
     start: 'Nov 2025', end: 'Mar 2026', place: 'Remote',
-    summary: 'Real-time multimodal event detection combining motion signals with vision-language representations.',
-    bullets: ['Low-latency pipeline.', 'Event-detection reliability improved by 65%.'],
+    summary: 'Real-time event detection from motion signals and vision-language features.',
+    bullets: [
+      'Built a low-latency multimodal detection pipeline.',
+      'Made event detection 65% more reliable.',
+    ],
   },
   {
-    org: 'University Clermont Auvergne, EnCoV group',
+    org: 'Université Clermont Auvergne',
+    team: "Master's thesis",
     role: "Master's thesis student",
     start: 'Summer 2024', end: 'Winter 2024', place: 'Clermont-Ferrand, France',
-    summary: 'Automatic body motion analysis for assisting sleep apnea detection, with Dr. Adrien Bartoli.',
-    bullets: ['Pose estimation and statistical analysis of joint movement and breathing patterns, non-invasive.'],
+    summary: 'Reading sleep apnea from body motion, with Dr. Adrien Bartoli.',
+    bullets: [
+      'Pose estimation plus statistical analysis of joint movement and breathing patterns, fully non-invasive.',
+    ],
   },
   {
     org: 'VetGuardian',
+    team: 'Machine Learning Engineer',
     role: 'Machine Learning Engineer',
     start: 'Aug 2023', end: 'Feb 2025', place: 'Ohio, USA (remote)',
     summary: 'Led the computer-vision algorithms team.',
     bullets: [
-      'Motion detection combining adaptive optical flow with frame differencing.',
-      'Occlusion-robust object detection research (YOLO, Detectron, R-CNN family).',
+      'Motion detection that combines adaptive optical flow with frame differencing.',
+      'Object detection that holds up under occlusion (YOLO, Detectron, the R-CNN family).',
     ],
   },
   {
-    org: 'IIT Bombay, Vision and Image Processing group',
+    org: 'IIT Bombay',
+    team: 'Vision and Image Processing group',
     role: 'Online Research Intern',
-    start: 'Fall 2023', end: 'Fall 2023', place: 'Remote',
-    summary: 'With Dr. Biplab Banerjee: open-domain generalization with CLIP.',
-    bullets: ['Prompt learning with diffusion-generated proxy images for unknown classes; accepted at CVPR 2024 (ODG-CLIP).'],
+    start: 'Spring 2023', end: 'Fall 2023', place: 'Remote',
+    summary: 'Teaching vision-language models to recognise what they have never seen, with Dr. Biplab Banerjee.',
+    bullets: [
+      'ODG-CLIP: diffusion-generated stand-ins for unknown classes help CLIP generalise to open domains (CVPR 2024).',
+      'GraphVL: CLIP plus a graph neural network finds new classes in fine-grained remote-sensing data (ICVGIP 2024).',
+    ],
   },
   {
-    org: 'Carnegie Mellon University, Xu Lab',
+    org: 'Carnegie Mellon University',
+    team: 'Xu Lab',
     role: 'Summer Research Intern',
     start: 'Summer 2023', end: 'Summer 2023', place: 'Pittsburgh, USA',
-    summary: 'With Dr. Min Xu: generalized class discovery for 3D cryo-ET.',
-    bullets: ['A 2D transformer inflated to 3D, with a decoupled prototypical network and a GCN; co-first-author paper in Briefings in Bioinformatics.'],
-  },
-  {
-    org: 'IIT Bombay, Vision and Image Processing group',
-    role: 'Online Research Intern',
-    start: 'Spring 2023', end: 'Spring 2023', place: 'Remote',
-    summary: 'With Dr. Biplab Banerjee: cross-domain generalized class discovery on fine-grained remote-sensing data.',
-    bullets: ['CLIP plus a graph neural network; accepted at ICVGIP 2024 (GraphVL).'],
+    summary: 'Discovering new molecular structures in 3D cryo-ET, with Dr. Min Xu.',
+    bullets: [
+      'Inflated a 2D transformer to 3D and paired it with a prototype network and a GCN; co-first-author paper in Briefings in Bioinformatics.',
+    ],
   },
 ];
 
