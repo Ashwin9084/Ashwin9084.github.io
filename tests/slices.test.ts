@@ -70,9 +70,9 @@ describe('shapeLayout / choreo', () => {
 });
 
 describe('timeline', () => {
-  it('cycle is 47 s in the order cheetah -> ... -> tiles', () => {
-    expect(CYCLE).toBe(47);
-    expect(ORDER).toEqual(IDS);
+  it('cycle is 32 s in the order cheetah -> ... -> slices', () => {
+    expect(CYCLE).toBe(32);
+    expect(ORDER).toEqual(['cheetah', 'docking', 'probe', 'slices']);
   });
   it('holds on cheetah at t=0', () => {
     const t = timeline(0);
@@ -87,7 +87,7 @@ describe('timeline', () => {
     expect(Math.abs(t.progress - 0.5)).toBeLessThanOrEqual(0.15);
   });
   it('progress is eased and stays in [0, 1]', () => {
-    for (let s = 0; s < 47; s += 0.1) {
+    for (let s = 0; s < 32; s += 0.1) {
       const p = timeline(s).progress;
       expect(p).toBeGreaterThanOrEqual(0);
       expect(p).toBeLessThanOrEqual(1);
@@ -104,18 +104,18 @@ describe('timeline', () => {
     expect(timeline(4 + 3.5 + 6.1).holding).toBe(false);
   });
   it('returns to cheetah after one cycle', () => {
-    const t = timeline(47);
+    const t = timeline(32);
     expect(t.holding).toBe(true);
     expect(t.from).toBe('cheetah');
-    expect(timeline(47 * 3 + 1.2)).toEqual(timeline(1.2));
+    expect(timeline(32 * 3 + 1.2)).toEqual(timeline(1.2));
   });
-  it('last morph goes tiles -> cheetah', () => {
-    const t = timeline(47 - 1);
-    expect(t.from).toBe('tiles');
+  it('last morph goes slices -> cheetah', () => {
+    const t = timeline(32 - 1);
+    expect(t.from).toBe('slices');
     expect(t.to).toBe('cheetah');
   });
   it('holdStart lands on a hold of that shape, and phase.h runs 0..1 over the hold', () => {
-    for (const id of IDS) {
+    for (const id of ORDER) {
       const t = timeline(holdStart(id) + 0.01);
       expect(t.holding).toBe(true);
       expect(t.from).toBe(id);

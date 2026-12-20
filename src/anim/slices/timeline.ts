@@ -3,7 +3,7 @@
 
 export type ShapeId = 'slices' | 'docking' | 'probe' | 'surgery' | 'tiles' | 'cheetah';
 
-export const ORDER: readonly ShapeId[] = ['cheetah', 'docking', 'probe', 'surgery', 'slices', 'tiles'];
+export const ORDER: readonly ShapeId[] = ['cheetah', 'docking', 'probe', 'slices'];
 
 export const SHAPE_TO_PROJECT: Record<ShapeId, string> = {
   slices: '/projects/freehand',
@@ -25,7 +25,7 @@ export const CAPTIONS: Record<ShapeId, string> = {
 
 export const MORPH = 3.5;
 export const holdOf = (id: ShapeId): number => (id === 'docking' ? 6 : 4);
-export const CYCLE = ORDER.reduce((s, id) => s + holdOf(id) + MORPH, 0); // 47
+export const CYCLE = ORDER.reduce((s, id) => s + holdOf(id) + MORPH, 0); // 32
 
 export const easeInOutCubic = (x: number): number =>
   x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;

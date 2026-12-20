@@ -34,17 +34,17 @@ describe('hero caption + dots', () => {
     const { root, cap, jumps, dot } = setup();
     root.dispatchEvent(new CustomEvent('hero:shape', { detail: { id: 'slices', holding: true } }));
     expect('live' in root.dataset).toBe(true);
-    dot('surgery').click();
-    expect(jumps).toEqual(['surgery']);
-    expect(cap.getAttribute('href')).toBe('/projects/surgtrack');
-    expect(cap.textContent).toContain(CAPTIONS.surgery);
-    expect(dot('surgery').getAttribute('aria-pressed')).toBe('true');
+    dot('probe').click();
+    expect(jumps).toEqual(['probe']);
+    expect(cap.getAttribute('href')).toBe('/projects/simulator');
+    expect(cap.textContent).toContain(CAPTIONS.probe);
+    expect(dot('probe').getAttribute('aria-pressed')).toBe('true');
   });
 
   it('hero:offline clears live and restores the poster caption', () => {
     const { root, cap, jumps, dot } = setup();
-    root.dispatchEvent(new CustomEvent('hero:shape', { detail: { id: 'tiles', holding: true } }));
-    expect(cap.getAttribute('href')).toBe('/projects/prism');
+    root.dispatchEvent(new CustomEvent('hero:shape', { detail: { id: 'slices', holding: true } }));
+    expect(cap.getAttribute('href')).toBe('/projects/freehand');
     root.dispatchEvent(new CustomEvent('hero:offline'));
     expect('live' in root.dataset).toBe(false);
     expect(cap.getAttribute('href')).toBe('/lab');
