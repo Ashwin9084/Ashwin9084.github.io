@@ -4,7 +4,7 @@ export const projects: Project[] = [
   {
     slug: 'simulator',
     title: 'Ultrasound scanning simulator',
-    hook: 'A 3D-printed probe, two webcams and a CPR torso become a live ultrasound trainer.',
+    hook: 'A real-time ultrasound simulator with millimetre-level probe tracking, for training sonographers and teaching machine-learning agents to find the best views.',
     summary:
       "Learning ultrasound takes many hours of scanning, but machines, patients and supervisors are scarce and high-fidelity simulators are expensive. This simulator turns a 3D-printed mock probe and a CPR training torso into a live ultrasound trainer, with a public live demo. The paper is under review.",
     how: [
@@ -33,7 +33,7 @@ export const projects: Project[] = [
   {
     slug: 'docking',
     title: 'Spacecraft docking with RL',
-    hook: 'Teaching a spacecraft to dock with a tumbling target, safely, and testing it against textbook controllers.',
+    hook: 'Reinforcement learning that docks a spacecraft with a tumbling target, safely, benchmarked against classical controllers.',
     summary:
       'One project in four chapters: build the orbital physics, dock with classical controllers, learn control with reinforcement learning, then add safety rules and a tumbling target in full 6-DoF. Each chapter ends on an open problem that the next one picks up. The constrained-RL step uses SCoCaT, a method from another lab (credited in the repository).',
     how: [
@@ -97,7 +97,7 @@ export const projects: Project[] = [
   {
     slug: 'surgtrack',
     title: 'SurgTrack',
-    hook: 'Outline the surgical field once; SurgTrack follows it through hours of head-camera footage.',
+    hook: 'Point-wise tracking that runs 2× faster than real time across long, noisy egocentric surgical videos.',
     summary:
       'When a surgeon wears a head camera, the field keeps leaving the frame: they look away, a hand covers the wound, the light changes. SurgTrack pairs a point tracker with a small classifier that learns what this particular field looks like, so tracking recovers whenever it drifts or loses the field. The output is a box around the field for every frame, turning long recordings into datasets a person can check and correct. It ships as a local Gradio app in Docker: one double-click start, it runs on hospital machines, and nothing leaves the computer.',
     how: [
@@ -129,7 +129,7 @@ export const projects: Project[] = [
   {
     slug: 'freehand',
     title: 'freehand',
-    hook: 'Turning an ordinary 2D ultrasound sweep into a 3D volume, without any tracking hardware.',
+    hook: '3D ultrasound volumes from ordinary 2D sweeps, with no tracking hardware.',
     summary:
       "Sweeping a normal 2D probe over the body can build a 3D picture, but only if the probe's path is known. Trackerless methods estimate the path from the images, and small errors add up until the reconstruction drifts. freehand reduces that drift by combining several motion estimates that make different mistakes. Status: under review at IPMI 2027.",
     how: ['Several independent motion estimates, including from the sweep played backwards, are fused by a pose graph into one trajectory.'],
@@ -147,7 +147,7 @@ export const projects: Project[] = [
   {
     slug: 'prism',
     title: 'PRISM',
-    hook: 'Slide-level cancer classifiers that keep working when the test images come at a different resolution.',
+    hook: 'Cancer classification on whole-slide images that keeps working across hospitals and resolutions.',
     summary:
       "Models that classify whole-slide images of renal cell carcinoma collapse when a hospital's slides arrive at another resolution, and they are over-confident on tissue types they never saw. PRISM is a training recipe that fixes both, trained on TCGA only, with no target data and no extra inference cost. Status: in preparation.",
     how: ['A training recipe: it changes how training bags are built and which losses are used, not the model.'],
@@ -167,7 +167,7 @@ export const projects: Project[] = [
   {
     slug: 'odgclip',
     title: 'ODG-CLIP (CVPR 2024)',
-    hook: 'Teaching CLIP to say "I don\'t know this class" in new domains, using images made by a diffusion model.',
+    hook: 'Open-world recognition: vision-language models that handle classes and domains they have never seen.',
     summary:
       'Open domain generalization asks a model to handle new visual domains and classes it has never seen. ODG-CLIP trains a dedicated "unknown" prompt on stable-diffusion proxy images of open classes, plus style-aware prompts per domain. Ashwin is the 4th author; the first author is Mainak Singha.',
     how: [
@@ -190,7 +190,7 @@ export const projects: Project[] = [
   {
     slug: 'discovery',
     title: 'Discovering new classes',
-    hook: 'Sorting a pile of unlabelled samples into known classes and new ones nobody named yet, from images to 3D cryo-ET volumes.',
+    hook: 'Discovering novel classes nobody has labelled yet, from fine-grained images to 3D cryo-ET volumes.',
     summary:
       'Two published papers on generalized class discovery. In Briefings in Bioinformatics (2025, co-first author) it is taken to 3D: finding new kinds of molecular structure in cryo-electron tomograms with only some classes labelled. In GraphVL (ICVGIP 2024, 2nd author) CLIP text features and a graph network sort unlabelled images into known and new classes.',
     how: [
