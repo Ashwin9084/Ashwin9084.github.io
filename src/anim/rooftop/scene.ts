@@ -211,7 +211,8 @@ export interface RoofState {
   cloudX: number; cloudY: number; // occluding cloud offset
   // ambient (continuous in t)
   wind: number; // 0..1 gust strength at the figure, for the curtain
-  skew: Float64Array; // per tree, deg
+  skew: Float64Array; // per tree: lean from the trunk base, deg
+  rock: Float64Array; // per tree: canopy rocking about the crown centre, deg
   sway: Float64Array; // per meadow clump, deg
   drift: Float64Array; // per drifting cloud x
   leaves: Float64Array; // per leaf: x, y, rot, alpha
@@ -227,7 +228,7 @@ export function createState(): RoofState {
     phase: 'idle', craftX: 0, craftY: 0, craftA: 0, craftRot: 0, trail: 0, trailA: 0,
     brX: 0, brY: 0, brS: 1, brA: 0, brDashed: false, pulseR: 0, pulseA: 0,
     dish: A_START, beamLen: 0, beamA: 0, gaze: 195, cloudX: 0, cloudY: 0,
-    wind: 0, skew: new Float64Array(N_TREES), sway: new Float64Array(N_CLUMPS), drift: new Float64Array(DRIFT.length),
+    wind: 0, skew: new Float64Array(N_TREES), rock: new Float64Array(N_TREES), sway: new Float64Array(N_CLUMPS), drift: new Float64Array(DRIFT.length),
     leaves: new Float64Array(MAX_LEAVES * 4), birds: new Float64Array(N_BIRDS * 4),
     stars: new Float64Array(MAX_STARS), legA: 0, legB: 0, curtain: 0, flicker: 1,
   };
@@ -237,8 +238,9 @@ export function createState(): RoofState {
 export const windAt = (x: number, t: number) =>
   0.55 + 0.28 * Math.sin(TAU * (t / 11 - x / 760)) + 0.17 * Math.sin(TAU * (t / 4.7 - x / 410) + 1.3);
 
-const STEM_AMP = [5, 8, 11]; // stem lean in deg, far -> near
-const TREE_AMP = 2.2;
+const STEM_AMP = [6, 9, 12]; // stem lean in deg, far -> near
+const TREE_AMP = 8;
+const TREE_LAG = 0.8; // s: trees answer the gust a little after the meadow
 
 export function stateAt(time: number, s: RoofState): RoofState {
   const tc = wrap(time);
@@ -293,7 +295,9 @@ export function stateAt(time: number, s: RoofState): RoofState {
   for (let i = 0; i < N_TREES; i++) {
     const tr = TREES[i];
     const flutter = 0.12 * Math.sin(TAU * time / (1.9 + (tr.seed % 7) * 0.13) + tr.seed);
-    s.skew[i] = -(TREE_AMP * (windAt(tr.x, time) + flutter));
+    const g = windAt(tr.x, time - TREE_LAG);
+    s.skew[i] = -TREE_AMP * (g - 0.3 + flutter);
+    s.rock[i] = (1 + 2.4 * g) * Math.sin(TAU * time / 3.3 - tr.x / 300 + tr.seed);
   }
   for (let i = 0; i < N_CLUMPS; i++) {
     const c = CLUMPS[i];

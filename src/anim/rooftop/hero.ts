@@ -129,7 +129,7 @@ function treeMarkup(): string {
   TREES.forEach((tr, i) => {
     const { trunk, crown } = treePaths(tr);
     s += `<g data-tree="${i}" transform="translate(${tr.x} ${tr.y})" data-s="treeS" stroke-width=".9">`;
-    s += `<path stroke-width="1.2" d="${trunk}"/><path data-f="leafy" fill-opacity=".28" d="${crown}"/></g>`;
+    s += `<path stroke-width="1.2" d="${trunk}"/><path data-crown="${i}" data-f="leafy" fill-opacity=".28" d="${crown}"/></g>`;
   });
   return s;
 }
@@ -314,16 +314,16 @@ function platformAndFigure(): string {
   const arc = (a: number) => `${f1(1 + 5.8 * Math.cos((a * Math.PI) / 180))} ${f1(-31 + 5.8 * Math.sin((a * Math.PI) / 180))}`;
   s += `<path data-r="hair" data-s="line" stroke-width="2.4" d="M${arc(258)}A5.6 5.6 0 0 1 ${arc(400)}"/>`;
   // ukulele resting across the lap, neck up and forward
-  s += `<g transform="translate(-0.5 -4) rotate(-158) scale(.78)">`;
+  s += `<g transform="translate(4.5 -4.5) rotate(-138) scale(.78)">`;
   s += `<path data-s="line" stroke-width="2.6" d="M17 0H33"/><path data-s="wood" stroke-width="1.2" d="M17 0H33"/>`;
   s += `<rect data-f="wood" data-s="line" stroke-width="1" x="32" y="-2.2" width="6.5" height="4.4" rx="1.2"/>`;
   s += `<circle data-f="wood" data-s="line" stroke-width="1.1" cx="14" cy="0" r="4.4"/>`;
   s += `<circle data-f="wood" data-s="line" stroke-width="1.1" cx="6" cy="0" r="5.8"/>`;
   s += `<path data-s="line" stroke-width="1" d="M10.5 -4.3Q11.6 0 10.5 4.3"/><circle data-s="line" stroke-width=".9" cx="8.4" cy="0" r="1.6"/>`;
   s += `<path data-s="line" stroke-width=".4" stroke-opacity=".7" d="M3 -1H35M3 1H35"/></g>`;
-  // arms: far one strums the body, near one rests on the neck
-  s += tube('', 'hoodie', 'M4.4 -20Q7.6 -12 6.4 -8.4L1.4 -4.6');
-  s += tube('', 'hoodie', 'M-0.6 -20.4Q-4.8 -15.6 -6.4 -12.4L-12.2 -8.8');
+  // arms: far one strums over the sound hole, near one frets the neck
+  s += tube('', 'hoodie', 'M4.4 -20Q8.6 -13 6.6 -9.6L0 -9.4');
+  s += tube('', 'hoodie', 'M-0.6 -20.4Q-5.6 -13.6 -6.8 -12.8L-9.4 -17.6');
   s += `</g>`;
   // dish (local frame: opens towards +x)
   s += `<g data-r="dish"><path data-f="roof" data-s="line" stroke-width="1.5" d="M3 -14Q-11 0 3 14Z"/>`;
@@ -441,6 +441,7 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
     const blooms = Array.from(root.querySelectorAll('[data-bloom]'));
     const bloomIdx = blooms.map((e) => Number(e.getAttribute('data-bloom')));
     const trees = Array.from(root.querySelectorAll('[data-tree]'));
+    const crowns = trees.map((t) => t.querySelector('[data-crown]')!);
     const treeIdx = trees.map((e) => Number(e.getAttribute('data-tree')));
     const drifts = Array.from(root.querySelectorAll('[data-drift]'));
     const leaves = Array.from(root.querySelectorAll('[data-leaf]'));
@@ -506,6 +507,7 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
       for (let i = 0; i < trees.length; i++) {
         const tr = TREES[treeIdx[i]];
         set(trees[i], 'transform', `translate(${tr.x} ${tr.y}) skewX(${f2(s.skew[treeIdx[i]])})`);
+        set(crowns[i], 'transform', `rotate(${f2(s.rock[treeIdx[i]])} 0 ${f1(-0.68 * tr.h)})`);
       }
       for (let i = 0; i < clumps.length; i++) {
         const c = CLUMPS[clumpIdx[i]];
