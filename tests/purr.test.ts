@@ -5,7 +5,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { PURR_SECONDS, playPurr, resetPurrForTests } from '../src/anim/rooftop/purr';
 import { BUBBLE_MS, PURR_EVENT, initCatPurr } from '../src/scripts/cat-purr';
 import { PURR_EVENT as HERO_PURR_EVENT, mountWith } from '../src/anim/rooftop/hero';
-import { N_CAT_FRAMES, catFrames } from '../src/anim/rooftop/cat';
 
 function fakeAudio() {
   const made: string[] = [];
@@ -94,22 +93,17 @@ describe('petting the cat', () => {
     document.removeEventListener(PURR_EVENT, heard);
   });
 
-  it('the live hero switches the cat to its purr frame and back', () => {
+  it('the live hero switches the cat to purring (happy eyes) and back', () => {
     expect(HERO_PURR_EVENT).toBe(PURR_EVENT);
     document.body.innerHTML = '<div id="h"></div>';
     const host = document.getElementById('h')!;
     const h = mountWith(host, { theme: 'light', reducedMotion: true, meadow: 'svg', detail: 'lite' });
-    const paths = Array.from(host.querySelectorAll('[data-cp]'));
-    const roles = paths.map((p) => Number(p.getAttribute('data-cp')));
-    const purr = catFrames()[N_CAT_FRAMES];
-    const idle = paths.map((p) => p.getAttribute('d'));
+    const happy = host.querySelector('[data-r="catHappy"]')!;
+    expect(happy.getAttribute('display')).toBe('none');
     document.dispatchEvent(new CustomEvent(PURR_EVENT, { detail: { ms: BUBBLE_MS } }));
-    const during = paths.map((p) => p.getAttribute('d'));
-    expect(during).not.toEqual(idle);
-    const purrB = catFrames()[N_CAT_FRAMES + 1];
-    expect(paths.every((p, i) => [purr[roles[i]], purrB[roles[i]]].includes(p.getAttribute('d')!))).toBe(true);
+    expect(happy.getAttribute('display')).toBe('inline');
     vi.advanceTimersByTime(BUBBLE_MS + 50);
-    expect(paths.map((p) => p.getAttribute('d'))).toEqual(idle);
+    expect(happy.getAttribute('display')).toBe('none');
     h.dispose();
     document.dispatchEvent(new CustomEvent(PURR_EVENT)); // no listener left behind
   });

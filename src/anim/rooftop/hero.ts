@@ -9,7 +9,7 @@ import {
 } from './scene.ts';
 import { rng } from '../icons/kit.ts';
 import { BANDS, buildMeadow, canvasPen, drawMeadow, svgPen, type MeadowStyle, type Pen } from './meadow.ts';
-import { CAT_COLORS, CAT_ROLES, N_CAT_FRAMES, catFrameIndex, catFrames, catPose, catPoseOf, type CatPose } from './cat.ts';
+import { CAT_PALETTE, catMarkup, catPose, catPoseOf, catRig } from './cat.ts';
 
 /** Fired on document when someone pets the cat (see src/scripts/cat-purr.ts). */
 export const PURR_EVENT = 'hero:purr';
@@ -41,6 +41,7 @@ export function mix(a: string, b: string, k: number): string {
  */
 export const PALETTE: Record<Theme, Record<string, string>> = {
   light: {
+    ...CAT_PALETTE.light,
     accent: BASE.light.accent, bg: BASE.light.bg,
     skyTop: '#2a5db0', skyMid: '#4f86cf', skyPale: '#a6c4e8', skyLow: '#f6d0ad', skyHorizon: '#fbe0bd',
     sun: '#fff3c9', sunGlow: '#ffc773', moon: '#fff3c9', moonGlow: '#ffc773', star: '#ffffff', milky: '#ffffff',
@@ -55,6 +56,7 @@ export const PALETTE: Record<Theme, Record<string, string>> = {
     halo: '#ffffff', beam: '#ffffff', trail: '#ffffff', bird: '#3a3552', leaf: '#6aa84f', helipad: '#f6e9d8', firefly: '#fff6b0',
   },
   dark: {
+    ...CAT_PALETTE.dark,
     accent: BASE.dark.accent, bg: BASE.dark.bg,
     skyTop: '#100b35', skyMid: '#22195a', skyPale: '#3b2873', skyLow: '#5a3a82', skyHorizon: '#8a4d87',
     sun: '#f7f2d8', sunGlow: '#b9b0ff', moon: '#f7f2d8', moonGlow: '#b9b0ff', star: '#fff8e8', milky: '#d2c4ff',
@@ -210,10 +212,8 @@ function platformAndCat(): string {
   s += `<path data-s="rail" stroke-width="1.2" d="M520 194V176M520 176H590M588 194V176"/>`;
   s += `<path data-f="roof" data-s="line" stroke-width="1" d="M514 194H590V200H514Z"/>`;
   s += `<path data-s="line" stroke-width="1" stroke-opacity=".7" d="M526 200L590 232M560 200L590 216"/>`;
-  // the pixel cat sits on the ledge, facing the sky (one path per palette colour)
-  s += `<g data-r="cat" transform="translate(${CAT.x} ${CAT.y}) scale(${CAT.px})" shape-rendering="crispEdges">`;
-  CAT_ROLES.forEach((r, i) => { if (i) s += `<path data-cp="${i}" fill="${CAT_COLORS[r]}"/>`; });
-  s += `</g>`;
+  // the cat sits on the ledge, facing the sky (vector, cel-shaded; see ./cat.ts)
+  s += `<g data-r="cat" transform="translate(${CAT.x} ${CAT.y}) scale(${CAT.k})">${catMarkup()}</g>`;
   // dish (local frame: opens towards +x)
   s += `<g data-r="dish"><path data-f="dish" data-s="dishS" stroke-width="1.3" d="M3 -14Q-11 0 3 14Z"/>`;
   s += `<path data-s="dishS" stroke-width=".9" d="M3 -14L14 0L3 14M-4 0H14"/><circle data-f="accent" cx="14.5" cy="0" r="1.7"/><circle data-f="dishS" r="1.8"/></g>`;
@@ -389,11 +389,8 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
       pulse: el('pulse'), dish: el('dish'), 
       curtain: el('curtain'), stars: el('stars'), meadowSvg: el('meadowSvg'),
     };
-    const catPaths = Array.from(root.querySelectorAll('[data-cp]'));
-    const catRole = catPaths.map((e) => Number(e.getAttribute('data-cp')));
-    const frames = catFrames();
-    const pose: CatPose = catPoseOf(0);
-    let frameNow = -1;
+    const cat = catRig(root);
+    const pose = catPoseOf();
     const trees = Array.from(root.querySelectorAll('[data-tree]'));
     const crowns = trees.map((t) => t.querySelector('[data-crown]')!);
     const treeIdx = trees.map((e) => Number(e.getAttribute('data-tree')));
@@ -515,13 +512,7 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
           set(birds[i], 'opacity', f2(s.birds[o + 3]));
         }
       }
-      const fi = wall() < purrUntil
-        ? N_CAT_FRAMES + (Math.floor(wall() / 380) % 2) // purring: squint, tail tip flicking
-        : catFrameIndex(catPose(clock, s.look, s.bat === 1, pose));
-      if (fi !== frameNow) {
-        frameNow = fi;
-        for (let i = 0; i < catPaths.length; i++) set(catPaths[i], 'd', frames[fi][catRole[i]]);
-      }
+      cat.set(catPose(clock, s.look, s.bat === 1, pose), wall() < purrUntil);
       const c = s.curtain;
       set(E.curtain, 'd',
         `M${win.x + 1} ${win.y + 1}H${win.x + 7}Q${f1(win.x + 7 + 2.5 * c)} ${win.y + 7} ${f1(win.x + 6 + 4 * c)} ${win.y + 13}H${win.x + 1}Z`);
@@ -546,6 +537,7 @@ export function mountWith(host: HTMLElement, opts: MountOpts): AnimHandle {
       for (const e of stopEls) e.setAttribute('stop-color', pal[e.getAttribute('data-sc')!]);
       for (const e of dayEls) e.setAttribute('display', th === 'dark' ? 'none' : 'inline');
       for (const e of nightEls) e.setAttribute('display', th === 'dark' ? 'inline' : 'none');
+      cat.night(th === 'dark');
       apply(stateAt(clock, st)); // night-only / day-only parts are only updated while shown
       if (mode === 'canvas') drawCanvas(clock); else drawSvgMeadow(clock);
     };

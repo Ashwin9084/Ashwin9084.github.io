@@ -70,7 +70,7 @@ node scripts/make-surgtrack-posters.ts       # SurgTrack stick-figure icon
 node scripts/make-rooftop-posters.ts         # home hero (night shift on the roof)
 node scripts/make-slices-posters.ts          # Slices header on the Projects page
 node scripts/render-rooftop-frames.ts --out=<dir> 9.6 14.2   # PNG frames of the home hero at given times, to review
-node scripts/render-sprites.ts cat <out.png> [scale]  # the pixel cat's frames, to review
+node scripts/render-cat.ts <out.png>                    # the vector cat in several poses, both themes
 node scripts/make-favicon.ts                 # tab icon (public/favicon.svg) from the rooftop cat
 ```
 
@@ -80,7 +80,7 @@ node scripts/make-favicon.ts                 # tab icon (public/favicon.svg) fro
 
 The home hero is SVG (`src/anim/rooftop/`) with its meadow strip drawn on a canvas layer on top
 (`meadow.ts`; the posters use the same geometry as SVG paths). The tabby cat on the ledge is
-pixel data in `src/anim/rooftop/cat.ts` (drawn with `src/anim/pixel/grid.ts`). Clicking the cat
+an anime-style vector drawing in `src/anim/rooftop/cat.ts`, animated by transforms. Clicking the cat
 (`src/scripts/cat-purr.ts`) shows a "purrr~" bubble and plays a synthesised purr
 (`src/anim/rooftop/purr.ts`, Web Audio, created only on that click). Posters may be up to 100 KB.
 The site opens in light mode; the toggle choice is kept in `localStorage.theme`.
