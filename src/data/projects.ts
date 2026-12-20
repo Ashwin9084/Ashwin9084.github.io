@@ -135,8 +135,8 @@ export const projects: Project[] = [
   {
     slug: 'prism',
     title: 'PRISM',
-    hook: 'Cancer classification on whole-slide images that keeps working across hospitals.',
-    summary: 'Domain generalisation for cancer classification on renal cell carcinoma whole-slide images, so state-of-the-art models keep working when slides come from a different hospital.',
+    hook: 'Cancer classification on whole-slide images that keeps working across hospitals, with multiple-instance learning.',
+    summary: 'Domain generalisation for cancer classification on renal cell carcinoma whole-slide images, built on multiple-instance learning, so state-of-the-art models keep working when slides come from a different hospital.',
     why: "Slide classifiers learn one hospital's scanners, stains and resolutions, and quietly fail on another's. They also stay confident on tissue they have never seen. A model a pathologist can rely on has to hold up across hospitals.",
     enables: [
       'Cancer classifiers that transfer to new hospitals without any of their data.',
