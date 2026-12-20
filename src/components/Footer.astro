@@ -13,7 +13,6 @@ const others = [
       ? <a href={o.href} rel="me noopener">{o.label}</a>
       : <span class="pending">{o.label} <span class="todo">[[TODO: {o.label} URL]]</span></span>)}
   </div>
-  <span class="clock" id="clock" aria-live="off"></span>
 </footer>
 
 <style is:global>
@@ -27,13 +26,3 @@ const others = [
   .site-footer a:hover { color: var(--text); }
   .site-footer .clock { font-variant-numeric: tabular-nums; }
 </style>
-
-<script>
-  const el = document.getElementById('clock');
-  if (el) {
-    const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hour12: false });
-    const tick = () => (el.textContent = `Bangkok · ${fmt.format(new Date())}`);
-    tick();
-    setInterval(tick, 20000);
-  }
-</script>

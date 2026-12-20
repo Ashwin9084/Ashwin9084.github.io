@@ -25,12 +25,23 @@ const instaLive = /^https?:/.test(insta);
     <figcaption>Gold Medal, Best Undergraduate Researcher, IISER Thiruvananthapuram, 2025</figcaption>
   </figure>
   <div class="bio prose">
-    <p class="todo">[[TODO: bio in your words]]</p>
     <p>
-      I'm Ashwin Nair. I studied Data Science in the BS-MS dual degree at IISER Thiruvananthapuram ({edu.start}–{edu.end}),
-      where I received the Gold Medal for Best Undergraduate Researcher. My research has taken me through Carnegie Mellon University,
-      IIT Bombay, Harvard Medical School and the Visual Intelligence Lab at Khon Kaen University,
-      across medical imaging, computer vision and reinforcement learning. See the <a href={url('projects')}>projects</a> and <a href={url('papers')}>papers</a>.
+      Hi, I'm Ashwin Nair. I studied Data Science in the BS-MS dual degree program at IISER Thiruvananthapuram,
+      where I received the Gold Medal for Best Undergraduate Researcher.
+    </p>
+    <p>
+      My research is about tracking, not just in 2D but in 3D: following things through space, reconstructing the
+      world they move in, and building agents that learn to act in it.
+    </p>
+    <p>
+      That work has taken me through the <a href="https://xulabs.github.io/" rel="noopener">Xu Lab</a> at Carnegie Mellon University,
+      the <a href="https://biplab-banerjee.github.io/" rel="noopener">Vision and Image Processing group</a> at IIT Bombay,
+      the <a href="https://vi-lab-th.github.io/" rel="noopener">Visual Intelligence Lab</a> at Khon Kaen University,
+      and the <a href="https://research.bidmc.org/surgical-informatics/people/gabriel-brat" rel="noopener">Surgical Informatics Lab</a> at Harvard Medical School.
+    </p>
+    <p>
+      I'm excited to keep working on cool things. If you'd like to see some of them, have a look at my{' '}
+      <a href={url('projects')}>projects</a> and <a href={url('papers')}>papers</a>.
     </p>
     <p class="contact">
       Say hello: {site.emails.map((e, i) => <Fragment>{i > 0 && ' or '}<a href={`mailto:${e}`}>{e}</a></Fragment>)}
@@ -63,6 +74,11 @@ const instaLive = /^https?:/.test(insta);
   .cv-btn:hover { transform: none; }
   .intro { display: grid; gap: 22px; justify-items: center; }
   .bio { max-width: 34em; }
+  .bio p:first-child { margin-top: 0; }
+  @media (min-width: 720px) {
+    .intro { grid-template-columns: minmax(0, 300px) 1fr; gap: 36px; align-items: start; justify-items: stretch; }
+    .medal { width: 100%; position: sticky; top: 24px; }
+  }
   .insta { display: inline-flex; margin-left: 8px; vertical-align: middle; }
   .insta-chip { font-size: 13px; cursor: default; }
   .insta-chip:hover { transform: none; }

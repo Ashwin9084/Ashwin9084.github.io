@@ -10,12 +10,25 @@ import { iconAlt, isTodo, poster, url } from '../../data/display';
 import { Image } from 'astro:assets';
 import rigHead from '../../assets/photos/rig-head-end.jpg';
 import rigSide from '../../assets/photos/rig-side.jpg';
+import freehandForearm from '../../assets/figures/freehand-forearm.png';
+import cryoFig from '../../assets/figures/cryo-et-discovery.png';
+import graphvlFig from '../../assets/figures/graphvl-discovery.png';
+
+// Paper figures shown inside a section of a project page.
+const figs: Record<string, { why?: any[]; enables?: any[] }> = {
+  freehand: { why: [{ src: freehandForearm, alt: 'Left: a probe sweeps a forearm and the 2D frames are stacked into a 3D volume. Middle: a real forearm sweep resliced lengthwise; with tracker poses the bone surface is smooth, with image-only poses it drifts away from the true course. Right: a tracked setup needs a camera and cart, an image-only one needs no extra hardware.', cap: 'A real forearm sweep, reconstructed with a hardware tracker (top) and from the images alone (bottom): without a tracker, small pose errors add up and the bone drifts. From the freehand paper (under review).' }] },
+  discovery: { enables: [
+    { src: cryoFig, alt: 'Cryo-ET structures: DNAB helicase and apoferritin are known classes, T20S proteasome and hemagglutinin are novel; an arrow leads to a scatter plot where all four form separate clusters.', cap: 'Known structures (helicase, apoferritin) and never-seen ones (proteasome, hemagglutinin), clustered into four classes. Nair, Li et al., Briefings in Bioinformatics 2025 (CC BY-NC 4.0).' },
+    { src: graphvlFig, alt: 'Images of frogs, birds, trucks and planes: a plain visual encoder groups them by look and mixes classes, while CLIP plus a graph network groups them by meaning into clean clusters.', cap: 'GraphVL: clustering in a CLIP + graph semantic space instead of by raw appearance. Solanki, Nair et al., ICVGIP 2024 (CC BY 4.0).' },
+  ] },
+};
 
 export function getStaticPaths() {
   return projects.filter((p) => p.featured).map((p) => ({ params: { slug: p.slug }, props: { project: p } }));
 }
 
 const { project: p } = Astro.props as { project: Project };
+const f = figs[p.slug] ?? {};
 const ordered = projects.filter((x) => x.featured).sort((a, b) => a.order - b.order);
 const i = ordered.findIndex((x) => x.slug === p.slug);
 const prev = ordered[(i - 1 + ordered.length) % ordered.length];
@@ -53,12 +66,18 @@ const chapterTitle = (t: string) => t.replace(/^Chapter \d+:\s*/, '');
   <section class="section proj-sec" aria-labelledby="why-h">
     <h2 id="why-h">Why it <em>matters</em></h2>
     <div class="prose"><p>{p.why}</p></div>
+    {f.why?.map((x) => (
+      <figure class="paper-fig"><Image src={x.src} alt={x.alt} format="webp" widths={[640, 960, 1400]} sizes="(min-width: 760px) 700px, 100vw" loading="lazy" /><figcaption>{x.cap}</figcaption></figure>
+    ))}
   </section>
 
   {p.enables.length > 0 && (
     <section class="section proj-sec" aria-labelledby="en-h">
       <h2 id="en-h">What it makes <em>possible</em></h2>
       <ul class="enables">{p.enables.map((e) => <li>{e}</li>)}</ul>
+      {f.enables?.map((x) => (
+        <figure class="paper-fig"><Image src={x.src} alt={x.alt} format="webp" widths={[640, 960, 1400]} sizes="(min-width: 760px) 700px, 100vw" loading="lazy" /><figcaption>{x.cap}</figcaption></figure>
+      ))}
     </section>
   )}
 
@@ -146,6 +165,9 @@ const chapterTitle = (t: string) => t.replace(/^Chapter \d+:\s*/, '');
   }
   .rig figcaption { margin-top: 10px; font-size: 13px; color: var(--muted); text-align: center; }
   .proj-sec h2 { font-size: 24px; }
+  .paper-fig { margin: 22px 0 0; }
+  .paper-fig :global(img) { display: block; width: 100%; height: auto; border-radius: 16px; background: #fff; border: 1px solid var(--line); padding: 10px; box-sizing: border-box; }
+  .paper-fig figcaption { margin-top: 10px; font-size: 13px; color: var(--muted); line-height: 1.55; }
   .prose { font-size: 16px; }
   .how { margin: 0; padding: 0; list-style: none; counter-reset: how; display: grid; gap: 10px; }
   .how li { position: relative; padding-left: 34px; font-size: 15px; line-height: 1.6; }
