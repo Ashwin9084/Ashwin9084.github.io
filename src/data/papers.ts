@@ -74,7 +74,7 @@ export const papers: Paper[] = [
     note: 'Second author.',
   },
   {
-    title: 'freehand (project): 3D ultrasound from a free-hand sweep, no tracker',
+    title: 'Trackerless 3D ultrasound from a free-hand sweep',
     authors: [],
     venue: 'IPMI 2027 (under review)',
     project: 'freehand',

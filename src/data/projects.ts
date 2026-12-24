@@ -126,9 +126,9 @@ export const projects: Project[] = [
   },
   {
     slug: 'freehand',
-    title: 'freehand',
-    hook: '3D ultrasound reconstruction from ordinary 2D sweeps, with no tracking hardware.',
-    summary: '3D ultrasound reconstruction from ordinary 2D sweeps, with no tracking hardware. The motion of the probe is recovered from the images alone, from speckle and from how each frame changes into the next.',
+    title: 'Trackerless 3D ultrasound',
+    hook: '3D ultrasound reconstruction from ordinary 2D sweeps, with no tracking hardware. Our team is ranked first on the TUS-REC2025 challenge leaderboard.',
+    summary: '3D ultrasound reconstruction from ordinary 2D sweeps, with no tracking hardware. The motion of the probe is recovered from the images alone, from speckle and from how each frame changes into the next. Our team, VI-Lab from Khon Kaen University, is ranked first on the TUS-REC2025 challenge leaderboard for trackerless freehand ultrasound reconstruction.',
     why: 'A normal 2D probe can build a 3D picture of the body, but only if you know where the probe went. Trackers are expensive and awkward at the bedside. Without them, small errors add up until the reconstruction drifts.',
     enables: [
       '3D ultrasound with the probes clinics already have.',
@@ -138,7 +138,7 @@ export const projects: Project[] = [
     ],
     stack: ['PyTorch', 'Pose-graph optimisation', 'TUS-REC2024 forearm benchmark'],
     statuses: ['under-review'],
-    links: [],
+    links: [{ label: 'TUS-REC2025 leaderboard', href: 'https://github-pages.ucl.ac.uk/tus-rec-challenge/leaderboard.html' }],
     featured: true,
     order: 4,
     icon: 'freehand',

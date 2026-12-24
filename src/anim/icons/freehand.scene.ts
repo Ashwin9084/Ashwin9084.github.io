@@ -1,4 +1,4 @@
-// freehand icon: fan-shaped 2D ultrasound frames sweep along a path and stack into
+// Trackerless 3D ultrasound icon: fan-shaped 2D ultrasound frames sweep along a path and stack into
 // a 3D volume. The estimated path drifts; a second, reversed pass (dotted) runs
 // back and disagrees the other way; the two are combined, the path is pulled
 // straight and the volume holds and breathes. (No method internals: under review.)

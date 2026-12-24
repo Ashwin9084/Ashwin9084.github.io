@@ -15,7 +15,7 @@ export const SHAPE_TO_PROJECT: Record<ShapeId, string> = {
 };
 
 export const CAPTIONS: Record<ShapeId, string> = {
-  slices: 'freehand · 3D ultrasound from a freehand sweep',
+  slices: 'Trackerless 3D ultrasound from a freehand sweep',
   docking: 'Orbital inspection and docking',
   probe: 'Ultrasound simulation',
   surgery: 'SurgTrack · tracking the surgical field',

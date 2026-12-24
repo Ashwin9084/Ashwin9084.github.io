@@ -47,10 +47,10 @@ describe('projects', () => {
       for (const t of text) expect(figure.test(t), t).toBe(false);
     });
   });
-  it('freehand and PRISM show no method internals while under review', () => {
+  it('Trackerless 3D ultrasound and PRISM show no method internals while under review', () => {
     for (const s of ['freehand', 'prism']) expect(bySlug(s).how).toEqual([]);
   });
-  it('freehand and PRISM have no github link and correct status', () => {
+  it('Trackerless 3D ultrasound and PRISM have no github link and correct status', () => {
     for (const s of ['freehand', 'prism']) expect(bySlug(s).links.some((l) => l.href.includes('github.com'))).toBe(false);
     expect(bySlug('freehand').statuses).toContain('under-review');
     expect(bySlug('prism').statuses).toContain('in-preparation');
@@ -94,7 +94,7 @@ describe('safety', () => {
 describe('papers and lab', () => {
   it('has three published and two pending papers', () => {
     expect(papers.filter((p) => p.status === 'published').length).toBe(3);
-    expect(papers.find((p) => p.title.startsWith('freehand'))!.status).toBe('under-review');
+    expect(papers.find((p) => p.title.startsWith('Trackerless 3D ultrasound'))!.status).toBe('under-review');
     expect(papers.find((p) => p.title.startsWith('PRISM'))!.status).toBe('in-preparation');
     papers.filter((p) => p.status !== 'published').forEach((p) => expect(p.links).toEqual([]));
   });
