@@ -79,15 +79,17 @@ export const projects: Project[] = [
         title: 'Chapter 3: Full 6-DoF with a tumbling target',
         body: 'A chaser with thrusters and reaction wheels docks with a much larger target that may tumble, simulated in MuJoCo. Learned policies with safety constraints (CaT, SCoCaT) take on a glide-slope tracker and LQR on unseen starts and stress tests, and here the classical controllers prove the sturdier under noise. It is an honest map of where each approach wins.',
         link: { label: 'Code', href: 'https://github.com/Ashwin9084/6-DoF-Orbital-Docking' },
-        clips: [{ src: 'media/docking/ch3.mp4', alt: 'Three chasers rendered in MuJoCo approach a tumbling target with gold walls and blue solar panels, flown by PPO with SCoCaT, a glide-slope tracker and LQR' }],
+        clips: [
+          { src: 'media/docking/ch3.mp4', alt: 'Three chasers rendered in MuJoCo approach a tumbling target with gold walls and blue solar panels, flown by PPO with SCoCaT, a glide-slope tracker and LQR' },
+          { src: 'media/docking/ch3b.mp4', alt: 'Three chasers starting in front of, beside and behind the target each fly round it on a dotted path and dock' },
+        ],
       },
       {
         title: 'Chapter 4: Inspect, then dock',
         body: 'The chaser starts far from the target, anywhere around it, even directly behind. An inspector agent flies it round the target with the camera held on it until every part of the surface has been seen, then a docking agent takes over all six controls and docks. Getting there meant teaching the agents the safe way round the target, and stopping the inspector from just spinning like a lighthouse to catch points as they swept past.',
         link: { label: 'Code', href: 'https://github.com/Ashwin9084/Orbital-Inspection-and-Docking-RL' },
         clips: [
-          { src: 'media/docking/ch4a.mp4', alt: 'Three chasers starting in front of, beside and behind the target each fly round it on a dotted path and dock', cap: 'Stage 1, fly round the target and dock, starting in front, beside or behind it.' },
-          { src: 'media/docking/ch4.mp4', alt: 'Left, a chaser starting behind the target loops around it and comes in to dock inside the approach cone. Right, the target as the camera sees it, its surface points turning green once seen', cap: 'Stage 2, inspect every face with the camera, then hand over and dock.' },
+          { src: 'media/docking/ch4.mp4', alt: 'Left, a chaser starting behind the target loops around it and comes in to dock inside the approach cone. Right, the target as the camera sees it, its surface points turning green once seen' },
         ],
       },
     ],
