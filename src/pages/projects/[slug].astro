@@ -118,7 +118,7 @@ const chapterTitle = (t: string) => t.replace(/^Chapter \d+:\s*/, '');
                 {c.clips?.map((m) => (
                   <figure class="ch-clip">
                     <video class="ch-media" src={url(m.src)} autoplay muted loop playsinline preload="metadata" aria-label={m.alt} title={m.alt}></video>
-                    {m.cap && <figcaption>{m.cap}</figcaption>}
+                    {(m.cap || m.link) && <figcaption>{m.cap}{m.cap && m.link && ' '}{m.link && <a class="clip-src" href={m.link.href} rel="noopener">GIF from {m.link.label}</a>}</figcaption>}
                   </figure>
                 ))}
                 {c.link && <a class="mini-link" href={c.link.href} rel="noopener">{c.link.label} for chapter {n + 1}</a>}
@@ -197,6 +197,8 @@ const chapterTitle = (t: string) => t.replace(/^Chapter \d+:\s*/, '');
   .enables { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 15px; line-height: 1.6; }
   .ch-clip { margin: 4px 0 14px; }
   .ch-clip figcaption { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+  .clip-src { color: var(--muted); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 2px; white-space: nowrap; }
+  .clip-src:hover { color: var(--text); text-decoration-color: currentColor; }
   .ch-media { display: block; width: 100%; height: auto; margin: 0; border-radius: 14px; border: 1px solid var(--line); background: #fff; }
   @media (prefers-reduced-motion: reduce) { .ch-media { animation: none; } }
   .ch-results { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); margin-bottom: 12px; }

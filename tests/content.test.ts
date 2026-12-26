@@ -60,7 +60,8 @@ describe('projects', () => {
     expect(ch.length).toBe(4);
     for (const c of ch) { expect(c.link?.href).toMatch(/^https:\/\/github\.com\/Ashwin9084\//); expect(c.clips?.length).toBeGreaterThan(0); for (const m of c.clips!) expect(m.src).toMatch(/^media\/docking\/ch\d[a-z]?\.mp4$/); }
     expect(ch[2].clips!.length).toBe(2);
-    expect(ch[3].clips!.length).toBe(1);
+    expect(ch[3].clips!.length).toBe(2);
+    for (const c of ch) for (const m of c.clips!) expect(m.link?.href).toMatch(/^https:\/\/github\.com\/Ashwin9084\//);
   });
 });
 

@@ -50,7 +50,7 @@ export const projects: Project[] = [
       'The 6-DoF chaser, with thrusters and reaction wheels, flies in MuJoCo in the orbital frame, wrapped as Gymnasium environments.',
       'For inspection, a camera on the docking port marks surface points as seen, an inspector agent flies the chaser round the target, and a docking agent takes over once everything has been seen.',
     ],
-    stack: ['Python', 'MuJoCo (physics and rendering)', 'Gymnasium', 'PyTorch', 'Clohessy-Wiltshire dynamics', 'cvxpy + Clarabel (MPC)', 'NumPy / SciPy', 'Matplotlib', 'FFmpeg', 'uv'],
+    stack: ['Python', 'MuJoCo (physics and rendering)', 'Gymnasium', 'ROS 2 (Jazzy)', 'Gazebo (Harmonic)', 'PyTorch', 'Clohessy-Wiltshire dynamics', 'cvxpy + Clarabel (MPC)', 'NumPy / SciPy', 'Matplotlib', 'FFmpeg', 'uv'],
     credits: 'Uses SCoCaT (Arora et al.), a constrained-RL method from another lab, credited in the repository.',
     statuses: ['open-source'],
     links: [
@@ -58,6 +58,7 @@ export const projects: Project[] = [
       { label: 'Ch. 2 code', href: 'https://github.com/Ashwin9084/Orbital-Docking-RL' },
       { label: 'Ch. 3 code', href: 'https://github.com/Ashwin9084/6-DoF-Orbital-Docking' },
       { label: 'Ch. 4 code', href: 'https://github.com/Ashwin9084/Orbital-Inspection-and-Docking-RL' },
+      { label: 'ROS 2 code', href: 'https://github.com/Ashwin9084/ROS2-Orbital-Docking' },
     ],
     featured: true,
     order: 1,
@@ -67,21 +68,21 @@ export const projects: Project[] = [
         title: 'Chapter 1: Baseline, LQR vs constrained MPC',
         body: 'A chaser behind a target in orbit must dock at rest, inside a safe corridor, on minimal fuel. Builds Clohessy-Wiltshire relative dynamics, checks them against full two-body gravity, and shows a constrained MPC docking frugally, staying inside the approach cone and holding on when the thrusters misbehave.',
         link: { label: 'Code', href: 'https://github.com/Ashwin9084/Spacecraft-Docking-Control' },
-        clips: [{ src: 'media/docking/ch1.mp4', alt: 'Four chasers dock from the same start behind the target, three with differently tuned LQR controllers and one with constrained MPC, which curves in and stays inside the grey approach cone' }],
+        clips: [{ src: 'media/docking/ch1.mp4', alt: 'Four chasers dock from the same start behind the target, three with differently tuned LQR controllers and one with constrained MPC, which curves in and stays inside the grey approach cone', link: { label: 'Spacecraft-Docking-Control', href: 'https://github.com/Ashwin9084/Spacecraft-Docking-Control' } }],
       },
       {
         title: 'Chapter 2: Learned control, PPO and SAC from scratch',
         body: 'Can a learned policy dock as well as MPC? In this planar setting, yes, and it copes better with sensor noise. PPO and SAC written from scratch go head to head with LQR and MPC. When PPO learns to ignore the approach rules, the constraints become terminations (CaT), and the rules are kept without giving up docking.',
         link: { label: 'Code', href: 'https://github.com/Ashwin9084/Orbital-Docking-RL' },
-        clips: [{ src: 'media/docking/ch2.mp4', alt: 'From the same start, learned policies (PPO and SAC) and classical controllers (MPC and LQR) fly into the approach cone and dock' }],
+        clips: [{ src: 'media/docking/ch2.mp4', alt: 'From the same start, learned policies (PPO and SAC) and classical controllers (MPC and LQR) fly into the approach cone and dock', link: { label: 'Orbital-Docking-RL', href: 'https://github.com/Ashwin9084/Orbital-Docking-RL' } }],
       },
       {
         title: 'Chapter 3: Full 6-DoF with a tumbling target',
         body: 'A chaser with thrusters and reaction wheels docks with a much larger target that may tumble, simulated in MuJoCo. Learned policies with safety constraints (CaT, SCoCaT) take on a glide-slope tracker and LQR on unseen starts and stress tests, and here the classical controllers prove the sturdier under noise. It is an honest map of where each approach wins.',
         link: { label: 'Code', href: 'https://github.com/Ashwin9084/6-DoF-Orbital-Docking' },
         clips: [
-          { src: 'media/docking/ch3.mp4', alt: 'Three chasers rendered in MuJoCo approach a tumbling target with gold walls and blue solar panels, flown by PPO with SCoCaT, a glide-slope tracker and LQR' },
-          { src: 'media/docking/ch3b.mp4', alt: 'Three chasers starting in front of, beside and behind the target each fly round it on a dotted path and dock' },
+          { src: 'media/docking/ch3.mp4', alt: 'Three chasers rendered in MuJoCo approach a tumbling target with gold walls and blue solar panels, flown by PPO with SCoCaT, a glide-slope tracker and LQR', link: { label: '6-DoF-Orbital-Docking', href: 'https://github.com/Ashwin9084/6-DoF-Orbital-Docking' } },
+          { src: 'media/docking/ch3b.mp4', alt: 'Three chasers starting in front of, beside and behind the target each fly round it on a dotted path and dock', link: { label: 'Orbital-Inspection-and-Docking-RL', href: 'https://github.com/Ashwin9084/Orbital-Inspection-and-Docking-RL' } },
         ],
       },
       {
@@ -89,7 +90,8 @@ export const projects: Project[] = [
         body: 'The chaser starts far from the target, anywhere around it, even directly behind. An inspector agent flies it round the target with the camera held on it until every part of the surface has been seen, then a docking agent takes over all six controls and docks. Getting there meant teaching the agents the safe way round the target, and stopping the inspector from just spinning like a lighthouse to catch points as they swept past.',
         link: { label: 'Code', href: 'https://github.com/Ashwin9084/Orbital-Inspection-and-Docking-RL' },
         clips: [
-          { src: 'media/docking/ch4.mp4', alt: 'Left, a chaser starting behind the target loops around it and comes in to dock inside the approach cone. Right, the target as the camera sees it, its surface points turning green once seen' },
+          { src: 'media/docking/ch4.mp4', alt: 'Left, a chaser starting behind the target loops around it and comes in to dock inside the approach cone. Right, the target as the camera sees it, its surface points turning green once seen', link: { label: 'Orbital-Inspection-and-Docking-RL', href: 'https://github.com/Ashwin9084/Orbital-Inspection-and-Docking-RL' } },
+          { src: 'media/docking/ch4b.mp4', alt: 'In Gazebo, a chaser flown by the RL agent running as a ROS 2 node loops round the target, leaving an orange trail, and docks with its port, shown wide and in close-up', cap: 'Then I played around with moving what I wrote in MuJoCo over to ROS 2 and Gazebo, with a safety monitor checking every command and safety tests.', link: { label: 'ROS2-Orbital-Docking', href: 'https://github.com/Ashwin9084/ROS2-Orbital-Docking' } },
         ],
       },
     ],
